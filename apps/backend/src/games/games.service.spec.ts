@@ -90,7 +90,7 @@ describe("GamesService", () => {
 
 			expect(mockRawgService.searchGames).toHaveBeenCalledWith(query, 1);
 			expect(loggerLogSpy).toHaveBeenCalledWith(
-				`Searching games for query: "${query}" (page 1)`,
+				"Searching games (page 1)",
 			);
 		});
 
@@ -142,7 +142,7 @@ describe("GamesService", () => {
 
 			expect(result).toEqual([]);
 			expect(loggerLogSpy).toHaveBeenCalledWith(
-				`Searching games for query: "${query}" (page 1)`,
+				"Searching games (page 1)",
 			);
 		});
 
@@ -154,7 +154,7 @@ describe("GamesService", () => {
 			await expect(service.search(query)).rejects.toThrow(error);
 
 			expect(loggerLogSpy).toHaveBeenCalledWith(
-				`Searching games for query: "${query}" (page 1)`,
+				"Searching games (page 1)",
 			);
 			expect(loggerErrorSpy).toHaveBeenCalledWith(
 				"Failed to search games",

@@ -7,6 +7,8 @@ import {
 	Logger,
 } from "@nestjs/common";
 import { Request, Response } from "express";
+import { errorStack } from "./error-stack";
+import { routeOf } from "./request-log";
 
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
@@ -30,8 +32,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
 		if (status === HttpStatus.INTERNAL_SERVER_ERROR) {
 			this.logger.error(
-				`[${correlationId ?? "-"}] Unhandled exception on ${request.method} ${request.url}`,
-				exception instanceof Error ? exception.stack : String(exception),
+				`[${correlationId ?? "-"}] Unhandled exception on ${request.method} ${routeOf(request)}`,
+				errorStack(exception),
 			);
 			response.status(status).json({ statusCode: status, message: "Internal server error", correlationId });
 			return;

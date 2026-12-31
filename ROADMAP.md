@@ -33,8 +33,8 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [x] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
 - [x] (confirmed) **Deleted accounts stay public.** Nothing handled Clerk's user deletion. A signed webhook on the backend now removes their games and profile, Clerk retries it if it fails, and a session that outlives its account can't save anything new.
 - [x] (confirmed) **RAWG has no cache.** Merely hovering a game card triggered a lookup. The backend now caches games for a week and lists for a day, in memory, so a deploy empties it. Missing games return 404 (was 503).
-- [ ] **Dates can be a day early** west of UTC, because release dates are parsed as UTC and shown in local time.
-- [ ] **Failed requests skip the request log,** since the interceptor only logs successes.
+- [x] **Dates can be a day early** west of UTC. Already fixed along with server rendering; now tested from UTC-12 to UTC+14 everywhere a full release date or its year is shown.
+- [x] (confirmed) **Failed requests skip the request log,** since the interceptor only logged successes. Every request now gets one line, even one refused before it reaches a route. The logs also held usernames, searches and, when a save failed, private notes; they now name the route and leave out all values.
 - [ ] **Dead weight:** 28 tracked coverage files, `Sidebar`, `ExpandableNavGroup`, sample Storybook components, a manifest still named "TanStack App", and duplicated grid and status constants. Playwright specs mock `/api` routes that no longer exist and don't run in CI: rewrite them and add them.
 
 ## Phase 3b: SEO and AEO (being found by search and AI answers)

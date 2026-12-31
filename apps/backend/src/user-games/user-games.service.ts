@@ -21,6 +21,7 @@ import {
 	type UpdateUserGame,
 } from "@backlogify/types";
 import { assertAccountExists, userLockKey } from "../accounts/deleted-accounts";
+import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 import { GamesService, type GameSummary } from "../games/games.service";
@@ -62,7 +63,7 @@ export class UserGamesService {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error(
 				"Failed to fetch user games",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to fetch user games");
 		}
@@ -137,7 +138,7 @@ export class UserGamesService {
 			if (error instanceof HttpException) throw error;
 			this.logger.error(
 				"Failed to add user game",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to add game");
 		}
@@ -206,7 +207,7 @@ export class UserGamesService {
 			}
 			this.logger.error(
 				`Failed to update game ${gameId}`,
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to update game");
 		}
@@ -226,7 +227,7 @@ export class UserGamesService {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error(
 				`Failed to remove game ${gameId}`,
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to remove game");
 		}

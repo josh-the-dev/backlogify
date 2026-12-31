@@ -17,7 +17,7 @@ function makeHost(
 	const host = {
 		switchToHttp: () => ({
 			getResponse: () => ({ status }),
-			getRequest: () => ({ method, url, correlationId }),
+			getRequest: () => ({ method, route: { path: url }, correlationId }),
 		}),
 	} as unknown as ArgumentsHost;
 	return { host, json, status };

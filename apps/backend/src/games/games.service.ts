@@ -16,6 +16,7 @@ import type {
 	RawgGame,
 	RawgGameDetails,
 } from "../rawg/interfaces/rawg.interface";
+import { errorStack } from "../common/error-stack";
 import { RawgService } from "../rawg/rawg.service";
 
 /**
@@ -88,7 +89,7 @@ export class GamesService {
 
 	async search(query: string, page = 1): Promise<GameSearchResult[]> {
 		try {
-			this.logger.log(`Searching games for query: "${query}" (page ${page})`);
+			this.logger.log(`Searching games (page ${page})`);
 
 			const games = await this.cached(
 				`search:${page}:${query.toLowerCase()}`,
@@ -106,7 +107,7 @@ export class GamesService {
 		} catch (error) {
 			this.logger.error(
 				"Failed to search games",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw error;
 		}
@@ -131,7 +132,7 @@ export class GamesService {
 		} catch (error) {
 			this.logger.error(
 				"Failed to fetch popular games",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw error;
 		}
@@ -188,7 +189,7 @@ export class GamesService {
 		} catch (error) {
 			this.logger.error(
 				"Failed to fetch game details",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw error;
 		}

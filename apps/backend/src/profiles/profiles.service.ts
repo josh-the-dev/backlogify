@@ -17,6 +17,7 @@ import { DrizzleQueryError, eq, getTableColumns } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DatabaseError } from "pg";
 import { assertAccountExists } from "../accounts/deleted-accounts";
+import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
@@ -58,7 +59,7 @@ export class ProfilesService {
 		} catch (error) {
 			this.logger.error(
 				"Failed to fetch profile",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to fetch profile");
 		}
@@ -99,7 +100,7 @@ export class ProfilesService {
 			}
 			this.logger.error(
 				"Failed to save profile",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to save profile");
 		}
@@ -135,7 +136,7 @@ export class ProfilesService {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error(
 				"Failed to fetch public backlog",
-				error instanceof Error ? error.stack : String(error),
+				errorStack(error),
 			);
 			throw new InternalServerErrorException("Failed to fetch public backlog");
 		}

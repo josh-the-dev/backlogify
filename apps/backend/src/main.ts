@@ -2,12 +2,15 @@ import { NestFactory } from "@nestjs/core";
 import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import helmet from "helmet";
 import { AppModule } from "./app.module";
+import { useRequestLog } from "./common/request-log";
 
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule, {
 		// Webhook signatures cover the exact bytes that were sent
 		rawBody: true,
 	});
+
+	useRequestLog(app);
 
 	// Railway sends SIGTERM to the old deployment once the new one is live
 	app.enableShutdownHooks();

@@ -1,7 +1,5 @@
 import {
-	MiddlewareConsumer,
 	Module,
-	NestModule,
 	StandardSchemaSerializerInterceptor,
 	StandardSchemaValidationPipe,
 } from "@nestjs/common";
@@ -10,9 +8,7 @@ import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { z } from "zod";
 import { ClientThrottlerGuard } from "./common/client-throttler.guard";
-import { CorrelationIdMiddleware } from "./common/correlation-id.middleware";
 import { AllExceptionsFilter } from "./common/http-exception.filter";
-import { LoggingInterceptor } from "./common/logging.interceptor";
 
 import { AccountsModule } from "./accounts/accounts.module";
 import { ApiKeyGuard, AuthModule } from "./auth";
@@ -66,7 +62,6 @@ const envSchema = z.object({
 		// Bodies/queries validate against the schema passed to @Body/@Query,
 		// and responses serialize through the one set by @ApiSchemaResponse
 		{ provide: APP_FILTER, useClass: AllExceptionsFilter },
-		{ provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
 		{ provide: APP_INTERCEPTOR, useClass: StandardSchemaSerializerInterceptor },
 		{
 			provide: APP_PIPE,
@@ -74,8 +69,4 @@ const envSchema = z.object({
 		},
 	],
 })
-export class AppModule implements NestModule {
-	configure(consumer: MiddlewareConsumer) {
-		consumer.apply(CorrelationIdMiddleware).forRoutes("*");
-	}
-}
+export class AppModule {}

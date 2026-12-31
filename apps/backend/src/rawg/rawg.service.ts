@@ -99,7 +99,7 @@ export class RawgService {
 		const encodedQuery = encodeURIComponent(query);
 		return this.fetchFromRawg<RawgSearchResponse>(
 			`/games?search=${encodedQuery}&page=${page}&page_size=20`,
-			`search for query "${query}" (page ${page})`,
+			`search games (page ${page})`,
 		);
 	}
 
