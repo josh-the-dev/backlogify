@@ -145,4 +145,8 @@ export async function checkPages(web, get, expect) {
 		breadcrumbs.itemListElement.map(({ name }) => name).join(" > "),
 		"Games > Grand Theft </script> Auto",
 	);
+
+	// A number in the URL is parsed as one, but is still a search
+	const numeric = await get(`${web}/games?query=2048`, { redirect: "follow" });
+	expect("numeric search status", numeric.status, 200);
 }

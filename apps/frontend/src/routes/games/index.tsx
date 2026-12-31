@@ -17,7 +17,8 @@ import {
 } from "../../queries/games";
 
 const searchSchema = z.object({
-	query: z.string().optional(),
+	// The router parses ?query=2048 as a number
+	query: z.coerce.string().optional(),
 });
 
 export const Route = createFileRoute("/games/")({
