@@ -136,6 +136,15 @@ async function smokeTest() {
 	};
 
 	try {
+		// Anything already on these ports would be tested instead of our builds
+		for (const port of [API_PORT, WEB_PORT]) {
+			const taken = await get(`http://localhost:${port}`).then(
+				() => true,
+				() => false,
+			);
+			if (taken) throw new Error(`port ${port} is already in use`);
+		}
+
 		const env = { API_KEY: "smoke-test-key" };
 		serve(["dist/main"], BACKEND, { ...env, ...dbEnv, PORT: API_PORT });
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {
