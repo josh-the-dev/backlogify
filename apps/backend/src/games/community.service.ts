@@ -1,7 +1,7 @@
 import type { GameCommunity } from "@backlogify/types";
 import { Cache, CACHE_MANAGER } from "@nestjs/cache-manager";
 import { Inject, Injectable } from "@nestjs/common";
-import { count, desc, sql } from "drizzle-orm";
+import { count, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DRIZZLE, userGames } from "../database";
 import * as schema from "../database/schema";
@@ -43,27 +43,19 @@ export class CommunityService {
 	}
 
 	private countPeople() {
-		// Nothing stops someone adding a game twice, so their newest entry
-		// speaks for them
-		const entries = this.db
-			.selectDistinctOn([userGames.externalServiceId, userGames.userId], {
-				id: userGames.externalServiceId,
-				status: userGames.status,
-			})
-			.from(userGames)
-			// The browser supplies these IDs, and only numbers have a game page
-			.where(sql`${userGames.externalServiceId} ~ '^[1-9][0-9]{0,8}$'`)
-			.orderBy(
-				userGames.externalServiceId,
-				userGames.userId,
-				desc(userGames.addedAt),
-				userGames.id,
-			)
-			.as("entries");
-
-		return this.db
-			.select({ id: entries.id, status: entries.status, people: count() })
-			.from(entries)
-			.groupBy(entries.id, entries.status);
+		// A unique index allows one entry per person and game, so counting
+		// entries counts people
+		return (
+			this.db
+				.select({
+					id: userGames.externalServiceId,
+					status: userGames.status,
+					people: count(),
+				})
+				.from(userGames)
+				// The browser supplies these IDs, and only numbers have a game page
+				.where(sql`${userGames.externalServiceId} ~ '^[1-9][0-9]{0,8}$'`)
+				.groupBy(userGames.externalServiceId, userGames.status)
+		);
 	}
 }
