@@ -101,6 +101,7 @@ RAWG_API_KEY=your_rawg_api_key
 API_KEY=your_internal_api_key
 CLERK_SECRET_KEY=your_clerk_secret_key
 CLERK_PUBLISHABLE_KEY=your_clerk_publishable_key
+CLERK_WEBHOOK_SIGNING_SECRET=optional_from_the_clerk_webhook_endpoint
 ```
 
 **`apps/frontend/.env`**

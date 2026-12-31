@@ -63,13 +63,14 @@ packages/
 - **Modules**: `games` (RAWG search/popular/details - `GET /games/popular` returns most-added games of the last year and must stay declared before `GET /games/:id`), `user-games` (backlog CRUD), `auth` (guards/decorators), `database` (Drizzle setup), `rawg` (RAWG API service, native `fetch` with a 10s timeout; `GamesService` caches its results in memory via `@nestjs/cache-manager`, 404s included, because the free plan allows 20,000 requests a month), `health` (terminus health check).
 - **Community counts** (`games/community.service.ts`): `GET /games/:id/community` and `GET /games/community` (IDs with counts, for the sitemap) read one snapshot, cached for a day. It counts people (one entry each, by unique index) and rounds every number down to a multiple of `COMMUNITY_MINIMUM` (5), so 0 means "too few to say". Never expose exact, live or smaller counts: with public backlogs, they can be subtracted to identify someone.
 - **Common** (`src/common/`):
-  - `CorrelationIdMiddleware` - reads `X-Request-ID` from incoming headers or generates a UUID; attaches to request and echoes on response. Applied globally via `AppModule.configure()`.
-  - `LoggingInterceptor` - logs `[correlationId] METHOD /url status - Xms` via RxJS `tap` after each response.
+  - `useRequestLog(app)` - gives each request a correlation ID (`X-Request-ID` if it is short and plain, else a UUID), echoes it, and logs `[correlationId] METHOD /route/:pattern status - Xms` when the response ends. Called in `main.ts` before init, so it also covers requests refused by guards, the rate limit or the body parser. e2e tests that check it must call it too.
+  - **No personal data in logs**: name routes with `routeOf`, never `request.url`, and log errors with `errorStack(error)`, never `error.stack` (a failed Drizzle query's message lists its values, including notes and user IDs).
   - `AllExceptionsFilter` - masks 500 messages (includes `correlationId` in body for traceability), formats all error responses consistently.
 - **Auth guards**:
   - `ApiKeyGuard` - validates `x-api-key` header for server-to-server calls (all routes). Respects `@Public()` decorator to skip validation.
   - `ClerkAuthGuard` - validates Clerk JWT for user-specific operations (user-games endpoints).
-  - `@Public()` decorator - `SetMetadata('isPublic', true)` checked by `ApiKeyGuard` via `Reflector`. Used on the health endpoint.
+  - `@Public()` decorator - `SetMetadata('isPublic', true)` checked by `ApiKeyGuard` via `Reflector`. Used on the health endpoint and the Clerk webhook.
+- **Deleted accounts** (`src/accounts/`): Clerk sends `user.deleted` to `POST /webhooks/clerk`, authenticated by its signature over the raw body (`rawBody: true` in `main.ts`) instead of the API key. `deleteAccount` removes the user's rows in one transaction and records them in `deleted_users`; only then is a 2xx sent, so failures are retried. Session tokens are verified offline and outlive an account by up to a minute, so **anything that creates a row for a user must call `assertAccountExists` in the same transaction**, and `deleteAccount` must cover any new table with user data. `node dist/accounts/orphaned-accounts.cli.js` prints totals for accounts whose event never arrived.
 - **Security**: Helmet applied globally in `main.ts` (sets 11 security headers). Rate limiting via `ThrottlerModule` at 100 req/min per visitor and route. `ClientThrottlerGuard` (`APP_GUARD`, before `ApiKeyGuard`) keys on the `X-Client-IP` header the frontend sends, trusted only alongside the right API key; otherwise on the socket address.
 - **Env validation**: `ConfigModule.forRoot({ validate })` uses Zod schema in `app.module.ts`. Runs at module import time - env vars must be set before the module is imported (critical for e2e tests).
 - **Schemas, not DTOs**: request and response shapes are Zod schemas in `@backlogify/types` (no class-validator/class-transformer). Requests validate via `@Body({ schema })` / `@Query({ schema })` and the global `StandardSchemaValidationPipe`. Responses use `@ApiSchemaResponse(schema, { status, description, isArray? })` (`src/common/api-schema-response.decorator.ts`), which sets `@SerializeOptions({ schema })` for the global `StandardSchemaSerializerInterceptor` (strips fields the schema omits, encodes Dates to ISO strings) and documents the response in Swagger. Services return plain rows. A response that fails its schema becomes a masked 500, so services must fill required fields (e.g. RAWG's optional `description` defaults to `""`).
@@ -86,11 +87,10 @@ packages/
 ```
 Browser
   → TanStack Start server function         [CSRF check, adds API_KEY + Clerk JWT]
-  → CorrelationIdMiddleware                [attaches X-Request-ID]
+  → useRequestLog                          [attaches X-Request-ID, logs when the response ends]
   → ClientThrottlerGuard → ApiKeyGuard → ClerkAuthGuard (user-games only)
-  → LoggingInterceptor (pre) → StandardSchemaSerializerInterceptor
+  → StandardSchemaSerializerInterceptor
   → StandardSchemaValidationPipe → Controller → Service → Drizzle ORM → PostgreSQL
-  → LoggingInterceptor (post, logs timing)
   ← AllExceptionsFilter (on error)
 
 Game search additionally calls RAWG external API from the backend service.
@@ -117,6 +117,7 @@ docker-compose up -d   # or use docker-compose.yml for full stack
 | `RAWG_API_KEY` | RAWG API key |
 | `CLERK_SECRET_KEY` | Clerk secret |
 | `CLERK_PUBLISHABLE_KEY` | Clerk public key |
+| `CLERK_WEBHOOK_SIGNING_SECRET` | From the webhook endpoint in Clerk. Optional: without it the webhook answers 503 |
 | `API_KEY` | Internal server-to-server secret (any random string) |
 | `FRONTEND_URL` | CORS origin (default: `http://localhost:3000`) |
 | `PORT` | Backend port (default: `3001`) |
