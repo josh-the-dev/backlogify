@@ -1,0 +1,57 @@
+# Merging one of these to main deploys it, like any other push to main.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # Bad releases are usually pulled within days. Security fixes don't wait.
+    cooldown:
+      default-days: 7
+    groups:
+      # These only work in matching versions, so they move together
+      tanstack-vite:
+        patterns:
+          - "@tanstack/*"
+          - "@vitejs/*"
+          - vite
+          - nitro
+          - srvx
+      nest:
+        patterns:
+          - "@nestjs/*"
+      drizzle:
+        patterns:
+          - drizzle-orm
+          - drizzle-kit
+      # Everything else in one go, but a new major gets its own pull request
+      minor-and-patch:
+        update-types:
+          - minor
+          - patch
+    # On hold, see ROADMAP.md
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7"]
+      - dependency-name: eslint
+        versions: [">=10"]
+      - dependency-name: "@eslint/js"
+        versions: [">=10"]
+      - dependency-name: drizzle-orm
+        versions: [">=1.0.0-0"]
+      - dependency-name: drizzle-kit
+        versions: [">=1.0.0-0"]
+      # Follows the Node version in package.json
+      - dependency-name: "@types/node"
+        versions: [">=25"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - "*"

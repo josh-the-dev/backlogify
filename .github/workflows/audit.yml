@@ -1,0 +1,26 @@
+name: Weekly Audit
+
+# New vulnerabilities are published without any push here. CI only stops at
+# high severity; this reports everything that affects production.
+on:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: Production Dependencies
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: package.json
+
+      # Reads the lockfile, so nothing needs installing
+      - name: Audit production dependencies
+        run: npm audit --omit=dev
