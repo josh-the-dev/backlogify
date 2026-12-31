@@ -1,10 +1,10 @@
 import { test as base, expect, type Page } from "@playwright/test";
 
 export const test = base.extend({
-	page: async ({ page }, use) => {
+	context: async ({ context }, use) => {
 		// The fake RAWG's covers don't exist, so don't ask the real one for them
-		await page.route("https://media.rawg.io/**", (route) => route.abort());
-		await use(page);
+		await context.route("https://media.rawg.io/**", (route) => route.abort());
+		await use(context);
 	},
 });
 

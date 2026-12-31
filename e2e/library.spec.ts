@@ -2,7 +2,7 @@ import { GAME } from "../scripts/smoke/fake-rawg.mjs";
 import { expect, open, test } from "./fixtures";
 
 // The library starts empty: every run gets a new database
-test("adds, finishes and removes a game", async ({ page }) => {
+test("adds, finishes and removes a game", async ({ context, page }) => {
 	await open(page, `/games/${GAME}`);
 	await page.getByRole("button", { name: "Add to Backlog" }).click();
 	const status = page.getByRole("combobox");
@@ -24,11 +24,19 @@ test("adds, finishes and removes a game", async ({ page }) => {
 	await expect(status).toHaveText("Played");
 	await expect(page.getByText(/^Finished \d+ \w+ \d{4}$/)).toBeVisible();
 
-	await page.getByRole("button", { name: /^Remove Grand Theft/ }).click();
-	await page
+	// Removed in another tab, so this one's next change can't be saved
+	const otherTab = await context.newPage();
+	await open(otherTab, "/my-games");
+	await otherTab.getByRole("button", { name: /^Remove Grand Theft/ }).click();
+	await otherTab
 		.getByRole("dialog")
 		.getByRole("button", { name: "Remove" })
 		.click();
+	await expect(otherTab.getByText("Your library is empty")).toBeVisible();
+
+	await status.click();
+	await page.getByRole("option", { name: "Playing" }).click();
+	await expect(page.getByText("Failed to update game status")).toBeVisible();
 	await expect(page.getByText("Your library is empty")).toBeVisible();
 	await open(page, "/my-games");
 	await expect(page.getByText("Your library is empty")).toBeVisible();
