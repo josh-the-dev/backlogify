@@ -14,6 +14,8 @@ export const getRouter = () => {
 		context: { ...rqContext },
 		defaultPreload: "intent",
 		defaultViewTransition: true,
+		// Back returns to the same place on the page
+		scrollRestoration: true,
 		Wrap: (props: { children: React.ReactNode }) => {
 			return (
 				<TanstackQuery.Provider {...rqContext}>
