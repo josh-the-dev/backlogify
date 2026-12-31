@@ -164,7 +164,6 @@ describe("ProfilesService", () => {
 					status: "backlog",
 					addedAt: new Date(),
 					finishedAt: null,
-					note: null,
 					pinnedAt: null,
 				},
 			]);
@@ -174,11 +173,12 @@ describe("ProfilesService", () => {
 			expect(result.username).toBe("ada");
 			expect(result.games).toHaveLength(1);
 			expect(result.games[0].name).toBe("Game 1");
-			// The Clerk subject id must never leak on the public surface, so
-			// the games query doesn't select it at all
+			// The Clerk subject id and private notes must never leak on the
+			// public surface, so the games query doesn't select them at all
 			const gameColumns = mockDb.select.mock.calls[1][0];
 			expect(gameColumns).toHaveProperty("id");
 			expect(gameColumns).not.toHaveProperty("userId");
+			expect(gameColumns).not.toHaveProperty("note");
 		});
 	});
 });

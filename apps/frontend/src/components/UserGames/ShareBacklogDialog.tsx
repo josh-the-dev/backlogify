@@ -140,7 +140,7 @@ export function ShareBacklogDialog({
 						<div className="pr-4">
 							<p className="text-sm font-medium">Public backlog</p>
 							<p className="text-muted-foreground text-xs">
-								Anyone with the link can view it. Off by default.
+								Anyone with the link can view it. Your notes stay private.
 							</p>
 						</div>
 						<Switch

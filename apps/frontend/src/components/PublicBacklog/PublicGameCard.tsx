@@ -9,7 +9,7 @@ import { GameCover } from "../GameSearch/GameCover";
 /**
  * Display-only counterpart to UserGameCard for the public /u/:username page.
  * No mutation hooks, selects or dialogs - just the cover (linking into the
- * game page), name, status and any note.
+ * game page), name and status.
  */
 export function PublicGameCard({ game }: { game: PublicGame }) {
 	const statusLabel = STATUS_OPTIONS.find(
@@ -57,14 +57,6 @@ export function PublicGameCard({ game }: { game: PublicGame }) {
 			{game.status === "played" && game.finishedAt && (
 				<p className="text-muted-foreground text-xs">
 					Finished {format(new Date(game.finishedAt), "d MMM yyyy")}
-				</p>
-			)}
-			{game.note && (
-				<p
-					className="text-muted-foreground line-clamp-1 text-xs italic"
-					title={game.note}
-				>
-					{game.note}
 				</p>
 			)}
 		</div>

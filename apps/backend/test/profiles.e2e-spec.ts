@@ -54,6 +54,12 @@ describe("ProfilesController (e2e)", () => {
 				status: "backlog",
 			});
 		createdGameId = res.body.id;
+
+		await request(app.getHttpServer())
+			.patch(`/user-games/${createdGameId}`)
+			.set("x-api-key", TEST_API_KEY)
+			.send({ note: "Private thoughts" })
+			.expect(200);
 	});
 
 	afterAll(async () => {
@@ -176,6 +182,19 @@ describe("ProfilesController (e2e)", () => {
 			);
 			expect(seeded).toBeDefined();
 			expect(seeded).not.toHaveProperty("userId");
+		});
+
+		it("never exposes private notes", async () => {
+			const res = await request(app.getHttpServer())
+				.get(`/profiles/${TEST_USERNAME}/backlog`)
+				.set("x-api-key", TEST_API_KEY);
+
+			expect(res.status).toBe(200);
+			expect(res.body.games.length).toBeGreaterThan(0);
+			expect(JSON.stringify(res.body)).not.toContain("Private thoughts");
+			for (const game of res.body.games) {
+				expect(game).not.toHaveProperty("note");
+			}
 		});
 
 		it("is reachable case-insensitively", async () => {

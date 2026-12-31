@@ -19,12 +19,17 @@ import { DRIZZLE, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
 type ProfileRow = typeof userProfiles.$inferSelect;
-type PublicGameRow = Omit<typeof userGames.$inferSelect, "userId">;
+type PublicGameRow = Omit<typeof userGames.$inferSelect, "userId" | "note">;
 
-// Every user_games column except userId, so the Clerk subject id never
-// leaves the database on the public surface (the response schema strips it
-// too, this keeps it out even if that decorator were dropped)
-const { userId: _userId, ...publicGameColumns } = getTableColumns(userGames);
+// Every user_games column except userId and note, so the Clerk subject id and
+// private notes never leave the database on the public surface (the response
+// schema strips them too, this keeps them out even if that decorator were
+// dropped)
+const {
+	userId: _userId,
+	note: _note,
+	...publicGameColumns
+} = getTableColumns(userGames);
 
 // Postgres unique-violation error code.
 const PG_UNIQUE_VIOLATION = "23505";

@@ -94,7 +94,7 @@ Game search additionally calls RAWG external API from the backend service.
 ### Shared Types
 `packages/types/src/index.ts` is the single source of truth for API shapes: Zod schemas (`userGameSchema`, `publicGameSchema`, `addUserGameSchema`, ...) with types inferred from their output (`UserGame`, `PublicGame`, ...), plus `USERNAME_PATTERN` / `RESERVED_USERNAMES`. Import as `@backlogify/types`.
 - **Dates are ISO strings** on the wire and in the types (a Zod codec encodes Drizzle's `Date`s on the way out). Optimistic updates must use `new Date().toISOString()`.
-- **Public vs private games**: `PublicGame` is `UserGame` without `userId`. Components shown on both the public backlog and My Games take `PublicGame`.
+- **Public vs private games**: `PublicGame` is `UserGame` without `userId` and `note` (notes are always private). Components shown on both the public backlog and My Games take `PublicGame`.
 - **Resolution**: types always resolve to `src/` (no build needed for tsc). At runtime the frontend (Vite, via tsconfig `paths`) and backend tests (Vitest alias) also use `src/`; only the compiled backend loads `dist/`. The backend's `prebuild`, `prestart` and `prestart:prod` hooks build it, so any way of building or starting the backend (Turbo, Railway, Docker) gets a fresh `dist/`.
 
 ## Environment Setup

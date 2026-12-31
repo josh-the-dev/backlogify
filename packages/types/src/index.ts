@@ -221,10 +221,11 @@ export const updateProfileSchema = z
 	.meta({ id: "UpdateProfile" });
 export type UpdateProfile = z.output<typeof updateProfileSchema>;
 
-// Deliberately omits userId: the Clerk subject id has no business on a
-// public surface. The serializer strips it because the schema leaves it out.
+// Deliberately omits userId (the Clerk subject id) and note (private to its
+// owner): neither has any business on a public surface. The serializer strips
+// them because the schema leaves them out.
 export const publicGameSchema = userGameSchema
-	.omit({ userId: true })
+	.omit({ userId: true, note: true })
 	.meta({ id: "PublicGame" });
 export type PublicGame = z.output<typeof publicGameSchema>;
 

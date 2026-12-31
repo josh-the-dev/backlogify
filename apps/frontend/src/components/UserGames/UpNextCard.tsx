@@ -1,6 +1,6 @@
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { cn } from "@/lib/utils";
-import type { PublicGame } from "@backlogify/types";
+import type { PublicGame, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { PinOff } from "lucide-react";
 import { motion } from "motion/react";
@@ -10,16 +10,18 @@ import { GameCover } from "../GameSearch/GameCover";
 /**
  * Hero slot at the top of My Games for the single pinned game. Render only
  * when a pinned game exists; an empty slot is just noise. On the public
- * /u/:username page it renders read-only (no unpin control).
+ * /u/:username page it renders read-only: no unpin control, and no note,
+ * which public games don't carry.
  */
 export function UpNextCard({
 	game,
 	readOnly = false,
 }: {
-	game: PublicGame;
+	game: PublicGame | UserGame;
 	readOnly?: boolean;
 }) {
 	const updatePin = useUpdateUserGamePin();
+	const note = "note" in game ? game.note : null;
 
 	return (
 		<motion.section
@@ -65,12 +67,12 @@ export function UpNextCard({
 						/>
 						{STATUS_OPTIONS.find((o) => o.value === game.status)?.label}
 					</p>
-					{game.note && (
+					{note && (
 						<p
 							className="text-muted-foreground mt-2 line-clamp-2 max-w-xl text-sm italic"
-							title={game.note}
+							title={note}
 						>
-							{game.note}
+							{note}
 						</p>
 					)}
 				</div>

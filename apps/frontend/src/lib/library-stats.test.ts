@@ -13,7 +13,6 @@ function game(overrides: Partial<PublicGame>): PublicGame {
 		status: "backlog",
 		addedAt: "2026-01-01T00:00:00.000Z",
 		finishedAt: null,
-		note: null,
 		pinnedAt: null,
 		...overrides,
 	};

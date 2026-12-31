@@ -29,7 +29,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [ ] **Saved game data is trusted from the browser:** IDs, names and cover URLs are barely checked, and covers appear on public pages. Look them up server-side by ID.
 
 ## Phase 3: Privacy, resilience and cleanup
-- [ ] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
+- [x] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
 - [ ] **Deleted accounts stay public.** Nothing handles Clerk's user deletion; add a webhook that removes their data.
 - [ ] **RAWG has no cache.** Merely hovering a game card triggers a lookup. Cache responses in the backend, and return 404 for missing games (currently 503).
 - [ ] **Dates can be a day early** west of UTC, because release dates are parsed as UTC and shown in local time.
@@ -51,7 +51,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 
 ## Decisions for you
 - **RAWG or IGDB?** RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66). I'd put a provider interface in Phase 3 and trial IGDB for its covers. Its API is [free for non-commercial use](https://apis.io/providers/igdb/), so check whether your Ko-fi link matters. Existing games would need ID mapping.
-- **Notes on public pages:** always hidden (my pick), or opt-in per note?
+- **Notes on public pages:** decided, always hidden.
 - **Start point:** I suggest Phase 1 plus the notes fix as the first PRs.
 
 ## Deliberately not doing (for now)
