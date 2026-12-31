@@ -8,7 +8,7 @@ import { PublicGameList } from "../../components/PublicBacklog/PublicGameList";
 import { LibraryStats } from "../../components/UserGames/LibraryStats";
 import { StatusFilter } from "../../components/UserGames/StatusFilter";
 import { UpNextCard } from "../../components/UserGames/UpNextCard";
-import { canonicalLink, coverMeta, pageMeta } from "../../lib/seo";
+import { coverMeta, NOINDEX, pageMeta } from "../../lib/seo";
 import { loadQuery } from "../../queries/load-query";
 import { publicBacklogQueryOptions } from "../../queries/profiles";
 
@@ -33,13 +33,14 @@ export const Route = createFileRoute("/u/$username")({
 		if (!loaderData) return {};
 		const { username, image } = loaderData;
 		return {
-			links: [canonicalLink(`/u/${username}`)],
 			meta: [
 				...pageMeta({
 					title: `${username}'s backlog`,
 					description: `See the games ${username} is playing, has finished, and means to get to.`,
 				}),
 				...coverMeta(image),
+				// People share a link, which is not asking to be on Google
+				NOINDEX,
 			],
 		};
 	},
