@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { asc, sql } from "drizzle-orm";
 import {
 	pgTable,
 	uuid,
@@ -60,6 +60,10 @@ export const userGames = pgTable(
 		),
 	],
 );
+
+// How a library is always listed. Without an order, Postgres can move games
+// between pages; the id settles games added at the same moment.
+export const LIBRARY_ORDER = [asc(userGames.addedAt), asc(userGames.id)];
 
 // One row per Clerk user, created lazily when they first claim a username.
 // `userId` is the Clerk subject id (the same value stored on user_games rows);

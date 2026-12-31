@@ -18,7 +18,7 @@ import {
 	type Pagination,
 	type UpdateUserGame,
 } from "@backlogify/types";
-import { DRIZZLE, userGames } from "../database";
+import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 
 type UserGameRow = typeof userGames.$inferSelect;
@@ -48,6 +48,7 @@ export class UserGamesService {
 				.select()
 				.from(userGames)
 				.where(eq(userGames.userId, userId))
+				.orderBy(...LIBRARY_ORDER)
 				.limit(limit)
 				.offset(offset);
 		} catch (error) {

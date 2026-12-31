@@ -15,7 +15,7 @@ import {
 import { DrizzleQueryError, eq, getTableColumns } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DatabaseError } from "pg";
-import { DRIZZLE, userGames, userProfiles } from "../database";
+import { DRIZZLE, LIBRARY_ORDER, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
 type ProfileRow = typeof userProfiles.$inferSelect;
@@ -120,6 +120,7 @@ export class ProfilesService {
 				.select(publicGameColumns)
 				.from(userGames)
 				.where(eq(userGames.userId, profile.userId))
+				.orderBy(...LIBRARY_ORDER)
 				.limit(limit)
 				.offset(offset);
 

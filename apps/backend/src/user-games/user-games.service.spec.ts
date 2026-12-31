@@ -43,9 +43,13 @@ describe("UserGamesService", () => {
 			mockDb.select.mockReturnValue({
 				from: vi.fn().mockReturnValue({
 					where: vi.fn().mockReturnValue({
-						limit: vi.fn().mockReturnValue({
-							offset: vi.fn().mockResolvedValue([]),
-						}),
+						orderBy: vi
+							.fn()
+							.mockReturnValue({
+								limit: vi
+									.fn()
+									.mockReturnValue({ offset: vi.fn().mockResolvedValue([]) }),
+							}),
 					}),
 				}),
 			});
@@ -80,9 +84,15 @@ describe("UserGamesService", () => {
 			mockDb.select.mockReturnValue({
 				from: vi.fn().mockReturnValue({
 					where: vi.fn().mockReturnValue({
-						limit: vi.fn().mockReturnValue({
-							offset: vi.fn().mockResolvedValue(mockGames),
-						}),
+						orderBy: vi
+							.fn()
+							.mockReturnValue({
+								limit: vi
+									.fn()
+									.mockReturnValue({
+										offset: vi.fn().mockResolvedValue(mockGames),
+									}),
+							}),
 					}),
 				}),
 			});

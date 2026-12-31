@@ -46,9 +46,13 @@ describe("ProfilesService", () => {
 		mockDb.select.mockReturnValueOnce({
 			from: vi.fn().mockReturnValue({
 				where: vi.fn().mockReturnValue({
-					limit: vi.fn().mockReturnValue({
-						offset: vi.fn().mockResolvedValue(rows),
-					}),
+					orderBy: vi
+						.fn()
+						.mockReturnValue({
+							limit: vi
+								.fn()
+								.mockReturnValue({ offset: vi.fn().mockResolvedValue(rows) }),
+						}),
 				}),
 			}),
 		});
