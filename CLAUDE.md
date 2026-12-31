@@ -33,7 +33,6 @@ npm run db:studio            # Open Drizzle Studio UI
 ```bash
 npm run dev        # Vite dev server on port 3000
 npm run test       # Vitest
-npm run storybook  # Storybook on port 6006
 ```
 
 ## Architecture

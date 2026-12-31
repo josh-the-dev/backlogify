@@ -28,6 +28,6 @@ export default tseslint.config(
 	},
 	prettierConfig,
 	{
-		ignores: ['dist/**', '.output/**', 'routeTree.gen.ts', '.storybook/**'],
+		ignores: ['dist/**', '.output/**', 'routeTree.gen.ts'],
 	},
 )

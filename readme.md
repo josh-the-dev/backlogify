@@ -164,9 +164,6 @@ npm run format       # Prettier
 npm run db:generate -w apps/backend   # Generate migration files
 npm run db:migrate -w apps/backend    # Apply migrations
 npm run db:studio -w apps/backend     # Drizzle Studio UI
-
-# Storybook
-npm run storybook -w apps/frontend    # Component explorer on :6006
 ```
 
 ## Acknowledgements
