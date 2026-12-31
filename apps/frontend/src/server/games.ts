@@ -6,6 +6,7 @@ import type {
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { backendApi } from "./backend-api";
+import { sanitizeDescription } from "./sanitize-description";
 
 const pageSchema = z.number().int().min(1);
 const rawgIdSchema = z.object({ id: z.string().regex(/^\d+$/) });
@@ -28,9 +29,10 @@ export const getPopularGames = createServerFn({ method: "GET" })
 
 export const getGameDetails = createServerFn({ method: "GET" })
 	.validator(rawgIdSchema)
-	.handler(({ data }) =>
-		backendApi.get(`games/${data.id}`).json<GameDetails>(),
-	);
+	.handler(async ({ data }) => {
+		const game = await backendApi.get(`games/${data.id}`).json<GameDetails>();
+		return { ...game, description: sanitizeDescription(game.description) };
+	});
 
 export const getGameExtras = createServerFn({ method: "GET" })
 	.validator(rawgIdSchema)

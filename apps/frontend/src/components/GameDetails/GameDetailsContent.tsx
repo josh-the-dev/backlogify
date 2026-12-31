@@ -1,7 +1,6 @@
 import type { GameDetails as GameDetailsType } from "@backlogify/types";
 import { Show } from "@clerk/tanstack-react-start";
-import { format } from "date-fns";
-import DOMPurify from "dompurify";
+import { format, parseISO } from "date-fns";
 import { AddToBacklogButton } from "../AddToBacklogButton";
 import { GameCover } from "../GameSearch/GameCover";
 import { GameExtras } from "./GameExtras";
@@ -9,8 +8,9 @@ import { GameNote } from "./GameNote";
 import { PlayNextButton } from "./PlayNextButton";
 
 export function GameDetailsContent({ game }: { game: GameDetailsType }) {
+	// parseISO reads a date without a time as local, so the day never shifts
 	const formattedDate = game.releaseDate
-		? format(new Date(game.releaseDate), "d MMM yyyy")
+		? format(parseISO(game.releaseDate), "d MMM yyyy")
 		: null;
 
 	const metaLine = [formattedDate, ...(game.genres ?? [])]
@@ -18,7 +18,7 @@ export function GameDetailsContent({ game }: { game: GameDetailsType }) {
 		.join(" · ");
 
 	return (
-		<div className="mx-auto w-full max-w-5xl px-6 pb-16 pt-12 sm:pt-24">
+		<div className="mx-auto w-full max-w-5xl px-6 pt-12 pb-16 sm:pt-24">
 			<div className="flex flex-col gap-8 sm:flex-row sm:items-end">
 				<GameCover
 					name={game.name}
@@ -56,9 +56,8 @@ export function GameDetailsContent({ game }: { game: GameDetailsType }) {
 
 			<div
 				className="game-description text-muted-foreground mt-6 max-w-3xl text-[15px] leading-relaxed"
-				dangerouslySetInnerHTML={{
-					__html: DOMPurify.sanitize(game.description),
-				}}
+				// Sanitized by the getGameDetails server function
+				dangerouslySetInnerHTML={{ __html: game.description }}
 			/>
 
 			<Show when="signed-in">
