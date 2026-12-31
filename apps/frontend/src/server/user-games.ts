@@ -7,7 +7,7 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { assertSameUser, authMiddleware, sessionMiddleware } from "./auth";
-import { backendApi } from "./backend-api";
+import { backendApi, isBackendStatus } from "./backend-api";
 
 const gameIdSchema = z.uuid();
 
@@ -22,14 +22,26 @@ export const listUserGames = createServerFn({ method: "GET" })
 			.json<UserGame[]>();
 	});
 
+// The backend looks these up itself. The browser needs them to show the game
+// before it is saved, and they are passed on for the backend from before the
+// lookup, which requires them and may be live for a while around a deploy.
+const newGameSchema = addUserGameSchema.extend({
+	name: z.string().min(1),
+	coverUrl: z.string().optional(),
+});
+export type NewGame = z.output<typeof newGameSchema>;
+
+// Nothing was saved because the game database didn't answer, which the page
+// explains, so it is returned rather than thrown (see updateMyProfile)
+type AddResult =
+	| { status: "saved"; game: UserGame; created: boolean }
+	| { status: "unavailable" };
+
 export const addUserGame = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(addUserGameSchema)
-	.handler(
-		async ({
-			data,
-			context,
-		}): Promise<{ game: UserGame; created: boolean }> => {
+	.validator(newGameSchema)
+	.handler(async ({ data, context }): Promise<AddResult> => {
+		try {
 			const response = await backendApi.post("user-games", {
 				headers: context.authHeaders,
 				json: data,
@@ -37,11 +49,15 @@ export const addUserGame = createServerFn({ method: "POST" })
 			// A 200 instead of a 201 means it was already in the library, for
 			// example added from another tab
 			return {
+				status: "saved",
 				game: await response.json<UserGame>(),
 				created: response.status === 201,
 			};
-		},
-	);
+		} catch (error) {
+			if (isBackendStatus(error, 503)) return { status: "unavailable" };
+			throw error;
+		}
+	});
 
 export const updateUserGame = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

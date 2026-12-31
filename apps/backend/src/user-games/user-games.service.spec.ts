@@ -2,6 +2,7 @@ import type { Mock } from "vitest";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DRIZZLE } from "../database";
+import { GamesService } from "../games/games.service";
 import { UserGamesService } from "./user-games.service";
 
 describe("UserGamesService", () => {
@@ -28,6 +29,7 @@ describe("UserGamesService", () => {
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				UserGamesService,
+				{ provide: GamesService, useValue: {} },
 				{
 					provide: DRIZZLE,
 					useValue: mockDb,
@@ -43,13 +45,11 @@ describe("UserGamesService", () => {
 			mockDb.select.mockReturnValue({
 				from: vi.fn().mockReturnValue({
 					where: vi.fn().mockReturnValue({
-						orderBy: vi
-							.fn()
-							.mockReturnValue({
-								limit: vi
-									.fn()
-									.mockReturnValue({ offset: vi.fn().mockResolvedValue([]) }),
-							}),
+						orderBy: vi.fn().mockReturnValue({
+							limit: vi
+								.fn()
+								.mockReturnValue({ offset: vi.fn().mockResolvedValue([]) }),
+						}),
 					}),
 				}),
 			});
@@ -84,15 +84,11 @@ describe("UserGamesService", () => {
 			mockDb.select.mockReturnValue({
 				from: vi.fn().mockReturnValue({
 					where: vi.fn().mockReturnValue({
-						orderBy: vi
-							.fn()
-							.mockReturnValue({
-								limit: vi
-									.fn()
-									.mockReturnValue({
-										offset: vi.fn().mockResolvedValue(mockGames),
-									}),
+						orderBy: vi.fn().mockReturnValue({
+							limit: vi.fn().mockReturnValue({
+								offset: vi.fn().mockResolvedValue(mockGames),
 							}),
+						}),
 					}),
 				}),
 			});
@@ -105,73 +101,7 @@ describe("UserGamesService", () => {
 		});
 	});
 
-	describe("add", () => {
-		it("should add a game with all required fields", async () => {
-			const insertedGame = {
-				id: "generated-id",
-				userId: "user-1",
-				externalServiceId: "ext-123",
-				name: "The Witcher 3",
-				coverUrl: null,
-				status: "backlog",
-				addedAt: new Date(),
-			};
-
-			mockDb.insert.mockReturnValue({
-				values: vi.fn().mockReturnValue({
-					onConflictDoNothing: vi.fn().mockReturnValue({
-						returning: vi.fn().mockResolvedValue([insertedGame]),
-					}),
-				}),
-			});
-
-			const { game, created } = await service.add("user-1", {
-				externalServiceId: "ext-123",
-				name: "The Witcher 3",
-				status: "backlog",
-			});
-
-			expect(created).toBe(true);
-			expect(game).toMatchObject({
-				userId: "user-1",
-				externalServiceId: "ext-123",
-				name: "The Witcher 3",
-				status: "backlog",
-				coverUrl: null,
-			});
-			expect(game.id).toBeDefined();
-			expect(game.addedAt).toBeInstanceOf(Date);
-		});
-
-		it("should add a game with optional coverUrl", async () => {
-			const insertedGame = {
-				id: "generated-id",
-				userId: "user-1",
-				externalServiceId: "ext-456",
-				name: "Elden Ring",
-				coverUrl: "https://example.com/elden-ring.jpg",
-				status: "playing",
-				addedAt: new Date(),
-			};
-
-			mockDb.insert.mockReturnValue({
-				values: vi.fn().mockReturnValue({
-					onConflictDoNothing: vi.fn().mockReturnValue({
-						returning: vi.fn().mockResolvedValue([insertedGame]),
-					}),
-				}),
-			});
-
-			const { game } = await service.add("user-1", {
-				externalServiceId: "ext-456",
-				name: "Elden Ring",
-				coverUrl: "https://example.com/elden-ring.jpg",
-				status: "playing",
-			});
-
-			expect(game.coverUrl).toBe("https://example.com/elden-ring.jpg");
-		});
-	});
+	// add is tested against a real database in test/add-game.e2e-spec.ts
 
 	// The rules themselves are tested in packages/types, and against a real
 	// database in test/library-rules.e2e-spec.ts

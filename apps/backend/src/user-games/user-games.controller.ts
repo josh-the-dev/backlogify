@@ -61,7 +61,7 @@ export class UserGamesController {
 	@ApiOperation({
 		summary: "Add a game to the authenticated user's backlog",
 		description:
-			"Safe to repeat: a game the user already has is returned unchanged, with a 200.",
+			"The name and cover come from RAWG. Safe to repeat: a game the user already has is returned unchanged, with a 200.",
 	})
 	@ApiSchemaResponse(userGameSchema, {
 		status: 201,
@@ -73,6 +73,11 @@ export class UserGamesController {
 	})
 	@ApiResponse({ status: 400, description: "Invalid request body" })
 	@ApiResponse({ status: 401, description: "Invalid or missing API key / JWT" })
+	@ApiResponse({ status: 404, description: "No such game on RAWG" })
+	@ApiResponse({
+		status: 503,
+		description: "RAWG could not be asked about the game, so nothing was saved",
+	})
 	async addGame(
 		@UserId() userId: string,
 		@Body({ schema: addUserGameSchema }) body: AddUserGame,

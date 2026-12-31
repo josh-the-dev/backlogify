@@ -130,14 +130,15 @@ export const userGameSchema = z
 	.meta({ id: "UserGame" });
 export type UserGame = z.output<typeof userGameSchema>;
 
+// The backend looks up the name and cover itself. Not a strict object, because
+// the frontend still sends both and they have to be ignored, not refused.
 export const addUserGameSchema = z
-	.strictObject({
-		externalServiceId: z.string().min(1).meta({ example: "3498" }),
-		name: z.string().min(1).meta({ example: "Grand Theft Auto V" }),
-		coverUrl: z.string().optional().meta({
-			example:
-				"https://media.rawg.io/media/games/456/456dea5e1c7e3cd07060c14e96612001.jpg",
-		}),
+	.object({
+		externalServiceId: z
+			.string()
+			// One spelling per game: RAWG also answers to "03498" and to slugs
+			.regex(/^[1-9]\d{0,8}$/, "Not a RAWG game ID")
+			.meta({ example: "3498" }),
 		status: gameStatusSchema,
 	})
 	.meta({ id: "AddUserGame" });

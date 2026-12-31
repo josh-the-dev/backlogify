@@ -53,7 +53,8 @@ export class CommunityService {
 					people: count(),
 				})
 				.from(userGames)
-				// The browser supplies these IDs, and only numbers have a game page
+				// Only numbers have a game page. The API accepts nothing else, but the
+				// database would.
 				.where(sql`${userGames.externalServiceId} ~ '^[1-9][0-9]{0,8}$'`)
 				.groupBy(userGames.externalServiceId, userGames.status)
 		);

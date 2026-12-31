@@ -6,9 +6,11 @@ import { GamesController } from "./games.controller";
 import { GamesService } from "./games.service";
 
 @Module({
-	// In memory, capped at 5,000 entries by default
-	imports: [CacheModule.register(), RawgModule],
+	// In memory. The default cap of 5,000 entries is low for lists that also
+	// cache each of their games.
+	imports: [CacheModule.register({ max: 10_000 }), RawgModule],
 	controllers: [GamesController],
 	providers: [GamesService, CommunityService],
+	exports: [GamesService],
 })
 export class GamesModule {}

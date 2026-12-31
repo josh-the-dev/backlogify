@@ -23,6 +23,7 @@ describe("useAddUserGame", () => {
 
 	const add = async (created: boolean) => {
 		vi.mocked(addUserGame).mockResolvedValue({
+			status: "saved",
 			game: {} as never,
 			created,
 		});
@@ -53,6 +54,36 @@ describe("useAddUserGame", () => {
 
 		expect(toast.info).toHaveBeenCalledWith("Hades is already in your library");
 		expect(toast.success).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[
+			"the game database didn't answer",
+			() => Promise.resolve({ status: "unavailable" }),
+			"Couldn't reach our game database. Try again in a minute.",
+		],
+		[
+			"anything else went wrong",
+			() => Promise.reject(new Error("down")),
+			"Failed to add game to library",
+		],
+	])("says so when %s", async (_, answer, message) => {
+		vi.mocked(addUserGame).mockImplementation(answer as never);
+		const { result } = renderHook(() => useAddUserGame(), {
+			wrapper: ({ children }) => (
+				<QueryClientProvider client={new QueryClient()}>
+					{children}
+				</QueryClientProvider>
+			),
+		});
+
+		result.current.mutate({
+			externalServiceId: "1",
+			name: "Hades",
+			status: "backlog",
+		});
+
+		await waitFor(() => expect(toast.error).toHaveBeenCalledWith(message));
 	});
 
 	const deferred = () => {
@@ -123,7 +154,11 @@ describe("useAddUserGame", () => {
 			const { result, answers, ids } = await start();
 
 			await act(async () =>
-				answers[1].resolve({ game: saved("2"), created: true } as never),
+				answers[1].resolve({
+					status: "saved",
+					game: saved("2"),
+					created: true,
+				} as never),
 			);
 			await waitFor(() => expect(result.current.second.isSuccess).toBe(true));
 
@@ -135,7 +170,11 @@ describe("useAddUserGame", () => {
 				saved("2"),
 			] as never);
 			await act(async () =>
-				answers[0].resolve({ game: saved("1"), created: true } as never),
+				answers[0].resolve({
+					status: "saved",
+					game: saved("1"),
+					created: true,
+				} as never),
 			);
 			await waitFor(() => expect(ids()).toEqual(["saved-1", "saved-2"]));
 			expect(listUserGames).toHaveBeenCalledTimes(2);

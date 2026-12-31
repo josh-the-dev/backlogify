@@ -1,10 +1,12 @@
 import {
 	BadRequestException,
+	HttpException,
 	Inject,
 	Injectable,
 	InternalServerErrorException,
 	Logger,
 	NotFoundException,
+	ServiceUnavailableException,
 } from "@nestjs/common";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { eq, and, isNotNull, ne, sql } from "drizzle-orm";
@@ -20,6 +22,7 @@ import {
 } from "@backlogify/types";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
+import { GamesService, type GameSummary } from "../games/games.service";
 
 type UserGameRow = typeof userGames.$inferSelect;
 
@@ -37,7 +40,10 @@ const progressSchema = userGameSchema.pick({
 export class UserGamesService {
 	private readonly logger = new Logger(UserGamesService.name);
 
-	constructor(@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>) {}
+	constructor(
+		@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>,
+		private readonly gamesService: GamesService,
+	) {}
 
 	async getAll(
 		userId: string,
@@ -61,19 +67,52 @@ export class UserGamesService {
 		}
 	}
 
+	private async find(
+		userId: string,
+		externalServiceId: string,
+	): Promise<UserGameRow | undefined> {
+		const [game] = await this.db
+			.select()
+			.from(userGames)
+			.where(
+				and(
+					eq(userGames.userId, userId),
+					eq(userGames.externalServiceId, externalServiceId),
+				),
+			);
+		return game;
+	}
+
+	/**
+	 * The name and cover to save. Never the browser's: they appear on public
+	 * pages. Whatever is wrong with RAWG, the caller can only try again later.
+	 */
+	private async lookUp(externalServiceId: string): Promise<GameSummary> {
+		try {
+			return await this.gamesService.getGameSummary(externalServiceId);
+		} catch (error) {
+			if (error instanceof NotFoundException) throw error;
+			throw new ServiceUnavailableException("Could not look up the game");
+		}
+	}
+
 	/** Adding a game the user already has returns that entry, untouched. */
 	async add(
 		userId: string,
 		dto: AddUserGame,
 	): Promise<{ game: UserGameRow; created: boolean }> {
 		try {
+			const owned = await this.find(userId, dto.externalServiceId);
+			if (owned) return { game: owned, created: false };
+
+			const { name, coverUrl } = await this.lookUp(dto.externalServiceId);
 			const [inserted] = await this.db
 				.insert(userGames)
 				.values({
 					userId,
 					externalServiceId: dto.externalServiceId,
-					name: dto.name,
-					coverUrl: dto.coverUrl || null,
+					name,
+					coverUrl,
 					...progressSchema.encode(
 						applyGameUpdate(NEW_GAME, { status: dto.status }, new Date()),
 					),
@@ -84,20 +123,14 @@ export class UserGamesService {
 				.returning();
 			if (inserted) return { game: inserted, created: true };
 
-			const [existing] = await this.db
-				.select()
-				.from(userGames)
-				.where(
-					and(
-						eq(userGames.userId, userId),
-						eq(userGames.externalServiceId, dto.externalServiceId),
-					),
-				);
+			// Added from somewhere else during the lookup
+			const existing = await this.find(userId, dto.externalServiceId);
 			if (!existing) {
 				throw new Error("Game was removed while it was being added");
 			}
 			return { game: existing, created: false };
 		} catch (error) {
+			if (error instanceof HttpException) throw error;
 			this.logger.error(
 				"Failed to add user game",
 				error instanceof Error ? error.stack : String(error),

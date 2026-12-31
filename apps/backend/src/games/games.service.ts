@@ -35,6 +35,9 @@ const RAWG_STORE_NAMES: Record<number, string> = {
 	11: "Epic Games",
 };
 
+/** What a library entry saves about its game. */
+export type GameSummary = Pick<GameSearchResult, "name" | "coverUrl">;
+
 const MAX_SCREENSHOTS = 8;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -91,8 +94,10 @@ export class GamesService {
 				`search:${page}:${query.toLowerCase()}`,
 				LIST_TTL_MS,
 				async () =>
-					this.toSearchResults(
-						(await this.rawgService.searchGames(query, page)).results,
+					this.cacheSummaries(
+						this.toSearchResults(
+							(await this.rawgService.searchGames(query, page)).results,
+						),
 					),
 			);
 
@@ -115,8 +120,10 @@ export class GamesService {
 				`popular:${page}`,
 				LIST_TTL_MS,
 				async () =>
-					this.toSearchResults(
-						(await this.rawgService.getPopularGames(page)).results,
+					this.cacheSummaries(
+						this.toSearchResults(
+							(await this.rawgService.getPopularGames(page)).results,
+						),
 					),
 			);
 
@@ -138,6 +145,34 @@ export class GamesService {
 			releaseDate: game.released ?? null,
 			metacritic: game.metacritic ?? null,
 		}));
+	}
+
+	/**
+	 * People mostly add games they have just seen in a list, so keeping what the
+	 * list said saves asking RAWG again, and works while RAWG is down.
+	 */
+	private async cacheSummaries(
+		games: GameSearchResult[],
+	): Promise<GameSearchResult[]> {
+		await Promise.all(
+			games.map(({ id, name, coverUrl }) =>
+				this.cache.set(`summary:${id}`, { name, coverUrl }, LIST_TTL_MS),
+			),
+		);
+		return games;
+	}
+
+	/** Throws a NotFoundException if there is no such game. */
+	async getGameSummary(id: string): Promise<GameSummary> {
+		const listed = await this.cache.get<GameSummary>(`summary:${id}`);
+		if (listed) return listed;
+
+		const game = await this.getGameDetails(id);
+		// Answering with another game, or none, means this one is gone
+		if (String(game.id) !== id || !game.name) {
+			throw new NotFoundException("Game not found");
+		}
+		return { name: game.name, coverUrl: game.coverUrl };
 	}
 
 	async getGameDetails(id: string): Promise<GameDetails> {

@@ -3,6 +3,8 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { ClerkAuthGuard } from "../src/auth";
+import { RawgService } from "../src/rawg/rawg.service";
+import { fakeRawg } from "./fake-rawg";
 
 const TEST_API_KEY = "e2e-test-key";
 const TEST_USER_ID = "e2e-profiles-user-999";
@@ -38,6 +40,8 @@ describe("ProfilesController (e2e)", () => {
 		})
 			.overrideGuard(ClerkAuthGuard)
 			.useValue(mockClerkGuard)
+			.overrideProvider(RawgService)
+			.useValue(fakeRawg)
 			.compile();
 
 		app = moduleFixture.createNestApplication();
@@ -48,11 +52,8 @@ describe("ProfilesController (e2e)", () => {
 		const res = await request(app.getHttpServer())
 			.post("/user-games")
 			.set("x-api-key", TEST_API_KEY)
-			.send({
-				externalServiceId: "rawg-profile-1",
-				name: "Public Backlog Game",
-				status: "backlog",
-			});
+			.send({ externalServiceId: "1", status: "backlog" })
+			.expect(201);
 		createdGameId = res.body.id;
 
 		await request(app.getHttpServer())

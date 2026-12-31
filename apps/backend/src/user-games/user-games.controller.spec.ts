@@ -97,7 +97,7 @@ describe("UserGamesController", () => {
 
 			const result = await controller.addGame(
 				"user-1",
-				{ externalServiceId: "ext-1", name: "Game", status: "backlog" },
+				{ externalServiceId: "1", status: "backlog" },
 				response,
 			);
 
@@ -108,9 +108,7 @@ describe("UserGamesController", () => {
 		it("should add a game and return the created game", async () => {
 			const userId = "user-1";
 			const dto = {
-				externalServiceId: "ext-123",
-				name: "Cyberpunk 2077",
-				coverUrl: "https://example.com/cyberpunk.jpg",
+				externalServiceId: "123",
 				status: "backlog" as const,
 			};
 			const expectedGame = {
@@ -131,35 +129,6 @@ describe("UserGamesController", () => {
 			expect(response.status).toHaveBeenCalledWith(201);
 			expect(mockUserGamesService.add).toHaveBeenCalledWith(userId, dto);
 			expect(mockUserGamesService.add).toHaveBeenCalledTimes(1);
-		});
-
-		it("should add a game without coverUrl", async () => {
-			const userId = "user-1";
-			const dto = {
-				externalServiceId: "ext-456",
-				name: "Hollow Knight",
-				status: "playing" as const,
-			};
-			const expectedGame = {
-				id: "game-id",
-				userId,
-				externalServiceId: dto.externalServiceId,
-				name: dto.name,
-				coverUrl: null,
-				status: dto.status,
-				addedAt: new Date(),
-			};
-
-			mockUserGamesService.add.mockResolvedValue({
-				game: expectedGame,
-				created: true,
-			});
-
-			const result = await controller.addGame(userId, dto, response);
-
-			expect(result).toEqual(expectedGame);
-			expect(response.status).toHaveBeenCalledWith(201);
-			expect(mockUserGamesService.add).toHaveBeenCalledWith(userId, dto);
 		});
 	});
 

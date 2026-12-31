@@ -3,6 +3,8 @@ import { Test, TestingModule } from "@nestjs/testing";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { ClerkAuthGuard } from "../src/auth";
+import { RawgService } from "../src/rawg/rawg.service";
+import { fakeRawg } from "./fake-rawg";
 
 const TEST_API_KEY = "e2e-test-key";
 const TEST_USER_ID = "e2e-test-user-999";
@@ -32,6 +34,8 @@ describe("UserGamesController (e2e)", () => {
 		})
 			.overrideGuard(ClerkAuthGuard)
 			.useValue(mockClerkGuard)
+			.overrideProvider(RawgService)
+			.useValue(fakeRawg)
 			.compile();
 
 		app = moduleFixture.createNestApplication();
@@ -96,17 +100,12 @@ describe("UserGamesController (e2e)", () => {
 			const res = await request(app.getHttpServer())
 				.post("/user-games")
 				.set("x-api-key", TEST_API_KEY)
-				.send({
-					externalServiceId: "rawg-12345",
-					name: "E2E Test Game",
-					coverUrl: "https://example.com/cover.jpg",
-					status: "backlog",
-				});
+				.send({ externalServiceId: "12345", status: "backlog" });
 
 			expect(res.status).toBe(201);
 			expect(res.body).toMatchObject({
 				userId: TEST_USER_ID,
-				name: "E2E Test Game",
+				name: "Game 12345",
 				status: "backlog",
 			});
 			expect(res.body.id).toBeDefined();
@@ -117,11 +116,7 @@ describe("UserGamesController (e2e)", () => {
 			const res = await request(app.getHttpServer())
 				.post("/user-games")
 				.set("x-api-key", TEST_API_KEY)
-				.send({
-					externalServiceId: "999",
-					name: "Bad Game",
-					status: "wishlist",
-				});
+				.send({ externalServiceId: "999", status: "wishlist" });
 
 			expect(res.status).toBe(400);
 		});
@@ -202,11 +197,7 @@ describe("UserGamesController (e2e)", () => {
 			const createRes = await request(app.getHttpServer())
 				.post("/user-games")
 				.set("x-api-key", TEST_API_KEY)
-				.send({
-					externalServiceId: "rawg-67890",
-					name: "E2E Second Game",
-					status: "backlog",
-				});
+				.send({ externalServiceId: "67890", status: "backlog" });
 			const secondGameId = createRes.body.id;
 
 			const pinRes = await request(app.getHttpServer())

@@ -7,6 +7,8 @@ import request from "supertest";
 import { AppModule } from "../src/app.module";
 import { ClerkAuthGuard } from "../src/auth";
 import { DRIZZLE, userGames } from "../src/database";
+import { RawgService } from "../src/rawg/rawg.service";
+import { fakeRawg } from "./fake-rawg";
 
 const TEST_API_KEY = "e2e-test-key";
 const USER = "e2e-library-rules";
@@ -27,7 +29,7 @@ describe("Library rules (e2e)", () => {
 		request(app.getHttpServer())
 			.post("/user-games")
 			.set("x-api-key", TEST_API_KEY)
-			.send({ externalServiceId, name: "Rules Game", status: "backlog" });
+			.send({ externalServiceId, status: "backlog" });
 	const update = (id: string, changes: object) =>
 		request(app.getHttpServer())
 			.patch(`/user-games/${id}`)
@@ -47,6 +49,8 @@ describe("Library rules (e2e)", () => {
 		const module = await Test.createTestingModule({ imports: [AppModule] })
 			.overrideGuard(ClerkAuthGuard)
 			.useValue(mockClerkGuard)
+			.overrideProvider(RawgService)
+			.useValue(fakeRawg)
 			.compile();
 		app = module.createNestApplication();
 		await app.init();

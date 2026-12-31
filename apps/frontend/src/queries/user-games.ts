@@ -1,7 +1,6 @@
 import {
 	applyGameUpdate,
 	NEW_GAME,
-	type AddUserGame,
 	type GameStatus,
 	type UpdateUserGame,
 	type UserGame,
@@ -19,6 +18,7 @@ import { formatFinishDate, localToday } from "../lib/finish-date";
 import {
 	addUserGame,
 	listUserGames,
+	type NewGame,
 	removeUserGame,
 	updateUserGame,
 } from "../server/user-games";
@@ -177,14 +177,20 @@ function withUpdate(
 	});
 }
 
-const tempId = (game: AddUserGame) =>
-	`${TEMP_ID_PREFIX}${game.externalServiceId}`;
+/** The game database didn't answer, so the game could not be saved. */
+class GameDatabaseError extends Error {}
+
+const tempId = (game: NewGame) => `${TEMP_ID_PREFIX}${game.externalServiceId}`;
 
 export function useAddUserGame() {
 	const { userId } = useAuth();
 
 	return useUserGamesMutation({
-		mutationFn: (game: AddUserGame) => addUserGame({ data: game }),
+		mutationFn: async (game: NewGame) => {
+			const result = await addUserGame({ data: game });
+			if (result.status === "unavailable") throw new GameDatabaseError();
+			return result;
+		},
 		optimistic: (games, game) => {
 			const now = new Date();
 			return [
@@ -204,7 +210,10 @@ export function useAddUserGame() {
 			...games.filter(({ id }) => id !== tempId(added) && id !== game.id),
 			game,
 		],
-		errorMessage: "Failed to add game to library",
+		errorMessage: (error) =>
+			error instanceof GameDatabaseError
+				? "Couldn't reach our game database. Try again in a minute."
+				: "Failed to add game to library",
 		onSuccess: ({ created }, game) => {
 			if (created) {
 				toast.success(`${game.name} added to your backlog`);
