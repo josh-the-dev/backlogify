@@ -12,20 +12,12 @@ const USER_PREFIX = "e2e-community-";
 
 const POPULAR = 990001;
 const QUIET = 990002;
-const DUPLICATED = 990003;
-const MOVED_ON = 990004;
 
-const entry = (
-	person: number,
-	game: number | string,
-	status: GameStatus,
-	addedAt = new Date("2026-01-01"),
-) => ({
+const entry = (person: number, game: number | string, status: GameStatus) => ({
 	userId: `${USER_PREFIX}${person}`,
 	externalServiceId: String(game),
 	name: "Community Game",
 	status,
-	addedAt,
 });
 const people = (count: number) => Array.from({ length: count }, (_, i) => i);
 
@@ -51,15 +43,6 @@ describe("Community counts (e2e)", () => {
 			...people(6).map((i) => entry(i, POPULAR, "played")),
 			entry(6, POPULAR, "abandoned"),
 			...people(4).map((i) => entry(i, QUIET, "backlog")),
-			// 4 people, 6 entries
-			...people(4).map((i) => entry(i, DUPLICATED, "backlog")),
-			entry(0, DUPLICATED, "backlog"),
-			entry(1, DUPLICATED, "playing"),
-			// Everyone's newer entry says they finished it
-			...people(5).map((i) => entry(i, MOVED_ON, "backlog")),
-			...people(5).map((i) =>
-				entry(i, MOVED_ON, "played", new Date("2026-02-01")),
-			),
 			// Not a RAWG ID, so there is no page for it
 			...people(5).map((i) => entry(i, "not-a-game", "backlog")),
 		]);
@@ -82,7 +65,6 @@ describe("Community counts (e2e)", () => {
 
 	it.each([
 		["4 people", QUIET],
-		["4 people with duplicate entries", DUPLICATED],
 		["nobody", 990099],
 	])("shows nothing for a game with %s", async (_, id) => {
 		const { status, body } = await get(`/games/${id}/community`);
@@ -94,20 +76,12 @@ describe("Community counts (e2e)", () => {
 		});
 	});
 
-	it("counts each person once, by their newest entry", async () => {
-		const { body } = await get(`/games/${MOVED_ON}/community`);
-
-		expect(body.people).toBe(5);
-		expect(body.statuses).toMatchObject({ backlog: 0, played: 5 });
-	});
-
 	it("lists the games with enough people", async () => {
 		const { status, body } = await get("/games/community");
 
 		expect(status).toBe(200);
-		expect(body.ids).toEqual(expect.arrayContaining([POPULAR, MOVED_ON]));
+		expect(body.ids).toEqual(expect.arrayContaining([POPULAR]));
 		expect(body.ids).not.toContain(QUIET);
-		expect(body.ids).not.toContain(DUPLICATED);
 		expect(body.ids.every(Number.isInteger)).toBe(true);
 	});
 

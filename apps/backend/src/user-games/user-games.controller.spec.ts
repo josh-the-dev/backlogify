@@ -1,5 +1,6 @@
 import { NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import type { Response } from "express";
 import { ClerkAuthGuard } from "../auth";
 import type { Pagination } from "@backlogify/types";
 import { UserGamesController } from "./user-games.controller";
@@ -85,7 +86,26 @@ describe("UserGamesController", () => {
 	});
 
 	describe("addGame", () => {
-		it("should add a game and return the created game", () => {
+		const response = { status: vi.fn() } as unknown as Response;
+
+		it("should return a game the user already has with a 200", async () => {
+			const existing = { id: "game-id", status: "played" };
+			mockUserGamesService.add.mockResolvedValue({
+				game: existing,
+				created: false,
+			});
+
+			const result = await controller.addGame(
+				"user-1",
+				{ externalServiceId: "ext-1", name: "Game", status: "backlog" },
+				response,
+			);
+
+			expect(result).toEqual(existing);
+			expect(response.status).toHaveBeenCalledWith(200);
+		});
+
+		it("should add a game and return the created game", async () => {
 			const userId = "user-1";
 			const dto = {
 				externalServiceId: "ext-123",
@@ -100,16 +120,20 @@ describe("UserGamesController", () => {
 				addedAt: new Date(),
 			};
 
-			mockUserGamesService.add.mockReturnValue(expectedGame);
+			mockUserGamesService.add.mockResolvedValue({
+				game: expectedGame,
+				created: true,
+			});
 
-			const result = controller.addGame(userId, dto);
+			const result = await controller.addGame(userId, dto, response);
 
 			expect(result).toEqual(expectedGame);
+			expect(response.status).toHaveBeenCalledWith(201);
 			expect(mockUserGamesService.add).toHaveBeenCalledWith(userId, dto);
 			expect(mockUserGamesService.add).toHaveBeenCalledTimes(1);
 		});
 
-		it("should add a game without coverUrl", () => {
+		it("should add a game without coverUrl", async () => {
 			const userId = "user-1";
 			const dto = {
 				externalServiceId: "ext-456",
@@ -126,11 +150,15 @@ describe("UserGamesController", () => {
 				addedAt: new Date(),
 			};
 
-			mockUserGamesService.add.mockReturnValue(expectedGame);
+			mockUserGamesService.add.mockResolvedValue({
+				game: expectedGame,
+				created: true,
+			});
 
-			const result = controller.addGame(userId, dto);
+			const result = await controller.addGame(userId, dto, response);
 
 			expect(result).toEqual(expectedGame);
+			expect(response.status).toHaveBeenCalledWith(201);
 			expect(mockUserGamesService.add).toHaveBeenCalledWith(userId, dto);
 		});
 	});

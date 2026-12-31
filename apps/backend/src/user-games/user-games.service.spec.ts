@@ -109,25 +109,28 @@ describe("UserGamesService", () => {
 
 			mockDb.insert.mockReturnValue({
 				values: vi.fn().mockReturnValue({
-					returning: vi.fn().mockResolvedValue([insertedGame]),
+					onConflictDoNothing: vi.fn().mockReturnValue({
+						returning: vi.fn().mockResolvedValue([insertedGame]),
+					}),
 				}),
 			});
 
-			const result = await service.add("user-1", {
+			const { game, created } = await service.add("user-1", {
 				externalServiceId: "ext-123",
 				name: "The Witcher 3",
 				status: "backlog",
 			});
 
-			expect(result).toMatchObject({
+			expect(created).toBe(true);
+			expect(game).toMatchObject({
 				userId: "user-1",
 				externalServiceId: "ext-123",
 				name: "The Witcher 3",
 				status: "backlog",
 				coverUrl: null,
 			});
-			expect(result.id).toBeDefined();
-			expect(result.addedAt).toBeInstanceOf(Date);
+			expect(game.id).toBeDefined();
+			expect(game.addedAt).toBeInstanceOf(Date);
 		});
 
 		it("should add a game with optional coverUrl", async () => {
@@ -143,18 +146,20 @@ describe("UserGamesService", () => {
 
 			mockDb.insert.mockReturnValue({
 				values: vi.fn().mockReturnValue({
-					returning: vi.fn().mockResolvedValue([insertedGame]),
+					onConflictDoNothing: vi.fn().mockReturnValue({
+						returning: vi.fn().mockResolvedValue([insertedGame]),
+					}),
 				}),
 			});
 
-			const result = await service.add("user-1", {
+			const { game } = await service.add("user-1", {
 				externalServiceId: "ext-456",
 				name: "Elden Ring",
 				coverUrl: "https://example.com/elden-ring.jpg",
 				status: "playing",
 			});
 
-			expect(result.coverUrl).toBe("https://example.com/elden-ring.jpg");
+			expect(game.coverUrl).toBe("https://example.com/elden-ring.jpg");
 		});
 	});
 

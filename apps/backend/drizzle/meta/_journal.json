@@ -36,6 +36,13 @@
       "when": 1781360805418,
       "tag": "0004_jittery_wasp",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798732389434,
+      "tag": "0005_one_entry_and_one_pin",
+      "breakpoints": true
     }
   ]
 }

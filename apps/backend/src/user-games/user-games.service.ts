@@ -44,7 +44,11 @@ export class UserGamesService {
 		}
 	}
 
-	async add(userId: string, dto: AddUserGame): Promise<UserGameRow> {
+	/** Adding a game the user already has returns that entry, untouched. */
+	async add(
+		userId: string,
+		dto: AddUserGame,
+	): Promise<{ game: UserGameRow; created: boolean }> {
 		try {
 			const [inserted] = await this.db
 				.insert(userGames)
@@ -56,9 +60,25 @@ export class UserGamesService {
 					status: dto.status,
 					finishedAt: dto.status === "played" ? new Date() : null,
 				})
+				.onConflictDoNothing({
+					target: [userGames.userId, userGames.externalServiceId],
+				})
 				.returning();
+			if (inserted) return { game: inserted, created: true };
 
-			return inserted;
+			const [existing] = await this.db
+				.select()
+				.from(userGames)
+				.where(
+					and(
+						eq(userGames.userId, userId),
+						eq(userGames.externalServiceId, dto.externalServiceId),
+					),
+				);
+			if (!existing) {
+				throw new Error("Game was removed while it was being added");
+			}
+			return { game: existing, created: false };
 		} catch (error) {
 			this.logger.error(
 				"Failed to add user game",

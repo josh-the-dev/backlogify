@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
 	pgTable,
 	uuid,
@@ -6,6 +7,7 @@ import {
 	timestamp,
 	pgEnum,
 	index,
+	uniqueIndex,
 	boolean,
 } from "drizzle-orm/pg-core";
 
@@ -30,11 +32,19 @@ export const userGames = pgTable(
 		addedAt: timestamp("added_at").notNull().defaultNow(),
 		finishedAt: timestamp("finished_at"),
 		note: text("note"),
-		// "Up next" slot: at most one game per user carries a timestamp here,
-		// enforced in UserGamesService.update
+		// "Up next" slot: at most one game per user carries a timestamp here
 		pinnedAt: timestamp("pinned_at"),
 	},
-	(table) => [index("user_games_user_id_idx").on(table.userId)],
+	(table) => [
+		index("user_games_user_id_idx").on(table.userId),
+		uniqueIndex("user_games_user_id_external_service_id_unique").on(
+			table.userId,
+			table.externalServiceId,
+		),
+		uniqueIndex("user_games_one_pinned_per_user")
+			.on(table.userId)
+			.where(sql`${table.pinnedAt} IS NOT NULL`),
+	],
 );
 
 // One row per Clerk user, created lazily when they first claim a username.

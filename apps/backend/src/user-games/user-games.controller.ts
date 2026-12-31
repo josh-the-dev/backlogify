@@ -10,6 +10,7 @@ import {
 	Patch,
 	Post,
 	Query,
+	Res,
 	UseGuards,
 } from "@nestjs/common";
 import {
@@ -19,6 +20,7 @@ import {
 	ApiSecurity,
 	ApiTags,
 } from "@nestjs/swagger";
+import type { Response } from "express";
 import {
 	addUserGameSchema,
 	paginationSchema,
@@ -56,19 +58,29 @@ export class UserGamesController {
 	}
 
 	@Post()
-	@HttpCode(201)
-	@ApiOperation({ summary: "Add a game to the authenticated user's backlog" })
+	@ApiOperation({
+		summary: "Add a game to the authenticated user's backlog",
+		description:
+			"Safe to repeat: a game the user already has is returned unchanged, with a 200.",
+	})
 	@ApiSchemaResponse(userGameSchema, {
 		status: 201,
 		description: "Game added to backlog",
 	})
+	@ApiSchemaResponse(userGameSchema, {
+		status: 200,
+		description: "Game was already in the library, returned unchanged",
+	})
 	@ApiResponse({ status: 400, description: "Invalid request body" })
 	@ApiResponse({ status: 401, description: "Invalid or missing API key / JWT" })
-	addGame(
+	async addGame(
 		@UserId() userId: string,
 		@Body({ schema: addUserGameSchema }) body: AddUserGame,
+		@Res({ passthrough: true }) response: Response,
 	) {
-		return this.userGamesService.add(userId, body);
+		const { game, created } = await this.userGamesService.add(userId, body);
+		response.status(created ? 201 : 200);
+		return game;
 	}
 
 	@Patch(":gameId")

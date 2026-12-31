@@ -8,14 +8,14 @@ const GOOGLEBOT =
 const SITE = "https://backlogify.app";
 
 // 10 people have GAME: 5 finished it, 4 queued it and 1 abandoned it. Only 4
-// have QUIET_GAME, one of them twice.
+// have QUIET_GAME.
 const entries = [
 	...Array.from({ length: 10 }, (_, i) => [
 		i,
 		GAME,
 		i < 5 ? "played" : i < 9 ? "backlog" : "abandoned",
 	]),
-	...[0, 1, 2, 3, 3].map((i) => [i, QUIET_GAME, "backlog"]),
+	...[0, 1, 2, 3].map((i) => [i, QUIET_GAME, "backlog"]),
 ];
 export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, name, status) VALUES ${entries
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
