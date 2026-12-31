@@ -133,4 +133,99 @@ describe("Library rules (e2e)", () => {
 			).rejects.toMatchObject({ cause: { code: "23505" } });
 		});
 	});
+
+	describe("status rules", () => {
+		const FINISHED = "2026-06-12T00:00:00.000Z";
+		const finished = async () => {
+			const { body } = await add("1");
+			await update(body.id, { status: "played", finishedAt: "2026-06-12" });
+			return body.id as string;
+		};
+
+		it.each(["played", "abandoned"])("won't pin a %s game", async (status) => {
+			const { body: game } = await add("1");
+			await update(game.id, { status });
+
+			const response = await update(game.id, { pinned: true });
+
+			expect(response.status).toBe(400);
+			expect(await pinnedIds()).toEqual([]);
+		});
+
+		it("won't finish and pin a game in one request", async () => {
+			const { body: game } = await add("1");
+
+			const response = await update(game.id, {
+				status: "played",
+				pinned: true,
+			});
+
+			expect(response.status).toBe(400);
+			expect(await library()).toEqual([game]);
+		});
+
+		it("keeps the old pin when a finished game can't take it", async () => {
+			const id = await finished();
+			const { body: pinned } = await add("2");
+			await update(pinned.id, { pinned: true });
+
+			await update(id, { pinned: true });
+
+			expect(await pinnedIds()).toEqual([pinned.id]);
+		});
+
+		it.each(["backlog", "playing", "abandoned"])(
+			"won't put a finish date on a %s game",
+			async (status) => {
+				const { body: game } = await add("1");
+				await update(game.id, { status });
+
+				const response = await update(game.id, { finishedAt: "2026-06-12" });
+
+				expect(response.status).toBe(400);
+				expect((await library())[0].finishedAt).toBeNull();
+			},
+		);
+
+		it("keeps the finish date when a played game is set to played", async () => {
+			const id = await finished();
+
+			const { body } = await update(id, { status: "played" });
+
+			expect(body.finishedAt).toBe(FINISHED);
+		});
+
+		it.each(["backlog", "playing", "abandoned"])(
+			"brings the finish date back after a move to %s",
+			async (status) => {
+				const id = await finished();
+
+				const { body: moved } = await update(id, { status });
+				const { body: back } = await update(id, { status: "played" });
+
+				expect(moved.finishedAt).toBeNull();
+				expect(back.finishedAt).toBe(FINISHED);
+			},
+		);
+
+		it.each([
+			["a pinned played game", { status: "played", pinnedAt: new Date() }],
+			[
+				"a pinned abandoned game",
+				{ status: "abandoned", pinnedAt: new Date() },
+			],
+			["a finished backlog game", { finishedAt: new Date() }],
+		] as const)("the database refuses %s", async (_, values) => {
+			await expect(
+				db
+					.insert(userGames)
+					.values({
+						userId: USER,
+						externalServiceId: "1",
+						name: "G",
+						...values,
+					}),
+			).rejects.toMatchObject({ cause: { code: "23514" } });
+		});
+	});
 });
