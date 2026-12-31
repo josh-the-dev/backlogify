@@ -16,12 +16,7 @@ const config = defineConfig({
 		viteReact(),
 	],
 	optimizeDeps: {
-		include: ["@clerk/tanstack-react-start", "cookie-es"],
-	},
-	resolve: {
-		alias: {
-			cookie: "cookie-es",
-		},
+		include: ["@clerk/tanstack-react-start"],
 	},
 	css: {
 		transformer: "postcss",
