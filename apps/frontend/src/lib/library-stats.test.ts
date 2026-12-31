@@ -1,5 +1,5 @@
 import type { PublicGame } from "@backlogify/types";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeLibraryStats } from "./library-stats";
 
 const NOW = new Date("2026-06-12T12:00:00.000Z");
@@ -19,6 +19,8 @@ function game(overrides: Partial<PublicGame>): PublicGame {
 }
 
 describe("computeLibraryStats", () => {
+	afterEach(() => vi.unstubAllEnvs());
+
 	it("returns zeros and no oldest entry for an empty library", () => {
 		const stats = computeLibraryStats([], NOW);
 
@@ -63,6 +65,35 @@ describe("computeLibraryStats", () => {
 		);
 
 		expect(stats.finishedThisYear).toBe(1);
+	});
+
+	it.each(["America/Los_Angeles", "UTC", "Pacific/Kiritimati"])(
+		"counts New Year's finishes in the right year in %s",
+		(zone) => {
+			vi.stubEnv("TZ", zone);
+			const finished = (finishedAt: string) =>
+				game({ status: "played", finishedAt });
+
+			const stats = computeLibraryStats(
+				[
+					finished("2025-12-31T00:00:00.000Z"),
+					finished("2026-01-01T00:00:00.000Z"),
+					finished("2026-12-31T00:00:00.000Z"),
+				],
+				NOW,
+			);
+
+			expect(stats.finishedThisYear).toBe(2);
+		},
+	);
+
+	it("ignores a finish date on a game that isn't played", () => {
+		const stats = computeLibraryStats(
+			[game({ status: "playing", finishedAt: "2026-02-10T00:00:00.000Z" })],
+			NOW,
+		);
+
+		expect(stats.finishedThisYear).toBe(0);
 	});
 
 	it("finds the oldest backlog entry, ignoring other statuses", () => {

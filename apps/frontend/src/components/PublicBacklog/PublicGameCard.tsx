@@ -1,8 +1,8 @@
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
+import { formatFinishDate } from "@/lib/finish-date";
 import { cn } from "@/lib/utils";
 import type { PublicGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import { Pin } from "lucide-react";
 import { GameCover } from "../GameSearch/GameCover";
 
@@ -56,7 +56,7 @@ export function PublicGameCard({ game }: { game: PublicGame }) {
 			</p>
 			{game.status === "played" && game.finishedAt && (
 				<p className="text-muted-foreground text-xs">
-					Finished {format(new Date(game.finishedAt), "d MMM yyyy")}
+					Finished {formatFinishDate(game.finishedAt)}
 				</p>
 			)}
 		</div>

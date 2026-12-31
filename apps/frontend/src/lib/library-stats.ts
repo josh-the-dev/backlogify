@@ -1,4 +1,5 @@
 import type { PublicGame } from "@backlogify/types";
+import { finishDay } from "./finish-date";
 
 export interface LibraryStats {
 	total: number;
@@ -10,9 +11,9 @@ export interface LibraryStats {
 }
 
 /**
- * Aggregates the library for the stats strip on My Games. Date fields
- * arrive as ISO strings, so they are wrapped in `new Date()` before
- * comparing.
+ * Aggregates the library for the stats strip on My Games. Dates arrive as
+ * ISO strings. A finish date is a calendar day, so its year is read as
+ * written instead of being converted to local time.
  */
 export function computeLibraryStats(
 	games: PublicGame[],
@@ -23,8 +24,9 @@ export function computeLibraryStats(
 
 	const finishedThisYear = games.filter(
 		(g) =>
+			g.status === "played" &&
 			g.finishedAt &&
-			new Date(g.finishedAt).getFullYear() === now.getFullYear(),
+			finishDay(g.finishedAt).startsWith(`${now.getFullYear()}-`),
 	).length;
 
 	let oldestBacklog: LibraryStats["oldestBacklog"] = null;
