@@ -21,10 +21,25 @@ const entries = [
 	]),
 	...[0, 1, 2, 3].map((i) => [i, QUIET_GAME, "backlog"]),
 ];
+
+// A shared backlog for the browser tests, and one kept private. Their games
+// are ones nobody else has, so the counts above stay as they are.
+export const PUBLIC_USER = "shelf";
+export const PRIVATE_USER = "hermit";
+export const PRIVATE_NOTE = "Borrowed from a friend";
+const sharedSql = `INSERT INTO user_games (user_id, external_service_id, name, status, finished_at, pinned_at, note) VALUES
+('smoke-shelf', '1001', 'Popular 1-1', 'playing', NULL, NULL, NULL),
+('smoke-shelf', '1002', 'Popular 1-2', 'backlog', NULL, now(), '${PRIVATE_NOTE}'),
+('smoke-shelf', '1003', 'Popular 1-3', 'played', '2026-03-05', NULL, NULL),
+('smoke-hermit', '1004', 'Popular 1-4', 'backlog', NULL, NULL, NULL);
+INSERT INTO user_profiles (user_id, username, is_public) VALUES
+('smoke-shelf', '${PUBLIC_USER}', true), ('smoke-hermit', '${PRIVATE_USER}', false);`;
+
 export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, name, status) VALUES ${entries
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
 	.join(", ")};
-INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true)`;
+INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true);
+${sharedSql}`;
 
 // fetch won't send a custom Host header
 function requestAs(host, url) {

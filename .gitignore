@@ -38,3 +38,6 @@ coverage
 # Playwright
 test-results/
 playwright-report/
+
+# Signed-in browser session
+e2e/.auth/

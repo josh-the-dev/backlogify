@@ -12,11 +12,12 @@
     "lint": "turbo run lint",
     "format": "prettier --write .",
     "test": "turbo run test",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/check.mjs --browser",
     "check": "node scripts/check.mjs"
   },
   "devDependencies": {
-    "@playwright/test": "^1.59.1",
+    "@clerk/testing": "^2.3.22",
+    "@playwright/test": "^1.66.1",
     "prettier": "^3.5.3",
     "prettier-plugin-tailwindcss": "^0.6.12",
     "turbo": "^2.0.0",

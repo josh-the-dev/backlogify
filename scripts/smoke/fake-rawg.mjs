@@ -1,11 +1,12 @@
-// Preloaded into the backend for the smoke test (node --import), so page
-// checks neither depend on RAWG being up nor spend its monthly quota.
+// Preloaded into the backend for the smoke and browser tests (node --import),
+// so they neither depend on RAWG being up nor spend its monthly quota.
 const realFetch = globalThis.fetch;
 
 export const GAME = 3498;
 export const QUIET_GAME = 1000;
 export const MISSING_GAME = 404404;
 export const OUTAGE_GAME = 503503;
+export const OUTAGE_SEARCH = "outage";
 
 const popular = (page) =>
 	Array.from({ length: 20 }, (_, i) => ({
@@ -15,14 +16,37 @@ const popular = (page) =>
 		released: "2026-01-02",
 	}));
 
+const GAME_NAME = "Grand Theft </script> Auto";
+
+// Matches by name, among GAME and the first page of popular games
+function search(query, page) {
+	if (query === OUTAGE_SEARCH) return 502;
+	if (page > 1) return 404;
+	const games = [
+		{
+			id: GAME,
+			name: GAME_NAME,
+			background_image: null,
+			released: "2013-09-17",
+		},
+		...popular(1),
+	];
+	const wanted = query.toLowerCase();
+	return {
+		results: games.filter(({ name }) => name.toLowerCase().includes(wanted)),
+	};
+}
+
 function answer({ pathname, searchParams }) {
 	switch (pathname) {
 		case "/api/games":
-			return { results: popular(Number(searchParams.get("page"))) };
+			return searchParams.has("search")
+				? search(searchParams.get("search"), Number(searchParams.get("page")))
+				: { results: popular(Number(searchParams.get("page"))) };
 		case `/api/games/${GAME}`:
 			return {
 				id: GAME,
-				name: "Grand Theft </script> Auto",
+				name: GAME_NAME,
 				description: "<p>Los Santos is huge.</p>",
 				released: "2013-09-17",
 				background_image: "https://media.rawg.io/media/games/gta.jpg",

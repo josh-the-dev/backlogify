@@ -2,15 +2,19 @@
 // real production builds. Run with `npm run check`; the pre-push hook runs it
 // before anything reaches main. Database tests use a throwaway container, so
 // the dev database is never touched. `npm run check -- --smoke` runs only the
-// builds and the smoke test.
+// builds and the smoke test, and `npm run test:e2e` only the builds and the
+// browser tests (e2e/), which use the same servers.
 import { spawn, spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { parseEnv } from "node:util";
 import { checkAccountDeletion, checkPages, SEED_SQL } from "./smoke/pages.mjs";
 
 const SMOKE_ONLY = process.argv.includes("--smoke");
+const BROWSER_ONLY = process.argv.includes("--browser");
+const FULL_CHECK = !SMOKE_ONLY && !BROWSER_ONLY;
 const ROOT = resolve(import.meta.dirname, "..");
 const BACKEND = join(ROOT, "apps/backend");
 const FRONTEND = join(ROOT, "apps/frontend");
@@ -24,6 +28,17 @@ const WEBHOOK_SECRET = Buffer.from("smoke-test-webhook-secret").toString(
 );
 const dbEnv = {
 	DATABASE_URL: `postgresql://postgres:postgres@localhost:${DB_PORT}/backlogify_test`,
+};
+
+// Clerk's keys, from the environment in CI and the frontend's .env locally
+const envFile = join(FRONTEND, ".env");
+const settings = {
+	...(existsSync(envFile) ? parseEnv(readFileSync(envFile, "utf8")) : {}),
+	...process.env,
+};
+const clerkKeys = {
+	CLERK_PUBLISHABLE_KEY: settings.VITE_CLERK_PUBLISHABLE_KEY,
+	CLERK_SECRET_KEY: settings.CLERK_SECRET_KEY,
 };
 
 const servers = [];
@@ -83,7 +98,7 @@ async function databaseTests() {
 		"npx drizzle-kit migrate",
 		options,
 	);
-	if (migrated && !SMOKE_ONLY) {
+	if (migrated && FULL_CHECK) {
 		await run("backend e2e tests", "npm run test:e2e", options);
 	}
 }
@@ -133,7 +148,19 @@ function serve(args, cwd, env) {
 	servers.push(server);
 }
 
-async function smokeTest() {
+const get = (url, init) =>
+	fetch(url, {
+		redirect: "manual",
+		signal: AbortSignal.timeout(15_000),
+		...init,
+	});
+
+function serverLogs() {
+	return servers.map((server) => server.output.slice(-3000)).join("\n");
+}
+
+/** Serves both production builds, with test data. Resolves to whether it worked. */
+async function startServers() {
 	const start = Date.now();
 	const seeded = docker(
 		"exec",
@@ -149,19 +176,9 @@ async function smokeTest() {
 		SEED_SQL,
 	);
 	if (seeded.status !== 0) {
-		return report("smoke test data", false, start, seeded.stderr);
+		report("test data", false, start, seeded.stderr);
+		return false;
 	}
-	const get = (url, init) =>
-		fetch(url, {
-			redirect: "manual",
-			signal: AbortSignal.timeout(15_000),
-			...init,
-		});
-	const expect = (what, actual, wanted) => {
-		if (actual !== wanted) {
-			throw new Error(`${what}: expected ${wanted}, got ${actual}`);
-		}
-	};
 
 	try {
 		// Anything already on these ports would be tested instead of our builds
@@ -173,12 +190,13 @@ async function smokeTest() {
 			if (taken) throw new Error(`port ${port} is already in use`);
 		}
 
-		const env = { API_KEY: "smoke-test-key" };
+		const env = { API_KEY: "smoke-test-key", ...clerkKeys };
 		const fakeRawg = pathToFileURL(join(ROOT, "scripts/smoke/fake-rawg.mjs"));
 		serve(["--import", fakeRawg.href, "dist/main"], BACKEND, {
 			...env,
 			...dbEnv,
 			PORT: API_PORT,
+			RAWG_API_KEY: "fake",
 			CLERK_WEBHOOK_SIGNING_SECRET: `whsec_${WEBHOOK_SECRET}`,
 		});
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {
@@ -196,7 +214,27 @@ async function smokeTest() {
 			if (i === 30) throw new Error("servers did not become healthy");
 			await sleep(500);
 		}
+		return true;
+	} catch (error) {
+		report(
+			"production servers",
+			false,
+			start,
+			`${serverLogs()}\n${error.message}`,
+		);
+		return false;
+	}
+}
 
+async function smokeTest() {
+	const start = Date.now();
+	const expect = (what, actual, wanted) => {
+		if (actual !== wanted) {
+			throw new Error(`${what}: expected ${wanted}, got ${actual}`);
+		}
+	};
+
+	try {
 		const noKey = await get(`http://localhost:${API_PORT}/games/popular`);
 		expect("backend without an API key", noKey.status, 401);
 		expect("signed-out /my-games", (await get(`${WEB}/my-games`)).status, 307);
@@ -245,9 +283,21 @@ async function smokeTest() {
 		expect("found mutations to test", mutations > 0, true);
 		report("production smoke test", true, start);
 	} catch (error) {
-		const logs = servers.map((server) => server.output.slice(-3000)).join("\n");
-		report("production smoke test", false, start, `${logs}\n${error.message}`);
+		report(
+			"production smoke test",
+			false,
+			start,
+			`${serverLogs()}\n${error.message}`,
+		);
 	}
+}
+
+// Signs a test user in, so it must never run against the real Clerk instance.
+// playwright.config.ts checks the keys.
+function browserTests() {
+	return run("browser tests", "npx playwright test", {
+		env: { ...clerkKeys, E2E_BASE_URL: WEB },
+	});
 }
 
 function cleanUp() {
@@ -281,13 +331,14 @@ process.on("SIGINT", () => {
 });
 
 try {
-	if (!SMOKE_ONLY) composeConfig();
+	if (FULL_CHECK) composeConfig();
 	// The builds below read this package's output, so it goes first
 	if (await run("shared types build", "npm run build -w @backlogify/types")) {
 		const checks = () => [
 			run("lint", "npm run lint"),
 			run("backend typecheck", "npx tsc --noEmit", { cwd: BACKEND }),
 			run("frontend typecheck", "npx tsc --noEmit", { cwd: FRONTEND }),
+			run("browser tests typecheck", "npx tsc -p e2e"),
 			run(
 				"production dependency audit",
 				"npm audit --omit=dev --audit-level=high",
@@ -298,14 +349,17 @@ try {
 			run("backend unit tests", "npm test", { cwd: BACKEND }),
 			run("frontend unit tests", "npm test", { cwd: FRONTEND }),
 		];
-		if (!SMOKE_ONLY) await Promise.all(checks());
+		if (FULL_CHECK) await Promise.all(checks());
 		await Promise.all([
-			...(SMOKE_ONLY ? [] : unitTests()),
+			...(FULL_CHECK ? unitTests() : []),
 			run("backend build", "npx nest build", { cwd: BACKEND }),
 			run("frontend build", "npm run build", { cwd: FRONTEND }),
 			databaseTests(),
 		]);
-		if (!failed) await smokeTest();
+		if (!failed && (await startServers())) {
+			if (!SMOKE_ONLY) await browserTests();
+			if (!BROWSER_ONLY) await smokeTest();
+		}
 	}
 } finally {
 	cleanUp();

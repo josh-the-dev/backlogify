@@ -32,6 +32,9 @@ jobs:
         working-directory: apps/frontend
         run: npx tsc --noEmit
 
+      - name: Typecheck browser tests
+        run: npx tsc -p e2e
+
   backend-unit:
     name: Backend Unit Tests
     needs: quality
@@ -132,6 +135,47 @@ jobs:
 
       - name: Build frontend
         run: npm run build -w apps/frontend
+
+  browser:
+    name: Browser Tests
+    needs: quality
+    runs-on: ubuntu-latest
+    env:
+      # Clerk's development instance, never production. Pull requests from
+      # forks don't get secrets, so the tests are skipped there.
+      VITE_CLERK_PUBLISHABLE_KEY: ${{ secrets.CLERK_DEV_PUBLISHABLE_KEY }}
+      CLERK_SECRET_KEY: ${{ secrets.CLERK_DEV_SECRET_KEY }}
+    steps:
+      - name: Look for Clerk's development keys
+        id: keys
+        run: |
+          if [ -n "$VITE_CLERK_PUBLISHABLE_KEY" ] && [ -n "$CLERK_SECRET_KEY" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Browser tests skipped: no Clerk development keys"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.keys.outputs.found
+
+      - uses: actions/setup-node@v4
+        if: steps.keys.outputs.found
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.keys.outputs.found
+        run: npm ci
+
+      - name: Install Chromium
+        if: steps.keys.outputs.found
+        run: npx playwright install --with-deps chromium
+
+      # Builds both apps and starts its own database
+      - name: Run browser tests
+        if: steps.keys.outputs.found
+        run: npm run test:e2e
 
   security:
     name: Security Audit
