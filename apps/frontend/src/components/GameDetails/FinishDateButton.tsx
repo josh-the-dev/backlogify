@@ -1,9 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { formatFinishDate } from "@/lib/finish-date";
 import type { UserGame } from "@backlogify/types";
-import { useQuery } from "@tanstack/react-query";
 import { CalendarCheck } from "lucide-react";
-import { userGamesQueryOptions } from "../../queries/user-games";
+import { useUserGames } from "../../queries/user-games";
 import { FinishDateDialog } from "../FinishDateDialog";
 
 /**
@@ -15,7 +14,7 @@ export function FinishDateButton({
 }: {
 	externalServiceId: string;
 }) {
-	const userGamesQuery = useQuery(userGamesQueryOptions());
+	const userGamesQuery = useUserGames();
 
 	const game = userGamesQuery.data?.find(
 		(g: UserGame) => g.externalServiceId === externalServiceId,

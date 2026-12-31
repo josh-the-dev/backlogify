@@ -23,6 +23,7 @@ import { Link } from "@tanstack/react-router";
 import { Pin, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
+	isBeingAdded,
 	useRemoveUserGame,
 	useUpdateUserGamePin,
 	useUpdateUserGameStatus,
@@ -45,7 +46,10 @@ export function UserGameCard({ game }: { game: UserGame }) {
 	};
 
 	const isUpdating =
-		updateStatus.isPending || updatePin.isPending || removeGame.isPending;
+		isBeingAdded(game) ||
+		updateStatus.isPending ||
+		updatePin.isPending ||
+		removeGame.isPending;
 	const isPinned = Boolean(game.pinnedAt);
 
 	return (

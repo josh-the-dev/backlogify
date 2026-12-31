@@ -6,20 +6,19 @@ import {
 } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { authMiddleware, sessionMiddleware } from "./auth";
+import { assertSameUser, authMiddleware, sessionMiddleware } from "./auth";
 import { backendApi } from "./backend-api";
 
 const gameIdSchema = z.uuid();
 
-// Game pages ask for the library to show "in your backlog" state even for
-// signed-out visitors, who simply have an empty one
 export const listUserGames = createServerFn({ method: "GET" })
 	.middleware([sessionMiddleware])
-	.validator(paginationSchema)
-	.handler(async ({ data, context }): Promise<UserGame[]> => {
+	.validator(paginationSchema.extend({ userId: z.string().optional() }))
+	.handler(async ({ data: { userId, ...page }, context }) => {
+		assertSameUser(userId, context.userId);
 		if (!context.authHeaders) return [];
 		return backendApi
-			.get("user-games", { headers: context.authHeaders, searchParams: data })
+			.get("user-games", { headers: context.authHeaders, searchParams: page })
 			.json<UserGame[]>();
 	});
 

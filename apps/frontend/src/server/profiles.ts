@@ -6,12 +6,14 @@ import {
 } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { authMiddleware } from "./auth";
+import { assertSameUser, authMiddleware } from "./auth";
 import { backendApi, isBackendStatus } from "./backend-api";
 
 export const getMyProfile = createServerFn({ method: "GET" })
 	.middleware([authMiddleware])
-	.handler(async ({ context }): Promise<UserProfile | null> => {
+	.validator(z.object({ userId: z.string() }).optional())
+	.handler(async ({ data, context }): Promise<UserProfile | null> => {
+		assertSameUser(data?.userId, context.userId);
 		// The backend answers a 200 with an empty body when no profile exists
 		const profile = await backendApi
 			.get("profiles/me", { headers: context.authHeaders })

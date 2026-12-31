@@ -19,14 +19,14 @@ import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { cn } from "@/lib/utils";
 import type { GameStatus, UserGame } from "@backlogify/types";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
-import { useQuery } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
+	isBeingAdded,
 	useAddUserGame,
 	useRemoveUserGame,
 	useUpdateUserGameStatus,
-	userGamesQueryOptions,
+	useUserGames,
 } from "../queries/user-games";
 
 interface AddToBacklogButtonProps {
@@ -45,7 +45,7 @@ export function AddToBacklogButton({
 	const addGame = useAddUserGame();
 	const updateStatus = useUpdateUserGameStatus();
 	const removeGame = useRemoveUserGame();
-	const userGamesQuery = useQuery(userGamesQueryOptions());
+	const userGamesQuery = useUserGames();
 	const [removeDialogOpen, setRemoveDialogOpen] = useState(false);
 
 	const gameInLibrary = userGamesQuery.data?.find(
@@ -78,7 +78,10 @@ export function AddToBacklogButton({
 		}
 	};
 
-	const isUpdating = updateStatus.isPending || removeGame.isPending;
+	const isUpdating =
+		updateStatus.isPending ||
+		removeGame.isPending ||
+		(gameInLibrary !== undefined && isBeingAdded(gameInLibrary));
 	const buttonSize = size === "sm" ? "sm" : "default";
 	const selectSize = size === "sm" ? "h-8 text-xs" : "h-9";
 

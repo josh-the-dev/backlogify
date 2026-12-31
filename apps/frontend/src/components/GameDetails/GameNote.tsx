@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { UserGame } from "@backlogify/types";
-import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import {
+	isBeingAdded,
 	useUpdateUserGameNote,
-	userGamesQueryOptions,
+	useUserGames,
 } from "../../queries/user-games";
 
 /**
@@ -13,7 +13,7 @@ import {
  * the user's library. Render inside <SignedIn> only.
  */
 export function GameNote({ externalServiceId }: { externalServiceId: string }) {
-	const userGamesQuery = useQuery(userGamesQueryOptions());
+	const userGamesQuery = useUserGames();
 	const updateNote = useUpdateUserGameNote();
 	const [draft, setDraft] = useState<string | null>(null);
 
@@ -37,7 +37,7 @@ export function GameNote({ externalServiceId }: { externalServiceId: string }) {
 
 	return (
 		<div className="mt-10 max-w-xl">
-			<label className="font-medium text-sm" htmlFor="game-note">
+			<label className="text-sm font-medium" htmlFor="game-note">
 				Your note
 			</label>
 			<Textarea
@@ -51,7 +51,11 @@ export function GameNote({ externalServiceId }: { externalServiceId: string }) {
 			/>
 			{isDirty && (
 				<div className="mt-2 flex gap-2">
-					<Button size="sm" onClick={handleSave} disabled={updateNote.isPending}>
+					<Button
+						size="sm"
+						onClick={handleSave}
+						disabled={updateNote.isPending || isBeingAdded(game)}
+					>
 						{updateNote.isPending ? "Saving..." : "Save note"}
 					</Button>
 					<Button size="sm" variant="ghost" onClick={() => setDraft(null)}>

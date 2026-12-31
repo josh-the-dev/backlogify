@@ -1,7 +1,10 @@
 import type { PublicBacklog, PublicGame, UserProfile } from "@backlogify/types";
+import { useAuth } from "@clerk/tanstack-react-start";
 import {
 	queryOptions,
+	skipToken,
 	useMutation,
+	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -24,11 +27,18 @@ export class UsernameTakenError extends Error {
 	}
 }
 
-export const profileQueryOptions = () =>
+// Keyed by user, like the library
+const profileQueryOptions = (userId: string | null | undefined) =>
 	queryOptions({
-		queryKey: ["profile"],
-		queryFn: () => getMyProfile(),
+		queryKey: ["profile", userId ?? null],
+		queryFn: userId ? () => getMyProfile({ data: { userId } }) : skipToken,
 	});
+
+/** The signed-in user's username and whether their backlog is public. */
+export function useProfile() {
+	const { userId } = useAuth();
+	return useQuery(profileQueryOptions(userId));
+}
 
 export const publicBacklogQueryOptions = (username: string) =>
 	queryOptions({
@@ -57,15 +67,19 @@ export const publicBacklogQueryOptions = (username: string) =>
 
 export function useUpdateProfile() {
 	const queryClient = useQueryClient();
+	const { userId } = useAuth();
+	const { queryKey } = profileQueryOptions(userId);
 
 	return useMutation({
+		// Keeps a running save with the user who started it
+		mutationKey: queryKey,
 		mutationFn: async (profile: UserProfile): Promise<UserProfile> => {
 			const result = await updateMyProfile({ data: profile });
 			if (result.status === "taken") throw new UsernameTakenError();
 			return result.profile;
 		},
 		onSuccess: (data) => {
-			queryClient.setQueryData(["profile"], data);
+			queryClient.setQueryData(queryKey, data);
 			toast.success(
 				data.isPublic ? "Your backlog is now public" : "Profile saved",
 			);

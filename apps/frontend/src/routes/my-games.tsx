@@ -1,6 +1,5 @@
 import type { GameStatus } from "@backlogify/types";
 import { auth } from "@clerk/tanstack-react-start/server";
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { Plus, Share2 } from "lucide-react";
@@ -11,7 +10,7 @@ import { LibraryStats } from "../components/UserGames/LibraryStats";
 import { StatusFilter } from "../components/UserGames/StatusFilter";
 import { UpNextCard } from "../components/UserGames/UpNextCard";
 import { UserGameList } from "../components/UserGames/UserGameList";
-import { userGamesQueryOptions } from "../queries/user-games";
+import { useUserGames } from "../queries/user-games";
 
 type FilterOption = GameStatus | "all";
 
@@ -39,7 +38,7 @@ export const Route = createFileRoute("/my-games")({
 function MyGamesPage() {
 	const [statusFilter, setStatusFilter] = useState<FilterOption>("all");
 	const [shareOpen, setShareOpen] = useState(false);
-	const userGamesQuery = useQuery(userGamesQueryOptions());
+	const userGamesQuery = useUserGames();
 
 	const games = userGamesQuery.data ?? [];
 	const upNext = games.find((g) => g.pinnedAt);

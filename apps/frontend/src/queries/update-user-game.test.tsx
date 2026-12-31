@@ -12,12 +12,15 @@ import {
 	userGamesQueryOptions,
 } from "./user-games";
 
-vi.mock("@clerk/tanstack-react-start", () => ({ useAuth: vi.fn() }));
+vi.mock("@clerk/tanstack-react-start", () => ({
+	useAuth: () => ({ userId: "user-1" }),
+	useClerk: () => ({ user: { id: "user-1" } }),
+}));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("../server/user-games", () => ({ updateUserGame: vi.fn() }));
 
 const JUNE = "2026-06-12T00:00:00.000Z";
-const key = userGamesQueryOptions().queryKey;
+const key = userGamesQueryOptions("user-1").queryKey;
 
 const game = (values: Partial<UserGame> = {}): UserGame => ({
 	id: "game-1",

@@ -6,10 +6,12 @@ import {
 	type UpdateUserGame,
 	type UserGame,
 } from "@backlogify/types";
-import { useAuth } from "@clerk/tanstack-react-start";
+import { useAuth, useClerk } from "@clerk/tanstack-react-start";
 import {
 	queryOptions,
+	skipToken,
 	useMutation,
+	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -26,69 +28,136 @@ const PAGE_LIMIT = 100;
 /* Hard stop (5000 games) so a misbehaving backend can never loop forever */
 const MAX_PAGES = 50;
 
-export const userGamesQueryOptions = () =>
+/** Clerk's user ID: null when signed out, undefined while it loads */
+type MaybeUserId = string | null | undefined;
+
+// Pages through the backend until a short page so the whole library loads,
+// keeping the flat UserGame[] shape that filters, counts, and optimistic
+// updates rely on
+async function loadLibrary(userId: string): Promise<UserGame[]> {
+	const games: UserGame[] = [];
+
+	for (let page = 0; page < MAX_PAGES; page++) {
+		const batch = await listUserGames({
+			data: { userId, limit: PAGE_LIMIT, offset: page * PAGE_LIMIT },
+		});
+		games.push(...batch);
+		if (batch.length < PAGE_LIMIT) break;
+	}
+
+	return games;
+}
+
+// Keyed by user, so switching account never shows someone else's library.
+// Signed-out visitors have none to load.
+export const userGamesQueryOptions = (userId: MaybeUserId) =>
 	queryOptions({
-		queryKey: ["user-games"],
-		// Pages through the backend until a short page so the whole library
-		// loads, keeping the flat UserGame[] shape that filters, counts, and
-		// optimistic updates rely on
-		queryFn: async (): Promise<UserGame[]> => {
-			const games: UserGame[] = [];
-
-			for (let page = 0; page < MAX_PAGES; page++) {
-				const batch = await listUserGames({
-					data: { limit: PAGE_LIMIT, offset: page * PAGE_LIMIT },
-				});
-				games.push(...batch);
-				if (batch.length < PAGE_LIMIT) break;
-			}
-
-			return games;
-		},
+		queryKey: ["user-games", userId ?? null],
+		queryFn: userId ? () => loadLibrary(userId) : skipToken,
 	});
 
-const userGamesKey = userGamesQueryOptions().queryKey;
+/** The signed-in user's library. */
+export function useUserGames() {
+	const { userId } = useAuth();
+	return useQuery(userGamesQueryOptions(userId));
+}
+
+const TEMP_ID_PREFIX = "temp-";
+
+/** Whether a game is shown but not saved yet, so it can't be changed. */
+export function isBeingAdded(game: UserGame): boolean {
+	return game.id.startsWith(TEMP_ID_PREFIX);
+}
+
+/**
+ * Takes back what one failed change did, and nothing else: other changes may
+ * have been made since.
+ */
+function undo(
+	games: UserGame[],
+	before: UserGame[],
+	after: UserGame[],
+): UserGame[] {
+	const old = new Map(before.map((game) => [game.id, game]));
+	const changed = new Set(
+		after.filter((game) => old.get(game.id) !== game).map((game) => game.id),
+	);
+	return games.flatMap((game) => {
+		if (!changed.has(game.id)) return game;
+		return old.get(game.id) ?? [];
+	});
+}
 
 /**
  * Shared shape for library mutations: optionally apply the change to the
- * cached library straight away, roll back and toast on failure, and always
- * refetch afterwards so the cache matches the backend.
+ * cached library straight away, roll back and toast on failure, and refetch
+ * once the last one finishes so the cache matches the backend.
+ *
+ * All of it belongs to whoever started it, even if they have since signed out:
+ * the user ID in the mutation key stops a running mutation from picking up the
+ * next person's.
  */
 function useUserGamesMutation<TVariables, TData>({
 	mutationFn,
 	optimistic,
+	saved,
 	errorMessage,
 	onSuccess,
 }: {
 	mutationFn: (variables: TVariables) => Promise<TData>;
 	optimistic?: (games: UserGame[], variables: TVariables) => UserGame[];
-	errorMessage: string;
+	/** Puts the backend's answer in the library, before the refetch */
+	saved?: (games: UserGame[], data: TData, variables: TVariables) => UserGame[];
+	errorMessage: string | ((error: Error) => string);
 	onSuccess?: (data: TData, variables: TVariables) => void;
 }) {
 	const queryClient = useQueryClient();
+	const clerk = useClerk();
+	const { userId } = useAuth();
+	const { queryKey } = userGamesQueryOptions(userId);
+
+	// Messages name games, so they aren't for the next person to use the page
+	const isStillHere = () => clerk.user?.id === userId;
 
 	return useMutation({
+		mutationKey: queryKey,
 		mutationFn,
 		onMutate: async (variables) => {
 			if (!optimistic) return {};
-			await queryClient.cancelQueries({ queryKey: userGamesKey });
-			const previousGames = queryClient.getQueryData(userGamesKey);
-			if (previousGames) {
+			await queryClient.cancelQueries({ queryKey });
+			const before = queryClient.getQueryData(queryKey);
+			if (!before) return {};
+			const after = optimistic(before, variables);
+			queryClient.setQueryData(queryKey, after);
+			return { before, after };
+		},
+		onError: (error, _variables, context) => {
+			if (context?.before) {
+				const { before, after } = context;
 				queryClient.setQueryData(
-					userGamesKey,
-					optimistic(previousGames, variables),
+					queryKey,
+					(games) => games && undo(games, before, after),
 				);
 			}
-			return { previousGames };
+			if (!isStillHere()) return;
+			toast.error(
+				typeof errorMessage === "string" ? errorMessage : errorMessage(error),
+			);
 		},
-		onError: (_error, _variables, context) => {
-			if (context?.previousGames) {
-				queryClient.setQueryData(userGamesKey, context.previousGames);
+		onSuccess: (data, variables) => {
+			if (saved) {
+				queryClient.setQueryData(
+					queryKey,
+					(games) => games && saved(games, data, variables),
+				);
 			}
-			toast.error(errorMessage);
+			if (isStillHere()) onSuccess?.(data, variables);
 		},
-		onSuccess,
-		onSettled: () => queryClient.invalidateQueries({ queryKey: userGamesKey }),
+		onSettled: () => {
+			// A refetch would drop games that are still being added
+			if (queryClient.isMutating({ mutationKey: queryKey }) > 1) return;
+			return queryClient.invalidateQueries({ queryKey });
+		},
 	});
 }
 
@@ -108,6 +177,9 @@ function withUpdate(
 	});
 }
 
+const tempId = (game: AddUserGame) =>
+	`${TEMP_ID_PREFIX}${game.externalServiceId}`;
+
 export function useAddUserGame() {
 	const { userId } = useAuth();
 
@@ -118,7 +190,7 @@ export function useAddUserGame() {
 			return [
 				...games,
 				{
-					id: `temp-${Date.now()}`,
+					id: tempId(game),
 					userId: userId ?? "",
 					externalServiceId: game.externalServiceId,
 					name: game.name,
@@ -128,6 +200,10 @@ export function useAddUserGame() {
 				},
 			];
 		},
+		saved: (games, { game }, added) => [
+			...games.filter(({ id }) => id !== tempId(added) && id !== game.id),
+			game,
+		],
 		errorMessage: "Failed to add game to library",
 		onSuccess: ({ created }, game) => {
 			if (created) {
@@ -208,6 +284,7 @@ export function useUpdateUserGamePin() {
 export function useRemoveUserGame() {
 	return useUserGamesMutation({
 		mutationFn: (gameId: string) => removeUserGame({ data: { gameId } }),
+		saved: (games, _, gameId) => games.filter(({ id }) => id !== gameId),
 		errorMessage: "Failed to remove game from library",
 	});
 }

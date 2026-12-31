@@ -10,11 +10,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { useQuery } from "@tanstack/react-query";
 import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import {
-	profileQueryOptions,
+	useProfile,
 	useUpdateProfile,
 	UsernameTakenError,
 } from "../../queries/profiles";
@@ -28,7 +27,7 @@ export function ShareBacklogDialog({
 	open,
 	onOpenChange,
 }: ShareBacklogDialogProps) {
-	const profileQuery = useQuery(profileQueryOptions());
+	const profileQuery = useProfile();
 	const updateProfile = useUpdateProfile();
 
 	// The form reads from the saved profile by default; `draft` holds the

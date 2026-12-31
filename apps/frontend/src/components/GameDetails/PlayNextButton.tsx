@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
 import { canPin, type UserGame } from "@backlogify/types";
-import { useQuery } from "@tanstack/react-query";
 import { Pin, PinOff } from "lucide-react";
 import {
+	isBeingAdded,
 	useUpdateUserGamePin,
-	userGamesQueryOptions,
+	useUserGames,
 } from "../../queries/user-games";
 
 /**
@@ -17,7 +17,7 @@ export function PlayNextButton({
 }: {
 	externalServiceId: string;
 }) {
-	const userGamesQuery = useQuery(userGamesQueryOptions());
+	const userGamesQuery = useUserGames();
 	const updatePin = useUpdateUserGamePin();
 
 	const game = userGamesQuery.data?.find(
@@ -34,7 +34,7 @@ export function PlayNextButton({
 		<Button
 			variant="outline"
 			onClick={() => updatePin.mutate({ gameId: game.id, pinned: !isPinned })}
-			disabled={updatePin.isPending}
+			disabled={updatePin.isPending || isBeingAdded(game)}
 			className={
 				isPinned ? "border-primary/50 bg-primary/10 text-primary" : undefined
 			}

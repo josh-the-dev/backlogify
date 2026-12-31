@@ -12,11 +12,25 @@ export const sessionMiddleware = createMiddleware({ type: "function" }).server(
 
 		return next({
 			context: {
+				userId,
 				authHeaders: token ? { Authorization: `Bearer ${token}` } : null,
 			},
 		});
 	},
 );
+
+/**
+ * Refuses to answer for anyone but the user the browser asked about. Its idea
+ * of who is signed in can differ from the cookie's for a moment around a
+ * switch, and the answer is cached under the ID it sent. Pages loaded before
+ * this existed send none.
+ */
+export function assertSameUser(
+	expected: string | undefined,
+	actual: string | null,
+) {
+	if (expected && expected !== actual) throw new Error("Session changed");
+}
 
 /** Like sessionMiddleware, but rejects signed-out callers. */
 export const authMiddleware = createMiddleware({ type: "function" })

@@ -1,7 +1,21 @@
 import type { GameSearchResult } from "@backlogify/types";
+import { useAuth } from "@clerk/tanstack-react-start";
 import { useSyncExternalStore } from "react";
 
-const KEY = "backlogify:recently-viewed";
+declare global {
+	interface Window {
+		// Clerk's browser SDK, for code that runs outside React
+		Clerk?: { loaded: boolean; user?: { id: string } | null };
+	}
+}
+
+/* One list per account, plus one for signed-out visitors, so people sharing a
+   browser don't see each other's */
+const KEY_PREFIX = "backlogify:recently-viewed:";
+const storageKey = (userId: string | null | undefined) =>
+	`${KEY_PREFIX}${userId ?? "signed-out"}`;
+/* The list everyone shared before that. Nobody knows whose it is. */
+const SHARED_KEY = "backlogify:recently-viewed";
 const MAX = 12;
 const EVENT = "backlogify:recently-viewed-changed";
 
@@ -9,13 +23,15 @@ const EVENT = "backlogify:recently-viewed-changed";
    referentially stable when unchanged. */
 const EMPTY: GameSearchResult[] = [];
 
+let cachedKey: string | null = null;
 let cachedRaw: string | null = null;
 let cachedValue: GameSearchResult[] = EMPTY;
 
-function read(): GameSearchResult[] {
+function read(key: string): GameSearchResult[] {
 	if (typeof window === "undefined") return EMPTY;
-	const raw = window.localStorage.getItem(KEY);
-	if (raw === cachedRaw) return cachedValue;
+	const raw = window.localStorage.getItem(key);
+	if (key === cachedKey && raw === cachedRaw) return cachedValue;
+	cachedKey = key;
 	cachedRaw = raw;
 	if (!raw) {
 		cachedValue = EMPTY;
@@ -31,9 +47,12 @@ function read(): GameSearchResult[] {
 }
 
 export function addRecentlyViewed(game: GameSearchResult) {
-	if (typeof window === "undefined") return;
-	const next = [game, ...read().filter((g) => g.id !== game.id)].slice(0, MAX);
-	window.localStorage.setItem(KEY, JSON.stringify(next));
+	// Until Clerk has loaded, there's no telling whose list this belongs in
+	if (typeof window === "undefined" || !window.Clerk?.loaded) return;
+	const key = storageKey(window.Clerk.user?.id);
+	const next = [game, ...read(key).filter((g) => g.id !== game.id)];
+	window.localStorage.setItem(key, JSON.stringify(next.slice(0, MAX)));
+	window.localStorage.removeItem(SHARED_KEY);
 	// Same-tab listeners (the storage event only fires in other tabs).
 	window.dispatchEvent(new Event(EVENT));
 }
@@ -49,5 +68,10 @@ function subscribe(callback: () => void) {
 }
 
 export function useRecentlyViewed(): GameSearchResult[] {
-	return useSyncExternalStore(subscribe, read, () => EMPTY);
+	const { userId } = useAuth();
+	return useSyncExternalStore(
+		subscribe,
+		() => read(storageKey(userId)),
+		() => EMPTY,
+	);
 }
