@@ -12,7 +12,8 @@
 		}
 	},
 	"scripts": {
-		"build": "tsc -p tsconfig.build.json"
+		"build": "tsc -p tsconfig.build.json",
+		"test": "vitest run"
 	},
 	"dependencies": {
 		"zod": "^4.6.7"

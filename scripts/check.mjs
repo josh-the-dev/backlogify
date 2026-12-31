@@ -283,6 +283,7 @@ try {
 			),
 		];
 		const unitTests = () => [
+			run("shared types unit tests", "npm test -w @backlogify/types"),
 			run("backend unit tests", "npm test", { cwd: BACKEND }),
 			run("frontend unit tests", "npm test", { cwd: FRONTEND }),
 		];

@@ -256,6 +256,8 @@ export const publicBacklogSchema = z
 	.meta({ id: "PublicBacklog" });
 export type PublicBacklog = z.output<typeof publicBacklogSchema>;
 
+export * from "./game-rules.js";
+
 // API error type
 export interface ApiError {
 	statusCode: number;
