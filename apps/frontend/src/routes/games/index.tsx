@@ -9,7 +9,7 @@ import { Button } from "../../components/ui/button";
 import { GameList } from "../../components/GameSearch/GameList";
 import { GameSearchForm } from "../../components/GameSearch/GameSearchForm";
 import { useRecentlyViewed } from "../../lib/recently-viewed";
-import { canonicalLink } from "../../lib/seo";
+import { canonicalLink, NOINDEX, pageMeta } from "../../lib/seo";
 import {
 	gamesSearchQueryOptions,
 	popularGamesQueryOptions,
@@ -24,7 +24,14 @@ export const Route = createFileRoute("/games/")({
 	validateSearch: (search) => searchSchema.parse(search),
 	loader: ({ context }) => preloadPopularGames(context.queryClient),
 	head: ({ match }) => ({
-		// Search results are not a page of their own to search engines
+		meta: [
+			...pageMeta({
+				title: "Find your next game",
+				description:
+					"See which games are popular right now, or search half a million titles, and add the ones you mean to play to your backlog.",
+			}),
+			...(match.search.query ? [NOINDEX] : []),
+		],
 		links: match.search.query ? [] : [canonicalLink("/games")],
 	}),
 	component: GamesPage,

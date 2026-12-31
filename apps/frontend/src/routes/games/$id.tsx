@@ -6,7 +6,7 @@ import { LoadError } from "../../components/LoadError";
 import { MissingPage } from "../../components/MissingPage";
 import { RAWG_ID_PATTERN } from "../../lib/rawg-id";
 import { addRecentlyViewed } from "../../lib/recently-viewed";
-import { canonicalLink } from "../../lib/seo";
+import { canonicalLink, coverMeta, pageMeta } from "../../lib/seo";
 import { gameDetailsQueryOptions } from "../../queries/games";
 import { loadQuery } from "../../queries/load-query";
 
@@ -49,33 +49,10 @@ export const Route = createFileRoute("/games/$id")({
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
-		const title = `${loaderData.title} - Backlogify`;
-		const { description, image } = loaderData;
+		const { id, title, description, image } = loaderData;
 		return {
-			links: [canonicalLink(`/games/${loaderData.id}`)],
-			meta: [
-				{ title },
-				{ property: "og:title", content: title },
-				{ property: "og:type", content: "website" },
-				...(description
-					? [
-							{ name: "description", content: description },
-							{ property: "og:description", content: description },
-							{ name: "twitter:description", content: description },
-						]
-					: []),
-				...(image
-					? [
-							{ property: "og:image", content: image },
-							{ name: "twitter:image", content: image },
-						]
-					: []),
-				{
-					name: "twitter:card",
-					content: image ? "summary_large_image" : "summary",
-				},
-				{ name: "twitter:title", content: title },
-			],
+			links: [canonicalLink(`/games/${id}`)],
+			meta: [...pageMeta({ title, description }), ...coverMeta(image)],
 		};
 	},
 	component: GameDetailsPage,

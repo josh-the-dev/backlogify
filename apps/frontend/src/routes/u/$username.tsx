@@ -8,7 +8,7 @@ import { PublicGameList } from "../../components/PublicBacklog/PublicGameList";
 import { LibraryStats } from "../../components/UserGames/LibraryStats";
 import { StatusFilter } from "../../components/UserGames/StatusFilter";
 import { UpNextCard } from "../../components/UserGames/UpNextCard";
-import { canonicalLink } from "../../lib/seo";
+import { canonicalLink, coverMeta, pageMeta } from "../../lib/seo";
 import { loadQuery } from "../../queries/load-query";
 import { publicBacklogQueryOptions } from "../../queries/profiles";
 
@@ -31,29 +31,15 @@ export const Route = createFileRoute("/u/$username")({
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
-		const title = `${loaderData.username}'s backlog - Backlogify`;
-		const description = `See the games ${loaderData.username} is playing, has finished, and means to get to.`;
-		const { image } = loaderData;
+		const { username, image } = loaderData;
 		return {
-			links: [canonicalLink(`/u/${loaderData.username}`)],
+			links: [canonicalLink(`/u/${username}`)],
 			meta: [
-				{ title },
-				{ property: "og:title", content: title },
-				{ property: "og:type", content: "website" },
-				{ name: "description", content: description },
-				{ property: "og:description", content: description },
-				{ name: "twitter:description", content: description },
-				...(image
-					? [
-							{ property: "og:image", content: image },
-							{ name: "twitter:image", content: image },
-						]
-					: []),
-				{
-					name: "twitter:card",
-					content: image ? "summary_large_image" : "summary",
-				},
-				{ name: "twitter:title", content: title },
+				...pageMeta({
+					title: `${username}'s backlog`,
+					description: `See the games ${username} is playing, has finished, and means to get to.`,
+				}),
+				...coverMeta(image),
 			],
 		};
 	},

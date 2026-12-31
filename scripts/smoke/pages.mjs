@@ -92,4 +92,26 @@ export async function checkPages(web, get, expect) {
 			true,
 		);
 	}
+
+	// Every page describes itself, and only real landing pages are indexed
+	const HOME_TITLE = "every game you swore";
+	for (const [path, title, indexed] of [
+		["/", HOME_TITLE, true],
+		["/games", "Find your next game - Backlogify", true],
+		["/games?query=doom", "Find your next game - Backlogify", false],
+		["/sign-in", "Sign in - Backlogify", false],
+		["/sign-up", "Sign up - Backlogify", false],
+	]) {
+		const { html } = await page(path);
+		const actual = /<title>([^<]*)/.exec(html)?.[1] ?? "";
+		expect(`${path} title (${actual})`, actual.includes(title), true);
+		const noindex = /<meta name="robots" content="noindex"/.test(html);
+		expect(`${path} indexed`, !noindex, indexed);
+		const description = /<meta name="description" content="([^"]*)/.exec(html);
+		expect(
+			`${path} has the home page's description`,
+			description?.[1].startsWith("Track your game backlog."),
+			path === "/",
+		);
+	}
 }

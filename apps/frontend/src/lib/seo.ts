@@ -4,3 +4,36 @@ export const SITE_URL = "https://backlogify.app";
 export function canonicalLink(path: string) {
 	return { rel: "canonical", href: `${SITE_URL}${path}` };
 }
+
+/** Keeps a page out of search results. robots.txt must still allow it. */
+export const NOINDEX = { name: "robots", content: "noindex" };
+
+/**
+ * Title, description and social card tags for a page. Anything left out falls
+ * back to the site-wide tags in __root.tsx.
+ */
+export function pageMeta(page: { title: string; description?: string | null }) {
+	const title = `${page.title} - Backlogify`;
+	const { description } = page;
+	return [
+		{ title },
+		{ property: "og:title", content: title },
+		{ name: "twitter:title", content: title },
+		...(description
+			? [
+					{ name: "description", content: description },
+					{ property: "og:description", content: description },
+					{ name: "twitter:description", content: description },
+				]
+			: []),
+	];
+}
+
+/** Social card image tags for a page about one game or person. */
+export function coverMeta(image: string | null) {
+	if (!image) return [{ name: "twitter:card", content: "summary" }];
+	return [
+		{ property: "og:image", content: image },
+		{ name: "twitter:image", content: image },
+	];
+}
