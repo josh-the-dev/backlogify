@@ -9,6 +9,10 @@ RUN npm ci
 # The backend's prebuild hook builds @backlogify/types first
 RUN npm run build --workspace=backend
 
+# npm hoists workspace dependencies to the root unless versions clash, so this
+# directory may not exist, and the COPY below fails without it
+RUN mkdir -p apps/backend/node_modules
+
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
