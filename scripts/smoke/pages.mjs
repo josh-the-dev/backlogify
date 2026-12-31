@@ -1,11 +1,25 @@
 // What a crawler gets from the production build
 import http from "node:http";
-import { GAME, MISSING_GAME, OUTAGE_GAME } from "./fake-rawg.mjs";
+import { GAME, MISSING_GAME, OUTAGE_GAME, QUIET_GAME } from "./fake-rawg.mjs";
 
 const GOOGLEBOT =
 	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 
 const SITE = "https://backlogify.app";
+
+// 10 people have GAME: 5 finished it, 4 queued it and 1 abandoned it. Only 4
+// have QUIET_GAME, one of them twice.
+const entries = [
+	...Array.from({ length: 10 }, (_, i) => [
+		i,
+		GAME,
+		i < 5 ? "played" : i < 9 ? "backlog" : "abandoned",
+	]),
+	...[0, 1, 2, 3, 3].map((i) => [i, QUIET_GAME, "backlog"]),
+];
+export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, name, status) VALUES ${entries
+	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
+	.join(", ")}`;
 
 // fetch won't send a custom Host header
 function requestAs(host, url) {
@@ -58,6 +72,20 @@ export async function checkPages(web, get, expect) {
 	await expectPage("/u/nobody-here", 404, "No public backlog here");
 	await expectPage(`/games/${OUTAGE_GAME}`, 500, "Try again");
 
+	// Counts are in the HTML, except any that could point to someone
+	const counted = await expectPage(
+		`/games/${GAME}`,
+		200,
+		"10+ people have this game",
+		"5+ finished",
+	);
+	expect("small counts shown", /\+ (queued|abandoned)/.test(counted), false);
+	const quiet = await expectPage(`/games/${QUIET_GAME}`, 200, "Quiet.");
+	expect("quiet game shows counts", quiet.includes("On Backlogify"), false);
+	for (const html of [counted, quiet]) {
+		expect("page names a user", html.includes("smoke-"), false);
+	}
+
 	// One address per page: www redirects, and each page names its canonical URL
 	const www = await requestAs("www.backlogify.app", `${web}/games?query=doom`);
 	expect("www status", www.statusCode, 301);
@@ -73,6 +101,7 @@ export async function checkPages(web, get, expect) {
 		await canonical(`/games/0${GAME}?ref=x`),
 		`${SITE}/games/${GAME}`,
 	);
+	expect("quiet game canonical", await canonical(`/games/${QUIET_GAME}`), "");
 	expect("missing page canonical", await canonical("/no-such-page"), "");
 
 	// Crawlers follow links and the sitemap to find game pages
@@ -93,11 +122,16 @@ export async function checkPages(web, get, expect) {
 		"application/xml; charset=utf-8",
 	);
 	const xml = await sitemap.text();
-	for (const path of ["/", "/games", "/games/1000", "/games/5019"]) {
+	for (const [path, listed] of [
+		["/", true],
+		["/games", true],
+		[`/games/${GAME}`, true],
+		[`/games/${QUIET_GAME}`, false],
+	]) {
 		expect(
 			`sitemap lists ${path}`,
 			xml.includes(`<loc>${SITE}${path}</loc>`),
-			true,
+			listed,
 		);
 	}
 
@@ -107,6 +141,8 @@ export async function checkPages(web, get, expect) {
 		["/", HOME_TITLE, true],
 		["/games", "Find your next game - Backlogify", true],
 		["/games?query=doom", "Find your next game - Backlogify", false],
+		[`/games/${GAME}`, "Grand Theft", true],
+		[`/games/${QUIET_GAME}`, "Popular 1-0 - Backlogify", false],
 		["/sign-in", "Sign in - Backlogify", false],
 		["/sign-up", "Sign up - Backlogify", false],
 	]) {

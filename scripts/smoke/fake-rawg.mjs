@@ -3,6 +3,7 @@
 const realFetch = globalThis.fetch;
 
 export const GAME = 3498;
+export const QUIET_GAME = 1000;
 export const MISSING_GAME = 404404;
 export const OUTAGE_GAME = 503503;
 
@@ -28,6 +29,8 @@ function answer({ pathname, searchParams }) {
 				genres: [{ name: "Action" }],
 				platforms: [{ platform: { name: "PC" } }],
 			};
+		case `/api/games/${QUIET_GAME}`:
+			return { id: QUIET_GAME, name: "Popular 1-0", description: "Quiet." };
 		case `/api/games/${OUTAGE_GAME}`:
 			return 502;
 		default:

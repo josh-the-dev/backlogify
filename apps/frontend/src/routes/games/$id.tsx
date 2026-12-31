@@ -9,6 +9,7 @@ import { addRecentlyViewed } from "../../lib/recently-viewed";
 import {
 	canonicalLink,
 	coverMeta,
+	NOINDEX,
 	pageMeta,
 	SITE_URL,
 	structuredData,
@@ -62,12 +63,19 @@ export const Route = createFileRoute("/games/$id")({
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
-		const { id, title, description, image } = loaderData;
+		const { id, title, description, image, community } = loaderData;
+		// Without counts the page only repeats RAWG, which Google treats as
+		// scraping. Counts that failed to load are no reason to drop a page.
+		const indexed = community?.people !== 0;
 		const link = canonicalLink(`/games/${id}`);
 		const url = link.href;
 		return {
-			links: [link],
-			meta: [...pageMeta({ title, description }), ...coverMeta(image)],
+			links: indexed ? [link] : [],
+			meta: [
+				...pageMeta({ title, description }),
+				...coverMeta(image),
+				...(indexed ? [] : [NOINDEX]),
+			],
 			scripts: [
 				structuredData(
 					{

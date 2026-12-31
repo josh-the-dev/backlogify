@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { checkPages } from "./smoke/pages.mjs";
+import { checkPages, SEED_SQL } from "./smoke/pages.mjs";
 
 const SMOKE_ONLY = process.argv.includes("--smoke");
 const ROOT = resolve(import.meta.dirname, "..");
@@ -132,6 +132,22 @@ function serve(args, cwd, env) {
 
 async function smokeTest() {
 	const start = Date.now();
+	const seeded = docker(
+		"exec",
+		CONTAINER,
+		"psql",
+		"-U",
+		"postgres",
+		"-d",
+		"backlogify_test",
+		"-v",
+		"ON_ERROR_STOP=1",
+		"-c",
+		SEED_SQL,
+	);
+	if (seeded.status !== 0) {
+		return report("smoke test data", false, start, seeded.stderr);
+	}
 	const get = (url, init) =>
 		fetch(url, {
 			redirect: "manual",

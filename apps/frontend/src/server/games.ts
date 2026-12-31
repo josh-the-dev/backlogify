@@ -1,4 +1,5 @@
 import type {
+	CommunityGameIds,
 	GameCommunity,
 	GameDetails,
 	GameExtras,
@@ -41,6 +42,10 @@ export const getGameDetails = createServerFn({ method: "GET" })
 			throw error;
 		}
 	});
+
+export const getCommunityGameIds = createServerFn({ method: "GET" }).handler(
+	() => backendApi.get("games/community").json<CommunityGameIds>(),
+);
 
 export const getGameCommunity = createServerFn({ method: "GET" })
 	.validator(rawgIdSchema)
