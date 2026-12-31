@@ -53,7 +53,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 ## Phase 4: Design (evolve it, don't restart)
 - Keep charcoal, ember and Bricolage. Trend pieces favour [calm palettes with one accent](https://siter.io/blog/web-design-trends) and [glass only on floating controls](https://www.orizon.co/blog/10-ui-ux-trends-that-will-shape-2027); you already have the first. These are mostly vendor opinion, so I'd skip bento grids, grain and generative UI.
 - [ ] **Biggest visual win: real box art.** RAWG images are mostly landscape and get cropped to 3:4. Portrait covers would change the whole feel.
-- [ ] **Make My Games answer "what now?"** Lead with Up next and Currently playing, then the backlog; shrink the stats. Add list view, sort, search, and filters saved in the URL.
+- [x] **Make My Games answer "what now?"** It now leads with Up next (or a suggestion: the game that has waited longest) and Currently playing, then opens on the backlog, with the stats in one line. List view, sort, search and filters are saved in the URL, and Back returns to the same place. With 289 games, the first screen loads 0.9 MB of covers instead of 46 MB, because tiles use RAWG's resized copies. The public page keeps its layout and full-size covers.
 - [ ] **Motion and access:** morph the cover from grid to detail page, honour reduced motion everywhere, trap focus in the mobile menu (its links stay tabbable when closed), and show hover-only buttons on tablets.
 
 ## Phase 5: Features, in the order I'd build them
