@@ -14,6 +14,10 @@ import {
 	ApiTags,
 } from "@nestjs/swagger";
 import {
+	type CommunityGameIds,
+	communityGameIdsSchema,
+	type GameCommunity,
+	gameCommunitySchema,
 	gameDetailsSchema,
 	type GameDetails,
 	type GameExtras,
@@ -22,13 +26,17 @@ import {
 	gameSearchResultSchema,
 } from "@backlogify/types";
 import { ApiSchemaResponse } from "../common/api-schema-response.decorator";
+import { CommunityService } from "./community.service";
 import { GamesService } from "./games.service";
 
 @ApiTags("games")
 @ApiSecurity("api-key")
 @Controller("games")
 export class GamesController {
-	constructor(private readonly gamesService: GamesService) {}
+	constructor(
+		private readonly gamesService: GamesService,
+		private readonly communityService: CommunityService,
+	) {}
 
 	@Get("search")
 	@ApiOperation({ summary: "Search games by title" })
@@ -93,6 +101,33 @@ export class GamesController {
 		}
 
 		return this.gamesService.getPopularGames(requestedPage);
+	}
+
+	// Must stay above GET :id
+	@Get("community")
+	@ApiOperation({ summary: "List the games enough people have to count" })
+	@ApiSchemaResponse(communityGameIdsSchema, {
+		status: 200,
+		description: "RAWG IDs of games with community counts",
+	})
+	@ApiResponse({ status: 401, description: "Invalid or missing API key" })
+	async getCommunityGameIds(): Promise<CommunityGameIds> {
+		return { ids: await this.communityService.getGameIds() };
+	}
+
+	@Get(":id/community")
+	@ApiOperation({
+		summary: "Get how many people have a game, rounded down to protect them",
+	})
+	@ApiSchemaResponse(gameCommunitySchema, {
+		status: 200,
+		description: "Counts, updated daily. 0 means too few people to say",
+	})
+	@ApiResponse({ status: 401, description: "Invalid or missing API key" })
+	async getGameCommunity(
+		@Param("id", ParseIntPipe) id: number,
+	): Promise<GameCommunity> {
+		return this.communityService.getCounts(String(id));
 	}
 
 	@Get(":id/extras")

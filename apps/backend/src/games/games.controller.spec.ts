@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import { CommunityService } from "./community.service";
 import { GamesController } from "./games.controller";
 import { GamesService } from "./games.service";
 
@@ -17,6 +18,7 @@ describe("GamesController", () => {
 		const module: TestingModule = await Test.createTestingModule({
 			controllers: [GamesController],
 			providers: [
+				{ provide: CommunityService, useValue: {} },
 				{
 					provide: GamesService,
 					useValue: mockGamesService,

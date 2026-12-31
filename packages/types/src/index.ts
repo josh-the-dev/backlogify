@@ -77,6 +77,25 @@ export const gameStatusSchema = z.enum(GAME_STATUSES).meta({
 });
 export type GameStatus = z.output<typeof gameStatusSchema>;
 
+// How many people have a game. Numbers are rounded down to a multiple of the
+// minimum, so 0 means "too few to say" and never "nobody".
+export const COMMUNITY_MINIMUM = 5;
+const roundedCount = z.number().int().multipleOf(COMMUNITY_MINIMUM);
+export const gameCommunitySchema = z
+	.object({
+		people: roundedCount.meta({ example: 20 }),
+		statuses: z.record(gameStatusSchema, roundedCount).meta({
+			example: { backlog: 10, playing: 0, played: 5, abandoned: 0 },
+		}),
+	})
+	.meta({ id: "GameCommunity" });
+export type GameCommunity = z.output<typeof gameCommunitySchema>;
+
+export const communityGameIdsSchema = z
+	.object({ ids: z.array(z.number().int()).meta({ example: [3498] }) })
+	.meta({ id: "CommunityGameIds" });
+export type CommunityGameIds = z.output<typeof communityGameIdsSchema>;
+
 // User game types
 export const userGameSchema = z
 	.object({
