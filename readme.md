@@ -75,9 +75,9 @@ backlogify/
 ```
 Browser
   → TanStack Start server function       [injects API_KEY + Clerk JWT]
-  → CorrelationIdMiddleware               [attaches X-Request-ID]
+  → Request log                           [attaches X-Request-ID, logs when done]
   → ThrottlerGuard → ApiKeyGuard → ClerkAuthGuard (user-games only)
-  → LoggingInterceptor → ValidationPipe → Controller → Service
+  → ValidationPipe → Controller → Service
   → Drizzle ORM → PostgreSQL
 ```
 
