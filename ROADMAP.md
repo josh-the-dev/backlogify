@@ -1,74 +1,57 @@
 # Roadmap
 
-Working list of improvements, roughly in build order. Tick them off as they land.
+Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking items off as they land. "(confirmed)" means reproduced or seen live; other findings come from reading the code, so verify each before fixing it. The original roadmap (all shipped) is in this file's git history.
 
-## 1. Fix: library truncates at 50 games (bug, do first)
+## Phase 1: Broken now
+- [ ] (confirmed) **Game pages don't server-render.** The live `/games/3498` HTML has an empty body, so crawlers get only the meta tags. Cause: `DOMPurify.sanitize` doesn't exist without a DOM (`GameDetailsContent.tsx`). Sanitize on the server with a library that needs no DOM.
+- [ ] (confirmed) **A taken username returns a 500, not "taken".** Drizzle now wraps errors, so the code is at `error.cause.code` (`profiles.service.ts:79`). The unit test mocks the old shape; add a real-DB e2e test.
+- [ ] **The rate limit is shared by every user.** It counts by IP, but all traffic comes from the frontend server, so the whole site gets 100 requests a minute. Key it by user, or by a forwarded client IP trusted only from the frontend.
+- [ ] **Dropped database connections can crash the API.** The `pg` pool has no `error` listener. Add one, plus shutdown hooks.
+- [ ] **Docker Compose can't start the backend.** `API_KEY` is required but not passed to either app.
 
-- [x] Backend `GET /user-games` paginates (default limit 50) but the frontend never passes `limit`/`offset`, so game 51+ silently disappears from My Games
-- [x] Decided: the library queryFn pages through the backend (100 per request) until a short page, keeping the flat `UserGame[]` shape that filters/counts/optimistic updates rely on
-- [x] Search and the popular shelf both take a `page` param through the stack (RAWG, backend, proxy) and render via `useInfiniteQuery` with a "Load more" button (20 per page)
+## Phase 1b: Stack and vulnerabilities (keep the stack, update it)
+- [x] In-range security updates, matching NestJS 12.8 packages, stale `srvx` override removed. Production audit is at 0.
+- [x] `npm run check` gate plus a pre-push hook for `main`; CI audit now fails on high-severity production issues.
+- [ ] **TanStack Start 1.0:** move to 1.170 with Vite 8 (required), the matching router and devtools together. Then retest whether the `srvx` dependency and `cookie` alias are still needed.
+- [ ] **Node 24:** Node 22 loses security support on 30 April 2027. Update CI, both Dockerfiles and Railway.
+- [ ] **Dev tools:** Storybook 9 to 11, or remove it. Don't take npm's suggested `drizzle-kit` "fix": it is a downgrade to 0.18.
+- [ ] **Stay clean:** Dependabot with weekly grouped updates, and a weekly scheduled audit.
+- **Hold for now:** TypeScript 7, ESLint 10 and Drizzle 1.0 beta. None is needed for security.
 
-**Size:** small-medium. No schema changes.
+## Phase 2: Make the implicit rules explicit
+- [ ] **One entry per game per user:** nothing enforces it. Remove duplicates, then add a unique index on user + game and make "add" safe to repeat.
+- [ ] **One pinned game:** unpin and pin are separate queries, so a bad game ID clears your pin and then 404s. Use a transaction and a partial unique index.
+- [ ] **Status rules are written twice** (`user-games.service.ts` and the optimistic update in `queries/user-games.ts`), and the API still allows a pinned played game or a finish date on a backlog game. Put one pure `applyGameUpdate` function in `packages/types`, use it in both, and back it with DB check constraints.
+- [ ] **Finish dates are lost:** moving a game off Played erases the date for good. Keep it or offer undo, and add the date editor that the API supports but the UI lacks.
+- [ ] **Library paging has no sort order,** so large libraries can skip or repeat games. Order by `addedAt, id`.
+- [ ] **The library cache isn't tied to a user,** so switching account or signing in through the modal can show stale data. Put the user ID in the query key.
+- [ ] **Saved game data is trusted from the browser:** IDs, names and cover URLs are barely checked, and covers appear on public pages. Look them up server-side by ID.
 
-## 2. Finished date + personal note + Abandoned status
+## Phase 3: Privacy, resilience and cleanup
+- [ ] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
+- [ ] **Deleted accounts stay public.** Nothing handles Clerk's user deletion; add a webhook that removes their data.
+- [ ] **RAWG has no cache.** Merely hovering a game card triggers a lookup. Cache responses in the backend, and return 404 for missing games (currently 503).
+- [ ] **Dates can be a day early** west of UTC, because release dates are parsed as UTC and shown in local time.
+- [ ] **Failed requests skip the request log,** since the interceptor only logs successes.
+- [ ] **Dead weight:** 28 tracked coverage files, `Sidebar`, `ExpandableNavGroup`, sample Storybook components, a manifest still named "TanStack App", and duplicated grid and status constants. Playwright specs mock `/api` routes that no longer exist and don't run in CI: rewrite them and add them.
 
-These three share one schema migration, so build together.
+## Phase 4: Design (evolve it, don't restart)
+- Keep charcoal, ember and Bricolage. Trend pieces favour [calm palettes with one accent](https://siter.io/blog/web-design-trends) and [glass only on floating controls](https://www.orizon.co/blog/10-ui-ux-trends-that-will-shape-2027); you already have the first. These are mostly vendor opinion, so I'd skip bento grids, grain and generative UI.
+- [ ] **Biggest visual win: real box art.** RAWG images are mostly landscape and get cropped to 3:4. Portrait covers would change the whole feel.
+- [ ] **Make My Games answer "what now?"** Lead with Up next and Currently playing, then the backlog; shrink the stats. Add list view, sort, search, and filters saved in the URL.
+- [ ] **Motion and access:** morph the cover from grid to detail page, honour reduced motion everywhere, trap focus in the mobile menu (its links stay tabbable when closed), and show hover-only buttons on tablets.
 
-- [x] Add `finishedAt` (nullable timestamp) to `user_games`; stamped when status moves to `played` (cleared on any other status), editable/backdatable via the same PATCH
-- [x] Add `note` (nullable text) to `user_games`; editable on the detail page, shown truncated on the library tile
-- [x] Add `abandoned` to the status enum; muted brick status color
-- [x] Update: shared types, backend DTOs + validation (PATCH `:gameId/status` generalized to PATCH `:gameId`), status constants, filter tabs, selects
-- [x] Drizzle migration `0002_lonely_tombstone.sql` (applied automatically in CI; run `db:migrate` locally)
+## Phase 5: Features, in the order I'd build them
+1. **Steam import.** Adding games by hand is the main barrier, and [Backloggd reportedly still lacks it](https://www.achriom.com/blog/best-backloggd-alternatives/).
+2. **"Pick for me":** choose by mood and available time, then pin the result. It builds on your Up next idea.
+3. **Time to beat,** with total backlog hours, which [other trackers use as a selling point](https://nxto.app/blog/best-game-backlog-trackers). Needs a licensed data source.
+4. **CSV/JSON export,** then platform owned, a Paused status and replays.
+5. **Year in review:** a shareable card built from finish dates.
 
-**Size:** medium. One migration, touches most status UI.
-
-## 3. "What do I play next?" (the differentiator)
-
-- [x] Decided: pinned "Up next" slot, not drag-to-reorder (priority lists go stale; one pinned game answers the actual question). Revisit reorder only if the pin proves insufficient
-- [x] Nullable `pinnedAt` on `user_games` (migration `0003_petite_legion.sql`); PATCH `:gameId` takes `pinned: boolean`, pinning steals the slot from any other game, moving to played/abandoned clears it
-- [x] Surfacing: "Up next" hero card above the My Games grid; pin toggles on library tiles and the detail page ("Play this next")
-
-**Size:** small, as predicted for the pin route.
-
-## 4. Stats strip on My Games
-
-Cheap once #2 exists (needs `finishedAt`).
-
-- [x] Completion rate (played / total, rounded whole percent)
-- [x] Finished this year count
-- [x] Oldest backlog entry ("14 months / since you added X"; tile hidden when the backlog is empty)
-
-**Size:** small, as predicted. Pure aggregation in `lib/library-stats.ts` (unit tested), strip rendered between the Up next card and the filter tabs.
-
-## 5. Richer game pages (no schema changes)
-
-- [x] Screenshot row (RAWG `/games/{id}/screenshots`)
-- [x] "More like this" shelf (RAWG `/games/{id}/game-series`; the documented `/suggested` endpoint needs paid RAWG access, game-series is the free, reliable similar-games source)
-- [x] Store links (RAWG `/games/{id}/stores`; store names mapped from stable RAWG store IDs since that endpoint returns deep-link URLs but not names)
-- [x] Per-route page titles (game name in the browser tab; set client-side from the loaded detail query, matching the app's client-fetch architecture)
-
-**Size:** medium, as predicted. Collapsed the three RAWG sub-resources into one aggregated `GET /games/:id/extras` endpoint (parallel fetches, each degrading to an empty list on failure so a flaky upstream never blanks the page) instead of three separate endpoints. Frontend renders them in one `GameExtras` block below the note.
-
-## 6. Public shareable backlog
-
-- [x] Read-only `/u/:username` page showing someone's library (full read-only mirror: Up next, stats strip, filterable grid; cards link to game pages; per-user title + OG/Twitter cards)
-- [x] Needs: public/private toggle per user, username slug, unauthenticated backend route
-- [x] The only social feature worth doing before going full Backloggd; it's how the app spreads
-
-**Size:** large, as predicted. New `user_profiles` table (`userId` PK = Clerk subject id, unique lowercased `username`, `isPublic` default false; migration `0004_jittery_wasp.sql`). New `profiles` module: Clerk-guarded `GET`/`PUT /profiles/me` (upsert, 409 on taken username) and a public `GET /profiles/:username/backlog` (still behind the global API key, no Clerk JWT; 404 for missing *or* private so visitors can't probe who exists; serialized through a `PublicGameResponseDto` that drops `userId`). Share controls live in a dialog on My Games (claim username, public toggle, copy link). Read-only `PublicGameCard`/`PublicGameList` reuse the status constants and grid layout; `UpNextCard` gained a `readOnly` prop.
-
-## Security / maintenance
-
-- [ ] Upgrade `@clerk/tanstack-react-start` 0.26.x to 1.x: fixes a high-severity authorization bypass advisory (GHSA-w24r-5266-9c3c) but is a breaking major bump, needs its own PR with auth flow re-testing
-- [ ] Periodically re-run `npm audit` for new criticals; CI only fails at critical level (shell-quote and vitest were bumped June 2026)
-- [x] Baseline the local dev database for `drizzle-kit migrate`: done 12 Jun 2026 - inserted rows for 0000-0002 (sha256 of each .sql + journal timestamp) into `drizzle.__drizzle_migrations`, so `db:migrate` now works locally. Also created a local `backlogify_test` DB for e2e runs: set `DATABASE_URL=postgresql://backlogify:backlogify_dev@localhost:5432/backlogify_test` before `npm run test:e2e`
-
-## Polish backlog (grab-bag, any time)
-
-- [x] `/` keyboard shortcut to search from anywhere (Spotlight-style command palette via cmdk: `/` or Cmd/Ctrl+K opens a centered search overlay with debounced RAWG results and recently-viewed; Enter/click jumps to the game. `components/SearchCommand.tsx`)
-- [x] OG meta tags / social cards for game pages (per-game `og:`/`twitter:` tags built in the `$id` route `head` from the loader, alongside the title)
-- [x] Retry buttons on error states (game details, search, popular, library; each refetches the failed query)
-- [x] Recently viewed games shelf on the search page (recorded in the `$id` loader, read via `useSyncExternalStore` over localStorage so it stays SSR-safe and effect-free; `lib/recently-viewed.ts`)
+## Decisions for you
+- **RAWG or IGDB?** RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66). I'd put a provider interface in Phase 3 and trial IGDB for its covers. Its API is [free for non-commercial use](https://apis.io/providers/igdb/), so check whether your Ko-fi link matters. Existing games would need ID mapping.
+- **Notes on public pages:** always hidden (my pick), or opt-in per note?
+- **Start point:** I suggest Phase 1 plus the notes fix as the first PRs.
 
 ## Deliberately not doing (for now)
 
