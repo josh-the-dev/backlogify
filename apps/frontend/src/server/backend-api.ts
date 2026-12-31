@@ -3,6 +3,7 @@
 // inside handlers, which the Start compiler strips from the client.
 import "@tanstack/react-start/server-only";
 import ky, { HTTPError } from "ky";
+import { getClientIp } from "./client-ip";
 
 export const backendApi = ky.create({
 	prefixUrl: process.env.BACKEND_URL || "http://localhost:3001",
@@ -15,6 +16,12 @@ export const backendApi = ky.create({
 	retry: 0,
 	timeout: 15_000,
 	hooks: {
+		beforeRequest: [
+			(request) => {
+				const clientIp = getClientIp();
+				if (clientIp) request.headers.set("x-client-ip", clientIp);
+			},
+		],
 		beforeError: [
 			// Server function errors are serialized to the browser, so keep the
 			// internal backend URL out of the message

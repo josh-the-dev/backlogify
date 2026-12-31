@@ -7,8 +7,9 @@ import {
 } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { z } from "zod";
+import { ClientThrottlerGuard } from "./common/client-throttler.guard";
 import { CorrelationIdMiddleware } from "./common/correlation-id.middleware";
 import { AllExceptionsFilter } from "./common/http-exception.filter";
 import { LoggingInterceptor } from "./common/logging.interceptor";
@@ -51,7 +52,7 @@ const envSchema = z.object({
 		UserGamesModule,
 	],
 	providers: [
-		{ provide: APP_GUARD, useClass: ThrottlerGuard },
+		{ provide: APP_GUARD, useClass: ClientThrottlerGuard },
 		// ApiKeyGuard runs globally on every route, validating the x-api-key header.
 		// User-games routes additionally require a valid Clerk JWT via ClerkAuthGuard,
 		// which is applied at the controller level using @UseGuards(ClerkAuthGuard).
