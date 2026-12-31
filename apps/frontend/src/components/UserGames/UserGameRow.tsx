@@ -60,7 +60,7 @@ export const UserGameRow = memo(function UserGameRow({
 				</div>
 				{/* Under the name on phones, in columns of their own elsewhere */}
 				<div className="flex items-center gap-1 sm:contents">
-					<StatusSelect controls={controls} className="sm:order-2 sm:w-28" />
+					<StatusSelect controls={controls} className="sm:order-2 sm:w-32" />
 					<div className="min-w-0 sm:order-1 sm:w-36">
 						{game.status === "played" ? (
 							<FinishDate controls={controls} />
