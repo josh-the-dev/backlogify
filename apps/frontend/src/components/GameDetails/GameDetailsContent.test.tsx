@@ -23,7 +23,9 @@ const game: GameDetails = {
 
 describe("GameDetailsContent", () => {
 	it("renders the game on the server", () => {
-		const html = renderToString(<GameDetailsContent game={game} />);
+		const html = renderToString(
+			<GameDetailsContent game={game} community={null} />,
+		);
 
 		expect(html).toContain("Grand Theft Auto V");
 		expect(html).toContain("<p>Los Santos is <strong>huge</strong>.</p>");
@@ -36,9 +38,9 @@ describe("GameDetailsContent", () => {
 		try {
 			for (const tz of ["UTC", "America/Los_Angeles", "Asia/Tokyo"]) {
 				process.env.TZ = tz;
-				expect(renderToString(<GameDetailsContent game={game} />)).toContain(
-					"17 Sep 2013",
-				);
+				expect(
+					renderToString(<GameDetailsContent game={game} community={null} />),
+				).toContain("17 Sep 2013");
 			}
 		} finally {
 			if (timeZone === undefined) delete process.env.TZ;

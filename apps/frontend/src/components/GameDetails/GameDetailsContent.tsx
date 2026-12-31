@@ -1,13 +1,23 @@
-import type { GameDetails as GameDetailsType } from "@backlogify/types";
+import type {
+	GameCommunity as GameCommunityType,
+	GameDetails as GameDetailsType,
+} from "@backlogify/types";
 import { Show } from "@clerk/tanstack-react-start";
 import { format, parseISO } from "date-fns";
 import { AddToBacklogButton } from "../AddToBacklogButton";
 import { GameCover } from "../GameSearch/GameCover";
+import { GameCommunity } from "./GameCommunity";
 import { GameExtras } from "./GameExtras";
 import { GameNote } from "./GameNote";
 import { PlayNextButton } from "./PlayNextButton";
 
-export function GameDetailsContent({ game }: { game: GameDetailsType }) {
+export interface GameDetailsProps {
+	game: GameDetailsType;
+	/** null when the counts could not be loaded */
+	community: GameCommunityType | null;
+}
+
+export function GameDetailsContent({ game, community }: GameDetailsProps) {
 	// parseISO reads a date without a time as local, so the day never shifts
 	const formattedDate = game.releaseDate
 		? format(parseISO(game.releaseDate), "d MMM yyyy")
@@ -45,14 +55,19 @@ export function GameDetailsContent({ game }: { game: GameDetailsType }) {
 				</div>
 			</div>
 
-			{game.platforms?.length > 0 && (
-				<p className="mt-10 text-sm">
-					<span className="font-medium">Platforms</span>{" "}
-					<span className="text-muted-foreground">
-						{game.platforms.join(", ")}
-					</span>
-				</p>
-			)}
+			<div className="mt-10 space-y-3 empty:hidden">
+				{game.platforms?.length > 0 && (
+					<p className="text-sm">
+						<span className="font-medium">Platforms</span>{" "}
+						<span className="text-muted-foreground">
+							{game.platforms.join(", ")}
+						</span>
+					</p>
+				)}
+				{community && community.people > 0 && (
+					<GameCommunity community={community} />
+				)}
+			</div>
 
 			<div
 				className="game-description text-muted-foreground mt-6 max-w-3xl text-[15px] leading-relaxed"

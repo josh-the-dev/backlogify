@@ -1,11 +1,9 @@
-import type { GameDetails as GameDetailsType } from "@backlogify/types";
-import { GameDetailsContent } from "./GameDetailsContent";
+import {
+	GameDetailsContent,
+	type GameDetailsProps,
+} from "./GameDetailsContent";
 
-interface GameDetailsProps {
-	game: GameDetailsType;
-}
-
-export function GameDetails({ game }: GameDetailsProps) {
+export function GameDetails({ game, community }: GameDetailsProps) {
 	return (
 		<div className="relative">
 			{game.coverUrl && (
@@ -18,10 +16,10 @@ export function GameDetails({ game }: GameDetailsProps) {
 						alt=""
 						className="size-full object-cover object-center opacity-30"
 					/>
-					<div className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/70 to-background" />
+					<div className="from-background/20 via-background/70 to-background absolute inset-0 bg-gradient-to-b" />
 				</div>
 			)}
-			<GameDetailsContent game={game} />
+			<GameDetailsContent game={game} community={community} />
 		</div>
 	);
 }

@@ -13,7 +13,10 @@ import {
 	SITE_URL,
 	structuredData,
 } from "../../lib/seo";
-import { gameDetailsQueryOptions } from "../../queries/games";
+import {
+	gameDetailsQueryOptions,
+	loadGameCommunity,
+} from "../../queries/games";
 import { loadQuery } from "../../queries/load-query";
 
 /** RAWG descriptions are HTML; flatten to plain text for meta tags. */
@@ -34,10 +37,10 @@ export const Route = createFileRoute("/games/$id")({
 	// search engines drop the first but come back for the second.
 	loader: async ({ context, params }) => {
 		if (!RAWG_ID_PATTERN.test(params.id)) throw notFound();
-		const game = await loadQuery(
-			context.queryClient,
-			gameDetailsQueryOptions(params.id),
-		);
+		const [game, community] = await Promise.all([
+			loadQuery(context.queryClient, gameDetailsQueryOptions(params.id)),
+			loadGameCommunity(context.queryClient, params.id),
+		]);
 		if (!game) throw notFound();
 		addRecentlyViewed({
 			id: game.id,
@@ -54,6 +57,7 @@ export const Route = createFileRoute("/games/$id")({
 			releaseDate: game.releaseDate,
 			genres: game.genres,
 			platforms: game.platforms,
+			community,
 		};
 	},
 	head: ({ loaderData }) => {
@@ -100,11 +104,12 @@ export const Route = createFileRoute("/games/$id")({
 
 function GameDetailsPage() {
 	const { id } = Route.useParams();
+	const { community } = Route.useLoaderData();
 	const { data: game } = useSuspenseQuery(gameDetailsQueryOptions(id));
 
 	if (!game) return <GameNotFound />;
 
-	return <GameDetails game={game} />;
+	return <GameDetails game={game} community={community} />;
 }
 
 function GameNotFound() {

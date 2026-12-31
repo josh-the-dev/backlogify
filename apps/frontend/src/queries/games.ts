@@ -5,11 +5,13 @@ import {
 	queryOptions,
 } from "@tanstack/react-query";
 import {
+	getGameCommunity,
 	getGameDetails,
 	getGameExtras,
 	getPopularGames,
 	searchGames,
 } from "../server/games";
+import { loadQuery } from "./load-query";
 
 /* Must match page_size in the backend RawgService.searchGames */
 export const SEARCH_PAGE_SIZE = 20;
@@ -67,6 +69,19 @@ export const gameDetailsQueryOptions = (id: string) =>
 		queryKey: ["games", "details", id],
 		queryFn: () => getGameDetails({ data: { id } }),
 	});
+
+export const gameCommunityQueryOptions = (id: string) =>
+	queryOptions({
+		queryKey: ["games", "community", id],
+		queryFn: () => getGameCommunity({ data: { id } }),
+	});
+
+/** Loads how many people have a game, or null if that fails. */
+export function loadGameCommunity(queryClient: QueryClient, id: string) {
+	return loadQuery(queryClient, gameCommunityQueryOptions(id)).catch(
+		() => null,
+	);
+}
 
 export const gameExtrasQueryOptions = (id: string) =>
 	queryOptions({

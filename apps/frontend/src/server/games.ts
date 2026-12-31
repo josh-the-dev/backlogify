@@ -1,4 +1,5 @@
 import type {
+	GameCommunity,
 	GameDetails,
 	GameExtras,
 	GameSearchResult,
@@ -40,6 +41,15 @@ export const getGameDetails = createServerFn({ method: "GET" })
 			throw error;
 		}
 	});
+
+export const getGameCommunity = createServerFn({ method: "GET" })
+	.validator(rawgIdSchema)
+	.handler(({ data }) =>
+		backendApi
+			// The page waits for this, and is fine without it
+			.get(`games/${data.id}/community`, { timeout: 3000 })
+			.json<GameCommunity>(),
+	);
 
 export const getGameExtras = createServerFn({ method: "GET" })
 	.validator(rawgIdSchema)
