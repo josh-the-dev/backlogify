@@ -13,7 +13,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 ## Phase 1b: Stack and vulnerabilities (keep the stack, update it)
 - [x] In-range security updates, matching NestJS 12.8 packages, stale `srvx` override removed. Production audit is at 0.
 - [x] `npm run check` gate plus a pre-push hook for `main`; CI audit now fails on high-severity production issues.
-- [ ] **TanStack Start 1.0:** move to 1.170 with Vite 8 (required), the matching router and devtools together. Then retest whether the `srvx` dependency and `cookie` alias are still needed.
+- [x] **TanStack Start 1.0:** on 1.170 with Vite 8, router and devtools moved together. The `cookie` alias is gone; `srvx` stays, because the dev server still needs it.
 - [x] **Node 24:** CI, both Dockerfiles, `engines` and `@types/node`. Railway needs no setting: its backend builder reads `engines`, and the frontend builds from its Dockerfile. Supported until April 2028.
 - [x] **Dev tools:** Storybook is removed: its only real story was for a component nothing used. Don't take npm's suggested `drizzle-kit` "fix": it is a downgrade to 0.18.
 - [ ] **Stay clean:** Dependabot with weekly grouped updates, and a weekly scheduled audit.
