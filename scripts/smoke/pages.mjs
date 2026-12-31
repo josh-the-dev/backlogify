@@ -66,4 +66,30 @@ export async function checkPages(web, get, expect) {
 		`${SITE}/games/${GAME}`,
 	);
 	expect("missing page canonical", await canonical("/no-such-page"), "");
+
+	// Crawlers follow links and the sitemap to find game pages
+	await expectPage("/", 200, 'href="/games/1000"');
+	const games = await expectPage("/games", 200, 'href="/games/1000"');
+	expect("/games hides its games", /opacity:\s*0[;"]/.test(games), false);
+	const robots = await expectPage(
+		"/robots.txt",
+		200,
+		`Sitemap: ${SITE}/sitemap.xml`,
+	);
+	expect("robots.txt blocks nothing", /^Disallow: \S/m.test(robots), false);
+	const sitemap = await get(`${web}/sitemap.xml`);
+	expect("sitemap status", sitemap.status, 200);
+	expect(
+		"sitemap type",
+		sitemap.headers.get("content-type"),
+		"application/xml; charset=utf-8",
+	);
+	const xml = await sitemap.text();
+	for (const path of ["/", "/games", "/games/1000", "/games/5019"]) {
+		expect(
+			`sitemap lists ${path}`,
+			xml.includes(`<loc>${SITE}${path}</loc>`),
+			true,
+		);
+	}
 }

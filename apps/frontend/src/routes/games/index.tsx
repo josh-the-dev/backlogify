@@ -13,6 +13,7 @@ import { canonicalLink } from "../../lib/seo";
 import {
 	gamesSearchQueryOptions,
 	popularGamesQueryOptions,
+	preloadPopularGames,
 } from "../../queries/games";
 
 const searchSchema = z.object({
@@ -21,6 +22,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/games/")({
 	validateSearch: (search) => searchSchema.parse(search),
+	loader: ({ context }) => preloadPopularGames(context.queryClient),
 	head: ({ match }) => ({
 		// Search results are not a page of their own to search engines
 		links: match.search.query ? [] : [canonicalLink("/games")],

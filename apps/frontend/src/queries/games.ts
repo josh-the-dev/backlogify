@@ -1,6 +1,7 @@
 import {
 	infiniteQueryOptions,
 	keepPreviousData,
+	type QueryClient,
 	queryOptions,
 } from "@tanstack/react-query";
 import {
@@ -34,6 +35,32 @@ export const popularGamesQueryOptions = () =>
 			lastPage.length === SEARCH_PAGE_SIZE ? lastPageParam + 1 : undefined,
 		staleTime: 1000 * 60 * 30,
 	});
+
+/* How long a page may wait for its popular games before going without */
+const PRELOAD_TIMEOUT_MS = 3000;
+
+/**
+ * Loads popular games in a route loader, so their links are in the HTML that
+ * crawlers read. They are never worth failing or stalling a page over: if they
+ * don't arrive, the browser loads them instead. Client-side navigations don't
+ * wait at all.
+ */
+export async function preloadPopularGames(queryClient: QueryClient) {
+	const options = popularGamesQueryOptions();
+	const { queryKey } = options;
+	const loading = queryClient.infiniteQuery(options).catch(() => {
+		// Dehydrated, a failed query would reach the browser stuck pending
+		queryClient.removeQueries({ queryKey, exact: true });
+	});
+	if (typeof window !== "undefined") return;
+
+	const timer = setTimeout(
+		() => queryClient.cancelQueries({ queryKey, exact: true }),
+		PRELOAD_TIMEOUT_MS,
+	);
+	await loading;
+	clearTimeout(timer);
+}
 
 export const gameDetailsQueryOptions = (id: string) =>
 	queryOptions({

@@ -4,9 +4,13 @@ import { Show, SignInButton } from "@clerk/tanstack-react-start";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { canonicalLink } from "../lib/seo";
-import { popularGamesQueryOptions } from "../queries/games";
+import {
+	popularGamesQueryOptions,
+	preloadPopularGames,
+} from "../queries/games";
 
 export const Route = createFileRoute("/")({
+	loader: ({ context }) => preloadPopularGames(context.queryClient),
 	head: () => ({ links: [canonicalLink("/")] }),
 	component: App,
 });

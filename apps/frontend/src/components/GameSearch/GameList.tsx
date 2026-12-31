@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { motion } from "motion/react";
-import { Link } from "@tanstack/react-router";
+import { Link, useHydrated } from "@tanstack/react-router";
 import { GameCard } from "./GameCard";
 
 const GRID_CLASSES =
@@ -18,7 +18,11 @@ const grid = {
 
 const card = {
 	hidden: { opacity: 0, y: 16 },
-	show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
+	show: {
+		opacity: 1,
+		y: 0,
+		transition: { type: "spring" as const, stiffness: 300, damping: 24 },
+	},
 };
 
 function GameCardSkeleton() {
@@ -49,6 +53,8 @@ export function GameList({
 	isFetching = false,
 	onRetry,
 }: GameListProps) {
+	const hydrated = useHydrated();
+
 	if (isLoading) {
 		return (
 			<ul className={cn("mt-6", GRID_CLASSES)}>
@@ -85,7 +91,7 @@ export function GameList({
 
 	if (!games?.length) {
 		return (
-			<p className="mt-12 text-muted-foreground">
+			<p className="text-muted-foreground mt-12">
 				No games found. Try a different name, or fewer words.
 			</p>
 		);
@@ -94,7 +100,9 @@ export function GameList({
 	return (
 		<motion.ul
 			variants={grid}
-			initial="hidden"
+			// Server-rendered games show at once, without waiting for the
+			// JavaScript that would fade them in
+			initial={hydrated ? "hidden" : false}
 			animate="show"
 			className={cn(
 				"mt-6 transition-opacity duration-200",

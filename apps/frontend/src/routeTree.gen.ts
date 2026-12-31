@@ -14,6 +14,7 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as MyGamesRouteImport } from './routes/my-games'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesIdRouteImport } from './routes/games/$id'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
@@ -43,6 +44,11 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const GamesIndexRoute = GamesIndexRouteImport.update({
   id: '/games/',
   path: '/games/',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/my-games': typeof MyGamesRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/u/$username': typeof UUsernameRoute
   '/games/': typeof GamesIndexRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/my-games': typeof MyGamesRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/u/$username': typeof UUsernameRoute
   '/games': typeof GamesIndexRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/my-games': typeof MyGamesRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/u/$username': typeof UUsernameRoute
   '/games/': typeof GamesIndexRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/my-games'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/games/$id'
     | '/u/$username'
     | '/games/'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/my-games'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/games/$id'
     | '/u/$username'
     | '/games'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/my-games'
     | '/sign-in'
     | '/sign-up'
+    | '/sitemap.xml'
     | '/games/$id'
     | '/u/$username'
     | '/games/'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   MyGamesRoute: typeof MyGamesRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   GamesIdRoute: typeof GamesIdRoute
   UUsernameRoute: typeof UUsernameRoute
   GamesIndexRoute: typeof GamesIndexRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/games/': {
       id: '/games/'
       path: '/games'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   MyGamesRoute: MyGamesRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   GamesIdRoute: GamesIdRoute,
   UUsernameRoute: UUsernameRoute,
   GamesIndexRoute: GamesIndexRoute,
