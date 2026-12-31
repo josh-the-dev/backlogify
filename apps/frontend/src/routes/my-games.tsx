@@ -1,4 +1,5 @@
 import type { GameStatus } from "@backlogify/types";
+import { useAuth } from "@clerk/tanstack-react-start";
 import { auth } from "@clerk/tanstack-react-start/server";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
@@ -38,7 +39,12 @@ export const Route = createFileRoute("/my-games")({
 function MyGamesPage() {
 	const [statusFilter, setStatusFilter] = useState<FilterOption>("all");
 	const [shareOpen, setShareOpen] = useState(false);
+	const { userId } = useAuth();
 	const userGamesQuery = useUserGames();
+
+	// Clerk signs people out a moment before it takes them to the home page.
+	// An empty library in between would look like their games were gone.
+	if (!userId) return null;
 
 	const games = userGamesQuery.data ?? [];
 	const upNext = games.find((g) => g.pinnedAt);
@@ -58,8 +64,9 @@ function MyGamesPage() {
 						My Games
 					</h1>
 					<p className="text-muted-foreground mt-1 text-sm">
-						{games.length === 1 ? "1 game" : `${games.length} games`} in your
-						library
+						{userGamesQuery.data
+							? `${games.length === 1 ? "1 game" : `${games.length} games`} in your library`
+							: "\u00a0"}
 					</p>
 				</div>
 				<div className="flex items-center gap-2">
@@ -85,7 +92,7 @@ function MyGamesPage() {
 				<StatusFilter
 					value={statusFilter}
 					onChange={setStatusFilter}
-					counts={counts}
+					counts={userGamesQuery.data && counts}
 				/>
 			</div>
 			<UserGameList query={userGamesQuery} statusFilter={statusFilter} />
