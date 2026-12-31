@@ -1,0 +1,14 @@
+#!/bin/sh
+# Runs the full check before anything is pushed to main (which deploys).
+# Enable once per clone: git config core.hooksPath .githooks
+while read -r _local_ref local_sha remote_ref _remote_sha; do
+	[ "$remote_ref" = "refs/heads/main" ] || continue
+	# Compares content, not `git status`: builds rewrite routeTree.gen.ts with
+	# different line endings, which status reports as a change on Windows
+	changes=$(git diff HEAD --numstat 2>/dev/null; git ls-files --others --exclude-standard)
+	if [ -n "$changes" ] || [ "$local_sha" != "$(git rev-parse HEAD)" ]; then
+		echo "Commit or stash your changes and check out what you are pushing, so the checks test what deploys."
+		exit 1
+	fi
+	exec npm run check </dev/null
+done

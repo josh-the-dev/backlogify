@@ -12,7 +12,8 @@
     "lint": "turbo run lint",
     "format": "prettier --write .",
     "test": "turbo run test",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "check": "node scripts/check.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.59.1",

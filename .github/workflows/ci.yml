@@ -1,8 +1,8 @@
 name: CI
 
 on:
+  # Every branch, because main only accepts commits these checks have passed
   push:
-    branches: [main]
   pull_request:
     branches: [main]
 
@@ -144,5 +144,5 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit for critical vulnerabilities
-        run: npm audit --audit-level=critical
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high

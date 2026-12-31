@@ -15,6 +15,7 @@ npm run build      # Build all apps
 npm run lint       # Run ESLint across all workspaces (via Turbo)
 npm run format     # Format everything with Prettier
 npm run test       # Run tests across monorepo
+npm run check      # Full pre-deploy gate: lint, types, all tests, builds, audit, smoke test (needs Docker)
 ```
 
 ### Backend (`apps/backend`)
@@ -127,7 +128,8 @@ docker-compose up -d   # or use docker-compose.yml for full stack
 - **Linter**: ESLint with flat config (`eslint.config.mjs`) in each workspace. Frontend adds `eslint-plugin-react` + `eslint-plugin-react-hooks`; backend uses `typescript-eslint` only. Backend config sets `parserOptions.tsconfigRootDir` to fix monorepo multi-tsconfig detection.
 - **Formatter**: Prettier at repo root (`.prettierrc`). Uses tabs. Includes `prettier-plugin-tailwindcss` for Tailwind class sorting. Run `npm run format` from root.
 - **Build orchestration**: Turbo caches `build` and `test`; `dev` runs uncached in persistent mode.
-- **srvx must stay >= 0.11.22** (root `overrides` plus a direct frontend dependency). 0.8.x aborts `request.signal` as soon as a POST body is read, and Start checks that signal, so every POST server function (all mutations) failed. Don't re-pin it to 0.8 even though Nitro 3.0.0 asks for `^0.8.15`.
+- **srvx must stay >= 0.11.22**. 0.8.x aborts `request.signal` as soon as a POST body is read, and Start checks that signal, so every POST server function (all mutations) failed. Nitro >= 3.0.26123000 asks for srvx 1.x and TanStack Start for 0.11.x; both are fine, so don't add a root `overrides` entry forcing a single version.
 - **Database migrations**: Always run `db:generate` then `db:migrate` after schema changes in `src/database/schema.ts`. `drizzle-kit` version must stay in sync with `drizzle-orm` - currently both on the 0.31.x / 0.45.x compatible pair.
-- **CI pipeline**: `.github/workflows/ci.yml` runs on every push and PR to `main`. Jobs: `quality` (lint + tsc --noEmit), `backend-unit`, `backend-e2e` (PostgreSQL service container), `frontend-build`, `security` (npm audit --audit-level=critical). Branch protection on `main` requires all jobs to pass before merge.
+- **Pre-deploy gate**: `scripts/check.mjs` (`npm run check`) uses a throwaway Postgres container and smoke-tests the production builds. `.githooks/pre-push` runs it on pushes to `main`; enable once per clone with `git config core.hooksPath .githooks`.
+- **CI pipeline**: `.github/workflows/ci.yml` runs on every branch push and on PRs to `main`. Jobs: `quality` (lint + tsc --noEmit), `backend-unit`, `backend-e2e` (PostgreSQL service container), `frontend-build`, `security` (npm audit --omit=dev --audit-level=high). No PR is needed: push the branch, wait for CI to pass on that commit, then push the same commit to `main` (which deploys). Branch protection rejects commits whose checks have not passed (every job except `security`).
 - **E2E tests**: `test/vitest.e2e.config.ts` config (files run sequentially since they share one DB). Tests mock `RawgService` via `overrideProvider` and bypass `ClerkAuthGuard` via `overrideGuard`. Env vars are set in `test/e2e-env-setup.ts` via Vitest `setupFiles` - this runs before any module imports, which is required because `ConfigModule.forRoot({ validate })` executes at import time. The `API_KEY` in `e2e-env-setup.ts` must match `TEST_API_KEY` in the spec files (`'e2e-test-key'`). To run locally, set `DATABASE_URL=postgresql://backlogify:backlogify_dev@localhost:5432/backlogify_test` (a migrated test DB in the dev docker container) - otherwise the fallback URL points at a DB that does not exist locally.

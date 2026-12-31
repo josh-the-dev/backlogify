@@ -1,0 +1,234 @@
+// The full pre-deploy gate: everything CI checks, plus a smoke test of the
+// real production builds. Run with `npm run check`; the pre-push hook runs it
+// before anything reaches main. Database tests use a throwaway container, so
+// the dev database is never touched.
+import { spawn, spawnSync } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const BACKEND = join(ROOT, "apps/backend");
+const FRONTEND = join(ROOT, "apps/frontend");
+const CONTAINER = `backlogify-check-${process.pid}`;
+const DB_PORT = 55433;
+const API_PORT = 3101;
+const WEB_PORT = 3100;
+const WEB = `http://localhost:${WEB_PORT}`;
+const dbEnv = {
+	DATABASE_URL: `postgresql://postgres:postgres@localhost:${DB_PORT}/backlogify_test`,
+};
+
+const servers = [];
+let failed = false;
+
+function run(name, command, { cwd = ROOT, env = {} } = {}) {
+	const start = Date.now();
+	return new Promise((done) => {
+		const child = spawn(command, {
+			cwd,
+			shell: true,
+			env: { ...process.env, ...env },
+		});
+		let output = "";
+		child.stdout.on("data", (chunk) => (output += chunk));
+		child.stderr.on("data", (chunk) => (output += chunk));
+		child.on("close", (code) => {
+			report(name, code === 0, start, output);
+			done(code === 0);
+		});
+	});
+}
+
+function report(name, ok, start, output = "") {
+	const seconds = ((Date.now() - start) / 1000).toFixed(1);
+	console.log(`${ok ? "PASS" : "FAIL"}  ${name} (${seconds}s)`);
+	if (!ok) {
+		failed = true;
+		console.log(output.trim().split("\n").slice(-60).join("\n"));
+	}
+}
+
+function docker(...args) {
+	return spawnSync("docker", args, { encoding: "utf8" });
+}
+
+async function databaseTests() {
+	for (let i = 0; ; i++) {
+		// Over TCP: the image's init phase only listens on the unix socket
+		const ready = docker(
+			"exec",
+			CONTAINER,
+			"pg_isready",
+			"-h",
+			"127.0.0.1",
+			"-U",
+			"postgres",
+		);
+		if (ready.status === 0) break;
+		if (i === 30)
+			return report("database start", false, Date.now(), ready.stderr);
+		await sleep(1000);
+	}
+	const options = { cwd: BACKEND, env: { ...dbEnv, API_KEY: "e2e-test-key" } };
+	if (await run("database migrations", "npx drizzle-kit migrate", options)) {
+		await run("backend e2e tests", "npm run test:e2e", options);
+	}
+}
+
+function serverFunctionIds(dir) {
+	return readdirSync(dir, { recursive: true })
+		.filter((file) => file.endsWith(".js"))
+		.flatMap((file) => [
+			...readFileSync(join(dir, file), "utf8").matchAll(
+				/["`]([a-f0-9]{64})["`]/g,
+			),
+		])
+		.map((match) => match[1]);
+}
+
+function serve(args, cwd, env) {
+	const child = spawn(process.execPath, args, {
+		cwd,
+		env: { ...process.env, NODE_ENV: "production", ...env },
+	});
+	const server = { child, output: "" };
+	child.stdout.on("data", (chunk) => (server.output += chunk));
+	child.stderr.on("data", (chunk) => (server.output += chunk));
+	servers.push(server);
+}
+
+async function smokeTest() {
+	const start = Date.now();
+	const get = (url, init) =>
+		fetch(url, {
+			redirect: "manual",
+			signal: AbortSignal.timeout(15_000),
+			...init,
+		});
+	const expect = (what, actual, wanted) => {
+		if (actual !== wanted) {
+			throw new Error(`${what}: expected ${wanted}, got ${actual}`);
+		}
+	};
+
+	try {
+		const env = { API_KEY: "smoke-test-key" };
+		serve(["dist/main"], BACKEND, { ...env, ...dbEnv, PORT: API_PORT });
+		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {
+			...env,
+			PORT: WEB_PORT,
+			BACKEND_URL: `http://localhost:${API_PORT}`,
+		});
+
+		for (let i = 0; ; i++) {
+			const up = await Promise.all([
+				get(`http://localhost:${API_PORT}/health`).then((r) => r.ok),
+				get(WEB).then((r) => r.ok),
+			]).catch(() => [false]);
+			if (up.every(Boolean)) break;
+			if (i === 30) throw new Error("servers did not become healthy");
+			await sleep(500);
+		}
+
+		const noKey = await get(`http://localhost:${API_PORT}/games/popular`);
+		expect("backend without an API key", noKey.status, 401);
+		expect("signed-out /my-games", (await get(`${WEB}/my-games`)).status, 307);
+
+		// Every mutation is a POST server function. Signed out, each must get
+		// as far as the auth check: this caught srvx aborting POST requests.
+		const post = (id, origin, site) =>
+			get(`${WEB}/_serverFn/${id}`, {
+				method: "POST",
+				headers: {
+					"content-type": "application/json",
+					"x-tsr-serverFn": "true",
+					origin,
+					"sec-fetch-site": site,
+				},
+				body: JSON.stringify({
+					t: { t: 10, i: 0, p: { k: [], v: [] }, o: 0 },
+					f: 63,
+					m: [],
+				}),
+			});
+		const ids = new Set(serverFunctionIds(join(FRONTEND, ".output/public")));
+		let mutations = 0;
+		for (const id of ids) {
+			const response = await post(id, WEB, "same-origin");
+			if (response.status === 405) continue; // a GET server function
+			const body = await response.text();
+			expect(
+				"mutation reaches the auth check",
+				body.includes("Unauthorized"),
+				true,
+			);
+			const forged = await post(id, "https://evil.example", "cross-site");
+			expect("cross-site mutation", forged.status, 403);
+			mutations++;
+		}
+		expect("found mutations to test", mutations > 0, true);
+		report("production smoke test", true, start);
+	} catch (error) {
+		const logs = servers.map((server) => server.output.slice(-3000)).join("\n");
+		report("production smoke test", false, start, `${logs}\n${error.message}`);
+	}
+}
+
+function cleanUp() {
+	for (const { child } of servers) child.kill();
+	docker("rm", "-f", CONTAINER);
+}
+
+const started = docker(
+	"run",
+	"-d",
+	"--rm",
+	"--name",
+	CONTAINER,
+	"-e",
+	"POSTGRES_PASSWORD=postgres",
+	"-e",
+	"POSTGRES_DB=backlogify_test",
+	"-p",
+	`${DB_PORT}:5432`,
+	"postgres:16-alpine",
+);
+if (started.status !== 0) {
+	console.error(
+		`Could not start the test database. Is Docker running?\n${started.stderr ?? started.error}`,
+	);
+	process.exit(1);
+}
+process.on("SIGINT", () => {
+	cleanUp();
+	process.exit(130);
+});
+
+try {
+	// The builds below read this package's output, so it goes first
+	if (await run("shared types build", "npm run build -w @backlogify/types")) {
+		await Promise.all([
+			run("lint", "npm run lint"),
+			run("backend typecheck", "npx tsc --noEmit", { cwd: BACKEND }),
+			run("frontend typecheck", "npx tsc --noEmit", { cwd: FRONTEND }),
+			run(
+				"production dependency audit",
+				"npm audit --omit=dev --audit-level=high",
+			),
+		]);
+		await Promise.all([
+			run("backend unit tests", "npm test", { cwd: BACKEND }),
+			run("frontend unit tests", "npm test", { cwd: FRONTEND }),
+			run("backend build", "npx nest build", { cwd: BACKEND }),
+			run("frontend build", "npm run build", { cwd: FRONTEND }),
+			databaseTests(),
+		]);
+		if (!failed) await smokeTest();
+	}
+} finally {
+	cleanUp();
+}
+
+console.log(failed ? "\nNot safe to deploy." : "\nAll checks passed.");
+process.exit(failed ? 1 : 0);
