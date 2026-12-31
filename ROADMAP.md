@@ -24,9 +24,10 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [x] (confirmed) **One pinned game:** unpin and pin were separate queries, so a bad game ID cleared your pin and then returned a 404. They now share a transaction, and a partial unique index allows one pin per user.
 - [x] (confirmed) **Status rules were written twice** (`user-games.service.ts` and the optimistic update in `queries/user-games.ts`), and the API allowed a pinned played game or a finish date on a backlog game. Both now use one pure `applyGameUpdate` in `packages/types`, backed by two DB check constraints.
 - [x] (confirmed) **Finish dates were lost:** moving a game off Played erased the date for good. It is now kept aside, privately, and comes back with the game. There is a date editor on My Games and game pages, and finish dates are calendar days that read the same in every timezone.
-- [ ] **Library paging has no sort order,** so large libraries can skip or repeat games. Order by `addedAt, id`.
-- [ ] **The library cache isn't tied to a user,** so switching account or signing in through the modal can show stale data. Put the user ID in the query key.
-- [ ] **Saved game data is trusted from the browser:** IDs, names and cover URLs are barely checked, and covers appear on public pages. Look them up server-side by ID.
+- [x] (confirmed) **Library paging had no sort order,** so pinning a game while the pages loaded could skip one and repeat another. My Games and public backlogs now list by `addedAt, id`. No new index: the largest library has 289 games, and sorting 5,000 takes about a millisecond.
+- [x] (confirmed) **The library cache wasn't tied to a user,** so switching account or signing in through the modal showed the wrong library. The user ID is now in the query key. The share dialog's username, unsaved drafts and recently viewed games had the same problem and are per user too.
+- [x] (confirmed) **Saved game data was trusted from the browser:** any name, cover or ID was accepted. The backend now looks the game up by RAWG ID, using what searches already cached, and saves nothing if RAWG has no such game or can't be reached. Production had no bad IDs or cover hosts, so nothing was repaired.
+- [ ] **Stop sending names and covers when adding a game.** The frontend still does, only so that it works with the previous backend during a deploy or rollback. Drop them from `newGameSchema`'s request to the backend.
 
 ## Phase 3: Privacy, resilience and cleanup
 - [x] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
