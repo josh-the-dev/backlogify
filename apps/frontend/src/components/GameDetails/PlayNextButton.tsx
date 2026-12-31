@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import type { UserGame } from "@backlogify/types";
+import { canPin, type UserGame } from "@backlogify/types";
 import { useQuery } from "@tanstack/react-query";
 import { Pin, PinOff } from "lucide-react";
 import {
@@ -24,7 +24,7 @@ export function PlayNextButton({
 		(g: UserGame) => g.externalServiceId === externalServiceId,
 	);
 
-	if (!game || (game.status !== "backlog" && game.status !== "playing")) {
+	if (!game || !canPin(game.status)) {
 		return null;
 	}
 

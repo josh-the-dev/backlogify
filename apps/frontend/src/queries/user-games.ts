@@ -1,4 +1,11 @@
-import type { AddUserGame, GameStatus, UserGame } from "@backlogify/types";
+import {
+	applyGameUpdate,
+	NEW_GAME,
+	type AddUserGame,
+	type GameStatus,
+	type UpdateUserGame,
+	type UserGame,
+} from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import {
 	queryOptions,
@@ -6,6 +13,7 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { formatFinishDate, localToday } from "../lib/finish-date";
 import {
 	addUserGame,
 	listUserGames,
@@ -84,13 +92,29 @@ function useUserGamesMutation<TVariables, TData>({
 	});
 }
 
+/** The library as the backend will have it once the update is saved. */
+function withUpdate(
+	games: UserGame[],
+	gameId: string,
+	update: UpdateUserGame,
+): UserGame[] {
+	const now = new Date();
+	return games.map((game) => {
+		if (game.id === gameId) {
+			return { ...game, ...applyGameUpdate(game, update, now) };
+		}
+		// The Up next slot holds one game, so pinning takes it from the others
+		return update.pinned ? { ...game, pinnedAt: null } : game;
+	});
+}
+
 export function useAddUserGame() {
 	const { userId } = useAuth();
 
 	return useUserGamesMutation({
 		mutationFn: (game: AddUserGame) => addUserGame({ data: game }),
 		optimistic: (games, game) => {
-			const now = new Date().toISOString();
+			const now = new Date();
 			return [
 				...games,
 				{
@@ -99,11 +123,8 @@ export function useAddUserGame() {
 					externalServiceId: game.externalServiceId,
 					name: game.name,
 					coverUrl: game.coverUrl ?? null,
-					status: game.status,
-					addedAt: now,
-					finishedAt: game.status === "played" ? now : null,
-					note: null,
-					pinnedAt: null,
+					addedAt: now.toISOString(),
+					...applyGameUpdate(NEW_GAME, { status: game.status }, now),
 				},
 			];
 		},
@@ -118,28 +139,49 @@ export function useAddUserGame() {
 	});
 }
 
+/**
+ * Finishing a game stamps today's date where the user is, which the backend
+ * can't know. A date kept from last time comes back instead.
+ */
+function statusUpdate(game: UserGame, status: GameStatus): UpdateUserGame {
+	const isNewFinish = status === "played" && !game.previousFinishedAt;
+	return isNewFinish ? { status, finishedAt: localToday() } : { status };
+}
+
 export function useUpdateUserGameStatus() {
+	const updateFinishDate = useUpdateUserGameFinishDate();
+
 	return useUserGamesMutation({
-		mutationFn: (variables: { gameId: string; status: GameStatus }) =>
-			updateUserGame({ data: variables }),
-		optimistic: (games, { gameId, status }) =>
-			games.map((game) =>
-				game.id === gameId
-					? {
-							...game,
-							status,
-							// Mirror the backend: played stamps the finish date,
-							// anything else clears it; finishing or abandoning also
-							// frees the Up next slot
-							finishedAt: status === "played" ? new Date().toISOString() : null,
-							pinnedAt:
-								status === "played" || status === "abandoned"
-									? null
-									: game.pinnedAt,
-						}
-					: game,
-			),
+		mutationFn: ({ game, status }: { game: UserGame; status: GameStatus }) =>
+			updateUserGame({
+				data: { gameId: game.id, ...statusUpdate(game, status) },
+			}),
+		optimistic: (games, { game, status }) =>
+			withUpdate(games, game.id, statusUpdate(game, status)),
 		errorMessage: "Failed to update game status",
+		onSuccess: ({ finishedAt }, { game }) => {
+			if (!game.previousFinishedAt || !finishedAt) return;
+			toast.success(`Kept your finish date: ${formatFinishDate(finishedAt)}`, {
+				action: {
+					label: "Use today",
+					onClick: () =>
+						updateFinishDate.mutate({
+							gameId: game.id,
+							finishedAt: localToday(),
+						}),
+				},
+			});
+		},
+	});
+}
+
+export function useUpdateUserGameFinishDate() {
+	return useUserGamesMutation({
+		mutationFn: (variables: { gameId: string; finishedAt: string | null }) =>
+			updateUserGame({ data: variables }),
+		optimistic: (games, { gameId, finishedAt }) =>
+			withUpdate(games, gameId, { finishedAt }),
+		errorMessage: "Failed to save finish date",
 	});
 }
 
@@ -148,7 +190,7 @@ export function useUpdateUserGameNote() {
 		mutationFn: (variables: { gameId: string; note: string | null }) =>
 			updateUserGame({ data: variables }),
 		optimistic: (games, { gameId, note }) =>
-			games.map((game) => (game.id === gameId ? { ...game, note } : game)),
+			withUpdate(games, gameId, { note }),
 		errorMessage: "Failed to save note",
 	});
 }
@@ -157,16 +199,8 @@ export function useUpdateUserGamePin() {
 	return useUserGamesMutation({
 		mutationFn: (variables: { gameId: string; pinned: boolean }) =>
 			updateUserGame({ data: variables }),
-		// Mirror the backend: the Up next slot holds one game, so pinning
-		// steals it from whoever had it
 		optimistic: (games, { gameId, pinned }) =>
-			games.map((game) =>
-				game.id === gameId
-					? { ...game, pinnedAt: pinned ? new Date().toISOString() : null }
-					: pinned
-						? { ...game, pinnedAt: null }
-						: game,
-			),
+			withUpdate(games, gameId, { pinned }),
 		errorMessage: "Failed to update Up next",
 	});
 }

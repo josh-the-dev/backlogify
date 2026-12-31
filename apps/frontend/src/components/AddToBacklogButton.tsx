@@ -66,7 +66,7 @@ export function AddToBacklogButton({
 
 	const handleStatusChange = (newStatus: GameStatus) => {
 		if (gameInLibrary) {
-			updateStatus.mutate({ gameId: gameInLibrary.id, status: newStatus });
+			updateStatus.mutate({ game: gameInLibrary, status: newStatus });
 		}
 	};
 

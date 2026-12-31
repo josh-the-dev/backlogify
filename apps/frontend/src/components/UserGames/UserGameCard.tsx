@@ -16,10 +16,10 @@ import {
 	SelectValue,
 } from "@/components/ui/select";
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
+import { formatFinishDate } from "@/lib/finish-date";
 import { cn } from "@/lib/utils";
-import type { GameStatus, UserGame } from "@backlogify/types";
+import { canPin, type GameStatus, type UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
-import { format } from "date-fns";
 import { Pin, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -36,7 +36,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 	const [open, setOpen] = useState(false);
 
 	const handleStatusChange = (newStatus: GameStatus) => {
-		updateStatus.mutate({ gameId: game.id, status: newStatus });
+		updateStatus.mutate({ game, status: newStatus });
 	};
 
 	const handleRemove = () => {
@@ -46,9 +46,6 @@ export function UserGameCard({ game }: { game: UserGame }) {
 	const isUpdating =
 		updateStatus.isPending || updatePin.isPending || removeGame.isPending;
 	const isPinned = Boolean(game.pinnedAt);
-	// Pinning a finished or abandoned game makes no sense; the backend
-	// clears the pin on those status changes anyway
-	const canPin = game.status === "backlog" || game.status === "playing";
 
 	return (
 		<div className="group">
@@ -66,7 +63,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 					/>
 				</Link>
 
-				{canPin && (
+				{canPin(game.status) && (
 					<button
 						type="button"
 						onClick={() =>
@@ -80,7 +77,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 						}
 						title={isPinned ? "Unpin from Up next" : "Play this next"}
 						className={cn(
-							"absolute left-1.5 top-1.5 flex size-7 items-center justify-center rounded-md backdrop-blur-sm transition-all disabled:pointer-events-none",
+							"absolute top-1.5 left-1.5 flex size-7 items-center justify-center rounded-md backdrop-blur-sm transition-all disabled:pointer-events-none",
 							isPinned
 								? "bg-primary text-primary-foreground"
 								: "hover:bg-primary hover:text-primary-foreground bg-black/60 text-white/80 opacity-100 focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100",
@@ -97,7 +94,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 							disabled={isUpdating}
 							aria-label={`Remove ${game.name} from library`}
 							title="Remove from library"
-							className="hover:bg-destructive absolute right-1.5 top-1.5 flex size-7 items-center justify-center rounded-md bg-black/60 text-white/80 opacity-100 backdrop-blur-sm transition-all hover:text-white focus-visible:opacity-100 disabled:pointer-events-none sm:opacity-0 sm:group-hover:opacity-100"
+							className="hover:bg-destructive absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-md bg-black/60 text-white/80 opacity-100 backdrop-blur-sm transition-all hover:text-white focus-visible:opacity-100 disabled:pointer-events-none sm:opacity-0 sm:group-hover:opacity-100"
 						>
 							<Trash2 className="size-3.5" />
 						</button>
@@ -138,7 +135,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 			>
 				<SelectTrigger
 					size="sm"
-					className="text-muted-foreground hover:text-foreground dark:hover:bg-accent/50 -ml-2 mt-0.5 h-7 gap-1.5 border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent"
+					className="text-muted-foreground hover:text-foreground dark:hover:bg-accent/50 mt-0.5 -ml-2 h-7 gap-1.5 border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent"
 				>
 					<SelectValue />
 				</SelectTrigger>
@@ -159,7 +156,7 @@ export function UserGameCard({ game }: { game: UserGame }) {
 			</Select>
 			{game.status === "played" && game.finishedAt && (
 				<p className="text-muted-foreground text-xs">
-					Finished {format(new Date(game.finishedAt), "d MMM yyyy")}
+					Finished {formatFinishDate(game.finishedAt)}
 				</p>
 			)}
 			{game.note && (
