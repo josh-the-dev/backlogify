@@ -24,4 +24,10 @@ describe("getClientIp", () => {
 	it("falls back to the socket address when there is no proxy", () => {
 		expect(getClientIp()).toBe("10.0.0.1");
 	});
+
+	it("falls back to the socket address when the header is empty", () => {
+		vi.mocked(getRequestHeader).mockReturnValue("");
+
+		expect(getClientIp()).toBe("10.0.0.1");
+	});
 });

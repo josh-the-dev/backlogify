@@ -5,5 +5,5 @@ import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
  * puts it in X-Real-IP; without a proxy (local dev) it is the socket address.
  */
 export function getClientIp(): string | undefined {
-	return getRequestHeader("x-real-ip") ?? getRequestIP();
+	return getRequestHeader("x-real-ip") || getRequestIP();
 }
