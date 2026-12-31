@@ -108,8 +108,12 @@ export function useAddUserGame() {
 			];
 		},
 		errorMessage: "Failed to add game to library",
-		onSuccess: (_data, game) => {
-			toast.success(`${game.name} added to your backlog`);
+		onSuccess: ({ created }, game) => {
+			if (created) {
+				toast.success(`${game.name} added to your backlog`);
+			} else {
+				toast.info(`${game.name} is already in your library`);
+			}
 		},
 	});
 }

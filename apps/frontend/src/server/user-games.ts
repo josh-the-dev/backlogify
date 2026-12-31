@@ -26,10 +26,22 @@ export const listUserGames = createServerFn({ method: "GET" })
 export const addUserGame = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
 	.validator(addUserGameSchema)
-	.handler(({ data, context }) =>
-		backendApi
-			.post("user-games", { headers: context.authHeaders, json: data })
-			.json<UserGame>(),
+	.handler(
+		async ({
+			data,
+			context,
+		}): Promise<{ game: UserGame; created: boolean }> => {
+			const response = await backendApi.post("user-games", {
+				headers: context.authHeaders,
+				json: data,
+			});
+			// A 200 instead of a 201 means it was already in the library, for
+			// example added from another tab
+			return {
+				game: await response.json<UserGame>(),
+				created: response.status === 201,
+			};
+		},
 	);
 
 export const updateUserGame = createServerFn({ method: "POST" })
