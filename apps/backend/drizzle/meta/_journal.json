@@ -43,6 +43,13 @@
       "when": 1798732389434,
       "tag": "0005_one_entry_and_one_pin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798733799566,
+      "tag": "0006_status_rules",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,5 @@
 import type { Mock } from "vitest";
-import { NotFoundException } from "@nestjs/common";
+import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DRIZZLE } from "../database";
 import { UserGamesService } from "./user-games.service";
@@ -163,146 +163,72 @@ describe("UserGamesService", () => {
 		});
 	});
 
+	// The rules themselves are tested in packages/types, and against a real
+	// database in test/library-rules.e2e-spec.ts
 	describe("update", () => {
-		function mockUpdateChain(result: unknown[]) {
-			const setMock = vi.fn().mockReturnValue({
-				where: vi.fn().mockReturnValue({
-					returning: vi.fn().mockResolvedValue(result),
-				}),
-			});
-			mockDb.update.mockReturnValue({ set: setMock });
-			return setMock;
-		}
-
-		const updatedGame = {
+		const storedGame = {
 			id: "game-1",
 			userId: "user-1",
 			externalServiceId: "ext-1",
 			name: "Game",
 			coverUrl: null,
-			status: "playing",
+			status: "played",
 			addedAt: new Date(),
-			finishedAt: null,
+			finishedAt: new Date("2026-06-12T00:00:00.000Z"),
+			previousFinishedAt: null,
 			note: null,
+			pinnedAt: null,
 		};
 
-		it("should update the status of an existing game", async () => {
-			mockUpdateChain([updatedGame]);
+		function mockGame(game?: typeof storedGame) {
+			mockDb.select.mockReturnValue({
+				from: vi.fn().mockReturnValue({
+					where: vi.fn().mockReturnValue({
+						for: vi.fn().mockResolvedValue(game ? [game] : []),
+					}),
+				}),
+			});
+			const setMock = vi.fn((changes: object) => ({
+				where: vi.fn().mockReturnValue({
+					returning: vi.fn().mockResolvedValue([{ ...game, ...changes }]),
+				}),
+			}));
+			mockDb.update.mockReturnValue({ set: setMock });
+			return setMock;
+		}
+
+		it("should save what the shared rules decide, as dates", async () => {
+			const setMock = mockGame(storedGame);
 
 			const result = await service.update("user-1", "game-1", {
 				status: "playing",
 			});
 
+			expect(setMock).toHaveBeenCalledTimes(1);
+			expect(setMock).toHaveBeenCalledWith({
+				status: "playing",
+				note: null,
+				finishedAt: null,
+				previousFinishedAt: storedGame.finishedAt,
+				pinnedAt: null,
+			});
 			expect(result.status).toBe("playing");
 		});
 
-		it("should stamp finishedAt when status moves to played", async () => {
-			const setMock = mockUpdateChain([
-				{ ...updatedGame, status: "played", finishedAt: new Date() },
-			]);
+		it("should reject what the shared rules refuse", async () => {
+			mockGame(storedGame);
 
-			await service.update("user-1", "game-1", { status: "played" });
-
-			expect(setMock).toHaveBeenCalledWith({
-				status: "played",
-				finishedAt: expect.any(Date),
-				pinnedAt: null,
-			});
-		});
-
-		it("should clear finishedAt when status moves away from played", async () => {
-			const setMock = mockUpdateChain([updatedGame]);
-
-			await service.update("user-1", "game-1", { status: "abandoned" });
-
-			expect(setMock).toHaveBeenCalledWith({
-				status: "abandoned",
-				finishedAt: null,
-				pinnedAt: null,
-			});
-		});
-
-		it("should use an explicitly provided finishedAt over the stamp", async () => {
-			const setMock = mockUpdateChain([updatedGame]);
-
-			await service.update("user-1", "game-1", {
-				status: "played",
-				finishedAt: "2026-01-05T00:00:00.000Z",
-			});
-
-			expect(setMock).toHaveBeenCalledWith({
-				status: "played",
-				finishedAt: new Date("2026-01-05T00:00:00.000Z"),
-				pinnedAt: null,
-			});
-		});
-
-		it("should update note alone without touching status or finishedAt", async () => {
-			const setMock = mockUpdateChain([
-				{ ...updatedGame, note: "Great so far" },
-			]);
-
-			const result = await service.update("user-1", "game-1", {
-				note: "Great so far",
-			});
-
-			expect(setMock).toHaveBeenCalledWith({ note: "Great so far" });
-			expect(result.note).toBe("Great so far");
-		});
-
-		it("should clear note when null is provided", async () => {
-			const setMock = mockUpdateChain([updatedGame]);
-
-			await service.update("user-1", "game-1", { note: null });
-
-			expect(setMock).toHaveBeenCalledWith({ note: null });
-		});
-
-		it("should unpin every other game before pinning", async () => {
-			const setMock = mockUpdateChain([
-				{ ...updatedGame, pinnedAt: new Date() },
-			]);
-
-			const result = await service.update("user-1", "game-1", {
-				pinned: true,
-			});
-
-			// First statement clears the user's existing pin, second sets the
-			// new one - the slot only ever holds one game
-			expect(setMock).toHaveBeenCalledTimes(2);
-			expect(setMock).toHaveBeenNthCalledWith(1, { pinnedAt: null });
-			expect(setMock).toHaveBeenNthCalledWith(2, {
-				pinnedAt: expect.any(Date),
-			});
-			expect(result.pinnedAt).toBeInstanceOf(Date);
-		});
-
-		it("should clear the pin when false is provided", async () => {
-			const setMock = mockUpdateChain([updatedGame]);
-
-			await service.update("user-1", "game-1", { pinned: false });
-
-			expect(setMock).toHaveBeenCalledTimes(1);
-			expect(setMock).toHaveBeenCalledWith({ pinnedAt: null });
-		});
-
-		it("should not touch other games when only unpinning", async () => {
-			mockUpdateChain([updatedGame]);
-
-			await service.update("user-1", "game-1", { pinned: false });
-
-			expect(mockDb.update).toHaveBeenCalledTimes(1);
+			await expect(
+				service.update("user-1", "game-1", { pinned: true }),
+			).rejects.toThrow(BadRequestException);
 		});
 
 		it("should throw NotFoundException when game does not exist", async () => {
-			mockUpdateChain([]);
+			mockGame();
 
 			await expect(
 				service.update("user-1", "non-existent-id", { status: "playing" }),
-			).rejects.toThrow(NotFoundException);
-			await expect(
-				service.update("user-1", "non-existent-id", { status: "playing" }),
-			).rejects.toThrow("Game not found for this user");
+			).rejects.toThrow(new NotFoundException("Game not found for this user"));
 		});
 	});
 

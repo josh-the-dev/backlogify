@@ -179,6 +179,7 @@ describe("ProfilesService", () => {
 			expect(gameColumns).toHaveProperty("id");
 			expect(gameColumns).not.toHaveProperty("userId");
 			expect(gameColumns).not.toHaveProperty("note");
+			expect(gameColumns).not.toHaveProperty("previousFinishedAt");
 		});
 	});
 });

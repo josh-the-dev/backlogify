@@ -9,6 +9,7 @@ import {
 	index,
 	uniqueIndex,
 	boolean,
+	check,
 } from "drizzle-orm/pg-core";
 
 export const gameStatusEnum = pgEnum("game_status", [
@@ -30,7 +31,11 @@ export const userGames = pgTable(
 		coverUrl: text("cover_url"),
 		status: gameStatusEnum("status").notNull().default("backlog"),
 		addedAt: timestamp("added_at").notNull().defaultNow(),
+		// A calendar day, as midnight UTC
 		finishedAt: timestamp("finished_at"),
+		// The finish date of a game that has left played, in case it goes back.
+		// Private to its owner.
+		previousFinishedAt: timestamp("previous_finished_at"),
 		note: text("note"),
 		// "Up next" slot: at most one game per user carries a timestamp here
 		pinnedAt: timestamp("pinned_at"),
@@ -44,6 +49,15 @@ export const userGames = pgTable(
 		uniqueIndex("user_games_one_pinned_per_user")
 			.on(table.userId)
 			.where(sql`${table.pinnedAt} IS NOT NULL`),
+		// The rules in applyGameUpdate (@backlogify/types) that must always hold
+		check(
+			"user_games_pinned_is_unfinished",
+			sql`${table.pinnedAt} IS NULL OR ${table.status} IN ('backlog', 'playing')`,
+		),
+		check(
+			"user_games_finished_is_played",
+			sql`${table.finishedAt} IS NULL OR ${table.status} = 'played'`,
+		),
 	],
 );
 

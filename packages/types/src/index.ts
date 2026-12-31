@@ -109,9 +109,16 @@ export const userGameSchema = z
 			.meta({ example: "https://media.rawg.io/media/games/456/cover.jpg" }),
 		status: gameStatusSchema,
 		addedAt: isoDateTime.meta({ example: "2024-01-15T10:30:00.000Z" }),
-		finishedAt: isoDateTime
-			.nullable()
-			.meta({ example: "2026-06-12T18:00:00.000Z" }),
+		finishedAt: isoDateTime.nullable().meta({
+			example: "2026-06-12T00:00:00.000Z",
+			description:
+				"A calendar day, as midnight UTC. Only played games have one",
+		}),
+		previousFinishedAt: isoDateTime.nullable().meta({
+			example: null,
+			description:
+				"The finish date a game had before it left played, restored if it goes back",
+		}),
 		note: z
 			.string()
 			.nullable()
@@ -147,9 +154,9 @@ export const updateUserGameSchema = z
 			.nullable()
 			.optional()
 			.meta({
-				example: "2026-06-12T18:00:00.000Z",
+				example: "2026-06-12",
 				description:
-					"Set automatically when status moves to played; send explicitly to backdate or clear",
+					"A calendar day, for played games only. Set automatically when status moves to played; send explicitly to backdate or clear",
 			}),
 		pinned: z.boolean().optional().meta({
 			example: true,
@@ -240,11 +247,11 @@ export const updateProfileSchema = z
 	.meta({ id: "UpdateProfile" });
 export type UpdateProfile = z.output<typeof updateProfileSchema>;
 
-// Deliberately omits userId (the Clerk subject id) and note (private to its
-// owner): neither has any business on a public surface. The serializer strips
-// them because the schema leaves them out.
+// Deliberately omits userId (the Clerk subject id), note and
+// previousFinishedAt (private to their owner): none has any business on a
+// public surface. The serializer strips them because the schema leaves them out.
 export const publicGameSchema = userGameSchema
-	.omit({ userId: true, note: true })
+	.omit({ userId: true, note: true, previousFinishedAt: true })
 	.meta({ id: "PublicGame" });
 export type PublicGame = z.output<typeof publicGameSchema>;
 

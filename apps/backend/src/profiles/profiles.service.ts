@@ -19,15 +19,19 @@ import { DRIZZLE, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
 type ProfileRow = typeof userProfiles.$inferSelect;
-type PublicGameRow = Omit<typeof userGames.$inferSelect, "userId" | "note">;
+type PublicGameRow = Omit<
+	typeof userGames.$inferSelect,
+	"userId" | "note" | "previousFinishedAt"
+>;
 
-// Every user_games column except userId and note, so the Clerk subject id and
-// private notes never leave the database on the public surface (the response
-// schema strips them too, this keeps them out even if that decorator were
-// dropped)
+// Every user_games column except the private ones, so the Clerk subject id,
+// notes and set-aside finish dates never leave the database on the public
+// surface (the response schema strips them too, this keeps them out even if
+// that decorator were dropped)
 const {
 	userId: _userId,
 	note: _note,
+	previousFinishedAt: _previousFinishedAt,
 	...publicGameColumns
 } = getTableColumns(userGames);
 

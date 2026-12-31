@@ -93,7 +93,8 @@ export class UserGamesController {
 	})
 	@ApiResponse({
 		status: 400,
-		description: "Invalid field value or empty body",
+		description:
+			"Invalid field value, empty body, or a pin or finish date the status doesn't allow",
 	})
 	@ApiResponse({ status: 401, description: "Invalid or missing API key / JWT" })
 	@ApiResponse({ status: 404, description: "Game not found for this user" })

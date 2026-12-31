@@ -245,7 +245,8 @@ describe("UserGamesController (e2e)", () => {
 			await request(app.getHttpServer())
 				.patch(`/user-games/${createdGameId}`)
 				.set("x-api-key", TEST_API_KEY)
-				.send({ pinned: true });
+				.send({ status: "backlog", pinned: true })
+				.expect(200);
 
 			const res = await request(app.getHttpServer())
 				.patch(`/user-games/${createdGameId}`)

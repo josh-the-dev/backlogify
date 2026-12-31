@@ -208,6 +208,24 @@ describe("Library rules (e2e)", () => {
 			},
 		);
 
+		it("copes with a game being finished and pinned at once", async () => {
+			const { body: game } = await add("1");
+
+			const responses = await Promise.all(
+				[1, 2, 3].flatMap(() => [
+					update(game.id, { status: "played" }),
+					update(game.id, { pinned: true }),
+				]),
+			);
+
+			// Either order is fine, but the database must never have to step in
+			for (const { status } of responses) expect([200, 400]).toContain(status);
+			expect((await library())[0]).toMatchObject({
+				status: "played",
+				pinnedAt: null,
+			});
+		});
+
 		it.each([
 			["a pinned played game", { status: "played", pinnedAt: new Date() }],
 			[
@@ -217,14 +235,12 @@ describe("Library rules (e2e)", () => {
 			["a finished backlog game", { finishedAt: new Date() }],
 		] as const)("the database refuses %s", async (_, values) => {
 			await expect(
-				db
-					.insert(userGames)
-					.values({
-						userId: USER,
-						externalServiceId: "1",
-						name: "G",
-						...values,
-					}),
+				db.insert(userGames).values({
+					userId: USER,
+					externalServiceId: "1",
+					name: "G",
+					...values,
+				}),
 			).rejects.toMatchObject({ cause: { code: "23514" } });
 		});
 	});

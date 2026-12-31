@@ -197,6 +197,29 @@ describe("ProfilesController (e2e)", () => {
 			}
 		});
 
+		it("hides the finish date of a game that is no longer played", async () => {
+			for (const changes of [
+				{ status: "played", finishedAt: "2021-03-04" },
+				{ status: "playing" },
+			]) {
+				await request(app.getHttpServer())
+					.patch(`/user-games/${createdGameId}`)
+					.set("x-api-key", TEST_API_KEY)
+					.send(changes)
+					.expect(200);
+			}
+
+			const res = await request(app.getHttpServer())
+				.get(`/profiles/${TEST_USERNAME}/backlog`)
+				.set("x-api-key", TEST_API_KEY)
+				.expect(200);
+
+			expect(JSON.stringify(res.body)).not.toContain("2021-03-04");
+			for (const game of res.body.games) {
+				expect(game).not.toHaveProperty("previousFinishedAt");
+			}
+		});
+
 		it("is reachable case-insensitively", async () => {
 			const res = await request(app.getHttpServer())
 				.get(`/profiles/${TEST_USERNAME.toUpperCase()}/backlog`)
