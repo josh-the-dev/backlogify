@@ -38,7 +38,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 
 ## Phase 3b: SEO and AEO (being found by search and AI answers)
 Checked against the live site on 31 December 2026. Titles, descriptions, social cards and server-rendered game pages already work. Do the RAWG cache in Phase 3 first: every crawled game page costs a RAWG request, and the free plan allows 20,000 a month.
-- [ ] (confirmed) **Missing pages return 200.** Unknown URLs, missing games and private backlogs all look like real pages to Google. Return 404, but keep outages as 5xx so real pages aren't dropped.
+- [x] (confirmed) **Missing pages return 200.** Unknown URLs, missing games and private backlogs all looked like real pages to Google. They now return 404, and outages return 500 so real pages aren't dropped.
 - [ ] (confirmed) **Two copies of the site.** `www.backlogify.app` serves everything without redirecting, and no page has a canonical URL. Redirect `www` and add canonicals.
 - [ ] (confirmed) **Crawlers can't find game pages.** `/` and `/games` contain no game links in their HTML, because popular games load in the browser. Load them on the server, and add a sitemap (`/sitemap.xml` is currently an HTML page) listed in `robots.txt`.
 - [ ] (confirmed) **`/games` and `/sign-in` reuse the home page's title and description.** Give each its own, and keep search results and sign-in pages out of the index.

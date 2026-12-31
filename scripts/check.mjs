@@ -1,12 +1,16 @@
 // The full pre-deploy gate: everything CI checks, plus a smoke test of the
 // real production builds. Run with `npm run check`; the pre-push hook runs it
 // before anything reaches main. Database tests use a throwaway container, so
-// the dev database is never touched.
+// the dev database is never touched. `npm run check -- --smoke` runs only the
+// builds and the smoke test.
 import { spawn, spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { pathToFileURL } from "node:url";
+import { checkPages } from "./smoke/pages.mjs";
 
+const SMOKE_ONLY = process.argv.includes("--smoke");
 const ROOT = resolve(import.meta.dirname, "..");
 const BACKEND = join(ROOT, "apps/backend");
 const FRONTEND = join(ROOT, "apps/frontend");
@@ -71,7 +75,12 @@ async function databaseTests() {
 		await sleep(1000);
 	}
 	const options = { cwd: BACKEND, env: { ...dbEnv, API_KEY: "e2e-test-key" } };
-	if (await run("database migrations", "npx drizzle-kit migrate", options)) {
+	const migrated = await run(
+		"database migrations",
+		"npx drizzle-kit migrate",
+		options,
+	);
+	if (migrated && !SMOKE_ONLY) {
 		await run("backend e2e tests", "npm run test:e2e", options);
 	}
 }
@@ -146,7 +155,12 @@ async function smokeTest() {
 		}
 
 		const env = { API_KEY: "smoke-test-key" };
-		serve(["dist/main"], BACKEND, { ...env, ...dbEnv, PORT: API_PORT });
+		const fakeRawg = pathToFileURL(join(ROOT, "scripts/smoke/fake-rawg.mjs"));
+		serve(["--import", fakeRawg.href, "dist/main"], BACKEND, {
+			...env,
+			...dbEnv,
+			PORT: API_PORT,
+		});
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {
 			...env,
 			PORT: WEB_PORT,
@@ -166,6 +180,8 @@ async function smokeTest() {
 		const noKey = await get(`http://localhost:${API_PORT}/games/popular`);
 		expect("backend without an API key", noKey.status, 401);
 		expect("signed-out /my-games", (await get(`${WEB}/my-games`)).status, 307);
+
+		await checkPages(WEB, get, expect);
 
 		// Every mutation is a POST server function. Signed out, each must get
 		// as far as the auth check: this caught srvx aborting POST requests.
@@ -238,10 +254,10 @@ process.on("SIGINT", () => {
 });
 
 try {
-	composeConfig();
+	if (!SMOKE_ONLY) composeConfig();
 	// The builds below read this package's output, so it goes first
 	if (await run("shared types build", "npm run build -w @backlogify/types")) {
-		await Promise.all([
+		const checks = () => [
 			run("lint", "npm run lint"),
 			run("backend typecheck", "npx tsc --noEmit", { cwd: BACKEND }),
 			run("frontend typecheck", "npx tsc --noEmit", { cwd: FRONTEND }),
@@ -249,10 +265,14 @@ try {
 				"production dependency audit",
 				"npm audit --omit=dev --audit-level=high",
 			),
-		]);
-		await Promise.all([
+		];
+		const unitTests = () => [
 			run("backend unit tests", "npm test", { cwd: BACKEND }),
 			run("frontend unit tests", "npm test", { cwd: FRONTEND }),
+		];
+		if (!SMOKE_ONLY) await Promise.all(checks());
+		await Promise.all([
+			...(SMOKE_ONLY ? [] : unitTests()),
 			run("backend build", "npx nest build", { cwd: BACKEND }),
 			run("frontend build", "npm run build", { cwd: FRONTEND }),
 			databaseTests(),

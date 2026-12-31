@@ -1,10 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute, useParams } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { GameDetails } from "../../components/GameDetails/GameDetails";
-import { GameDetailsError } from "../../components/GameDetails/GameDetailsError";
 import { GameDetailsLoading } from "../../components/GameDetails/GameDetailsLoading";
+import { LoadError } from "../../components/LoadError";
+import { MissingPage } from "../../components/MissingPage";
+import { RAWG_ID_PATTERN } from "../../lib/rawg-id";
 import { addRecentlyViewed } from "../../lib/recently-viewed";
 import { gameDetailsQueryOptions } from "../../queries/games";
+import { loadQuery } from "../../queries/load-query";
 
 /** RAWG descriptions are HTML; flatten to plain text for meta tags. */
 function toMetaDescription(html: string | null, max = 200): string | null {
@@ -20,31 +23,30 @@ function toMetaDescription(html: string | null, max = 200): string | null {
 export const Route = createFileRoute("/games/$id")({
 	// Warm the query cache, record the view for the "recently viewed" shelf, and
 	// surface metadata so `head` can set the tab title and social cards
-	// declaratively. Failures degrade to the default head rather than throwing,
-	// leaving the component's own error UI to handle the load.
+	// declaratively. A missing game is a 404 and a failed lookup a 500, so
+	// search engines drop the first but come back for the second.
 	loader: async ({ context, params }) => {
-		try {
-			const game = await context.queryClient.ensureQueryData(
-				gameDetailsQueryOptions(params.id),
-			);
-			addRecentlyViewed({
-				id: game.id,
-				name: game.name,
-				coverUrl: game.coverUrl,
-				releaseDate: game.releaseDate,
-				metacritic: null,
-			});
-			return {
-				title: game.name,
-				description: toMetaDescription(game.description),
-				image: game.coverUrl,
-			};
-		} catch {
-			return { title: null, description: null, image: null };
-		}
+		if (!RAWG_ID_PATTERN.test(params.id)) throw notFound();
+		const game = await loadQuery(
+			context.queryClient,
+			gameDetailsQueryOptions(params.id),
+		);
+		if (!game) throw notFound();
+		addRecentlyViewed({
+			id: game.id,
+			name: game.name,
+			coverUrl: game.coverUrl,
+			releaseDate: game.releaseDate,
+			metacritic: null,
+		});
+		return {
+			title: game.name,
+			description: toMetaDescription(game.description),
+			image: game.coverUrl,
+		};
 	},
 	head: ({ loaderData }) => {
-		if (!loaderData?.title) return {};
+		if (!loaderData) return {};
 		const title = `${loaderData.title} - Backlogify`;
 		const { description, image } = loaderData;
 		return {
@@ -74,22 +76,25 @@ export const Route = createFileRoute("/games/$id")({
 		};
 	},
 	component: GameDetailsPage,
+	pendingComponent: GameDetailsLoading,
+	notFoundComponent: GameNotFound,
+	errorComponent: LoadError,
 });
 
 function GameDetailsPage() {
-	const { id } = useParams({ from: "/games/$id" });
-	const gameQuery = useQuery(gameDetailsQueryOptions(id));
+	const { id } = Route.useParams();
+	const { data: game } = useSuspenseQuery(gameDetailsQueryOptions(id));
 
-	if (gameQuery.isLoading) return <GameDetailsLoading />;
-	if (gameQuery.isError)
-		return (
-			<GameDetailsError
-				message={gameQuery.error.message}
-				onRetry={() => gameQuery.refetch()}
-			/>
-		);
+	if (!game) return <GameNotFound />;
 
-	if (!gameQuery.data) return <GameDetailsError message="Game not found." />;
+	return <GameDetails game={game} />;
+}
 
-	return <GameDetails game={gameQuery.data} />;
+function GameNotFound() {
+	return (
+		<MissingPage
+			title="Game not found"
+			message="It may have been removed, or the link may be wrong."
+		/>
+	);
 }

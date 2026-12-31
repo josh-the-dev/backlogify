@@ -39,7 +39,6 @@ export const gameDetailsQueryOptions = (id: string) =>
 	queryOptions({
 		queryKey: ["games", "details", id],
 		queryFn: () => getGameDetails({ data: { id } }),
-		enabled: !!id,
 	});
 
 export const gameExtrasQueryOptions = (id: string) =>

@@ -5,11 +5,12 @@ import type {
 } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { backendApi } from "./backend-api";
+import { RAWG_ID_PATTERN } from "../lib/rawg-id";
+import { backendApi, isBackendStatus } from "./backend-api";
 import { sanitizeDescription } from "./sanitize-description";
 
 const pageSchema = z.number().int().min(1);
-const rawgIdSchema = z.object({ id: z.string().regex(/^\d+$/) });
+const rawgIdSchema = z.object({ id: z.string().regex(RAWG_ID_PATTERN) });
 
 export const searchGames = createServerFn({ method: "GET" })
 	.validator(z.object({ query: z.string().trim().min(1), page: pageSchema }))
@@ -27,11 +28,17 @@ export const getPopularGames = createServerFn({ method: "GET" })
 			.json<GameSearchResult[]>(),
 	);
 
+// null means RAWG has no such game, as opposed to a failed lookup
 export const getGameDetails = createServerFn({ method: "GET" })
 	.validator(rawgIdSchema)
-	.handler(async ({ data }) => {
-		const game = await backendApi.get(`games/${data.id}`).json<GameDetails>();
-		return { ...game, description: sanitizeDescription(game.description) };
+	.handler(async ({ data }): Promise<GameDetails | null> => {
+		try {
+			const game = await backendApi.get(`games/${data.id}`).json<GameDetails>();
+			return { ...game, description: sanitizeDescription(game.description) };
+		} catch (error) {
+			if (isBackendStatus(error, 404)) return null;
+			throw error;
+		}
 	});
 
 export const getGameExtras = createServerFn({ method: "GET" })
