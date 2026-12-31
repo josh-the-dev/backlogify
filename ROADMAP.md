@@ -36,6 +36,18 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [ ] **Failed requests skip the request log,** since the interceptor only logs successes.
 - [ ] **Dead weight:** 28 tracked coverage files, `Sidebar`, `ExpandableNavGroup`, sample Storybook components, a manifest still named "TanStack App", and duplicated grid and status constants. Playwright specs mock `/api` routes that no longer exist and don't run in CI: rewrite them and add them.
 
+## Phase 3b: SEO and AEO (being found by search and AI answers)
+Checked against the live site on 31 December 2026. Titles, descriptions, social cards and server-rendered game pages already work. Do the RAWG cache in Phase 3 first: every crawled game page costs a RAWG request, and the free plan allows 20,000 a month.
+- [ ] (confirmed) **Missing pages return 200.** Unknown URLs, missing games and private backlogs all look like real pages to Google. Return 404, but keep outages as 5xx so real pages aren't dropped.
+- [ ] (confirmed) **Two copies of the site.** `www.backlogify.app` serves everything without redirecting, and no page has a canonical URL. Redirect `www` and add canonicals.
+- [ ] (confirmed) **Crawlers can't find game pages.** `/` and `/games` contain no game links in their HTML, because popular games load in the browser. Load them on the server, and add a sitemap (`/sitemap.xml` is currently an HTML page) listed in `robots.txt`.
+- [ ] (confirmed) **`/games` and `/sign-in` reuse the home page's title and description.** Give each its own, and keep search results and sign-in pages out of the index.
+- [ ] **Game pages have nothing original.** They republish RAWG's text, which [Google's spam policies](https://developers.google.com/search/docs/essentials/spam-policies) call scraping when nothing is added. Add our own data first (how many people have it queued, finished or abandoned, time to beat), and only index pages that have it. This matters more than any markup.
+- [ ] **Pages that answer real questions,** such as how to tackle a backlog, and honest comparisons with other trackers. This is most of AEO: [Google says](https://developers.google.com/search/docs/appearance/ai-features) its AI results need no `llms.txt` or special markup, just original, indexable pages.
+- [ ] **Structured data:** `WebSite` and `Organization` on the home page, `VideoGame` and breadcrumbs on game pages. It helps machines read the page, but Google shows no rich result for `VideoGame` alone.
+- [ ] **Public backlogs in search:** decide whether `/u/name` should be indexed. I'd default to no, with an opt-in, since people share a link rather than ask to be on Google.
+- [ ] **Measure it:** set up Google Search Console and Bing Webmaster Tools, check Core Web Vitals, and keep `OAI-SearchBot` allowed (it controls ChatGPT search; `GPTBot` is only for training).
+
 ## Phase 4: Design (evolve it, don't restart)
 - Keep charcoal, ember and Bricolage. Trend pieces favour [calm palettes with one accent](https://siter.io/blog/web-design-trends) and [glass only on floating controls](https://www.orizon.co/blog/10-ui-ux-trends-that-will-shape-2027); you already have the first. These are mostly vendor opinion, so I'd skip bento grids, grain and generative UI.
 - [ ] **Biggest visual win: real box art.** RAWG images are mostly landscape and get cropped to 3:4. Portrait covers would change the whole feel.
@@ -51,6 +63,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 
 ## Decisions for you
 - **RAWG or IGDB?** RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66). I'd put a provider interface in Phase 3 and trial IGDB for its covers. Its API is [free for non-commercial use](https://apis.io/providers/igdb/), so check whether your Ko-fi link matters. Existing games would need ID mapping.
+- **Going commercial?** Settle the game data licence first. RAWG contradicts itself: its [API page](https://rawg.io/apidocs) says the free plan is non-commercial only, while its [terms](https://rawg.io/tos_api) allow small commercial projects. Both require a link back to RAWG on every page that uses its data. IGDB's free tier is non-commercial too, so ask either one in writing.
 - **Notes on public pages:** decided, always hidden.
 - **Start point:** I suggest Phase 1 plus the notes fix as the first PRs.
 
