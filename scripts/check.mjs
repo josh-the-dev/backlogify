@@ -50,7 +50,7 @@ function report(name, ok, start, output = "") {
 }
 
 function docker(...args) {
-	return spawnSync("docker", args, { encoding: "utf8" });
+	return spawnSync("docker", args, { cwd: ROOT, encoding: "utf8" });
 }
 
 async function databaseTests() {
@@ -74,6 +74,29 @@ async function databaseTests() {
 	if (await run("database migrations", "npx drizzle-kit migrate", options)) {
 		await run("backend e2e tests", "npm run test:e2e", options);
 	}
+}
+
+// The backend refuses to start without API_KEY, and rejects a frontend whose
+// key differs
+function composeConfig() {
+	const start = Date.now();
+	const { status, stdout, stderr } = docker(
+		"compose",
+		"config",
+		"--format",
+		"json",
+	);
+	if (status !== 0)
+		return report("docker compose config", false, start, stderr);
+	const { backend, frontend } = JSON.parse(stdout).services;
+	const key = backend.environment.API_KEY;
+	const ok = Boolean(key) && key === frontend.environment.API_KEY;
+	report(
+		"docker compose config",
+		ok,
+		start,
+		"backend and frontend need the same API_KEY",
+	);
 }
 
 function serverFunctionIds(dir) {
@@ -206,6 +229,7 @@ process.on("SIGINT", () => {
 });
 
 try {
+	composeConfig();
 	// The builds below read this package's output, so it goes first
 	if (await run("shared types build", "npm run build -w @backlogify/types")) {
 		await Promise.all([
