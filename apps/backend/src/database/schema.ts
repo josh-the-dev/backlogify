@@ -76,3 +76,11 @@ export const userProfiles = pgTable("user_profiles", {
 	createdAt: timestamp("created_at").notNull().defaultNow(),
 	updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Accounts deleted in Clerk. A session token outlives its account by up to a
+// minute, so writes check this first (see assertAccountExists). Rows are only
+// needed that long, and are cleared after a day.
+export const deletedUsers = pgTable("deleted_users", {
+	userId: varchar("user_id", { length: 255 }).primaryKey(),
+	deletedAt: timestamp("deleted_at").notNull().defaultNow(),
+});

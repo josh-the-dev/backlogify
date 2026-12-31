@@ -20,6 +20,7 @@ import {
 	type Pagination,
 	type UpdateUserGame,
 } from "@backlogify/types";
+import { assertAccountExists, userLockKey } from "../accounts/deleted-accounts";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 import { GamesService, type GameSummary } from "../games/games.service";
@@ -106,21 +107,24 @@ export class UserGamesService {
 			if (owned) return { game: owned, created: false };
 
 			const { name, coverUrl } = await this.lookUp(dto.externalServiceId);
-			const [inserted] = await this.db
-				.insert(userGames)
-				.values({
-					userId,
-					externalServiceId: dto.externalServiceId,
-					name,
-					coverUrl,
-					...progressSchema.encode(
-						applyGameUpdate(NEW_GAME, { status: dto.status }, new Date()),
-					),
-				})
-				.onConflictDoNothing({
-					target: [userGames.userId, userGames.externalServiceId],
-				})
-				.returning();
+			const [inserted] = await this.db.transaction(async (tx) => {
+				await assertAccountExists(tx, userId);
+				return tx
+					.insert(userGames)
+					.values({
+						userId,
+						externalServiceId: dto.externalServiceId,
+						name,
+						coverUrl,
+						...progressSchema.encode(
+							applyGameUpdate(NEW_GAME, { status: dto.status }, new Date()),
+						),
+					})
+					.onConflictDoNothing({
+						target: [userGames.userId, userGames.externalServiceId],
+					})
+					.returning();
+			});
 			if (inserted) return { game: inserted, created: true };
 
 			// Added from somewhere else during the lookup
@@ -157,7 +161,7 @@ export class UserGamesService {
 					// One pin at a time per user: two at once would each miss the
 					// other's, and the database allows only one
 					await tx.execute(
-						sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`,
+						sql`SELECT pg_advisory_xact_lock(${userLockKey(userId)})`,
 					);
 					await tx
 						.update(userGames)

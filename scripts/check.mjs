@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
-import { checkPages, SEED_SQL } from "./smoke/pages.mjs";
+import { checkAccountDeletion, checkPages, SEED_SQL } from "./smoke/pages.mjs";
 
 const SMOKE_ONLY = process.argv.includes("--smoke");
 const ROOT = resolve(import.meta.dirname, "..");
@@ -19,6 +19,9 @@ const DB_PORT = 55433;
 const API_PORT = 3101;
 const WEB_PORT = 3100;
 const WEB = `http://localhost:${WEB_PORT}`;
+const WEBHOOK_SECRET = Buffer.from("smoke-test-webhook-secret").toString(
+	"base64",
+);
 const dbEnv = {
 	DATABASE_URL: `postgresql://postgres:postgres@localhost:${DB_PORT}/backlogify_test`,
 };
@@ -176,6 +179,7 @@ async function smokeTest() {
 			...env,
 			...dbEnv,
 			PORT: API_PORT,
+			CLERK_WEBHOOK_SIGNING_SECRET: `whsec_${WEBHOOK_SECRET}`,
 		});
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {
 			...env,
@@ -198,6 +202,13 @@ async function smokeTest() {
 		expect("signed-out /my-games", (await get(`${WEB}/my-games`)).status, 307);
 
 		await checkPages(WEB, get, expect);
+		await checkAccountDeletion(
+			WEB,
+			`http://localhost:${API_PORT}`,
+			WEBHOOK_SECRET,
+			get,
+			expect,
+		);
 
 		// Every mutation is a POST server function. Signed out, each must get
 		// as far as the auth check: this caught srvx aborting POST requests.

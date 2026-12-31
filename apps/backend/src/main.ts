@@ -4,7 +4,10 @@ import helmet from "helmet";
 import { AppModule } from "./app.module";
 
 async function bootstrap() {
-	const app = await NestFactory.create(AppModule);
+	const app = await NestFactory.create(AppModule, {
+		// Webhook signatures cover the exact bytes that were sent
+		rawBody: true,
+	});
 
 	// Railway sends SIGTERM to the old deployment once the new one is live
 	app.enableShutdownHooks();

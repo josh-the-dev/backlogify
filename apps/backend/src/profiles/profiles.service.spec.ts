@@ -15,12 +15,16 @@ describe("ProfilesService", () => {
 	let mockDb: {
 		select: Mock;
 		insert: Mock;
+		execute: Mock;
+		transaction: Mock;
 	};
 
 	beforeEach(async () => {
 		mockDb = {
 			select: vi.fn(),
 			insert: vi.fn(),
+			execute: vi.fn(),
+			transaction: vi.fn((run) => run(mockDb)),
 		};
 
 		const module: TestingModule = await Test.createTestingModule({
@@ -75,6 +79,13 @@ describe("ProfilesService", () => {
 	});
 
 	describe("upsert", () => {
+		// The check that the account hasn't been deleted
+		beforeEach(() => {
+			mockDb.select.mockReturnValue({
+				from: vi.fn().mockReturnValue({ where: vi.fn().mockResolvedValue([]) }),
+			});
+		});
+
 		function mockInsert(returned: unknown[]) {
 			const returning = vi.fn().mockResolvedValue(returned);
 			mockDb.insert.mockReturnValue({

@@ -1,4 +1,5 @@
 // What a crawler gets from the production build
+import { createHmac } from "node:crypto";
 import http from "node:http";
 import { GAME, MISSING_GAME, OUTAGE_GAME, QUIET_GAME } from "./fake-rawg.mjs";
 
@@ -6,6 +7,9 @@ const GOOGLEBOT =
 	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
 
 const SITE = "https://backlogify.app";
+
+// Has a public page until their account is deleted
+const LEAVER = "leaver";
 
 // 10 people have GAME: 5 finished it, 4 queued it and 1 abandoned it. Only 4
 // have QUIET_GAME.
@@ -19,7 +23,8 @@ const entries = [
 ];
 export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, name, status) VALUES ${entries
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
-	.join(", ")}`;
+	.join(", ")};
+INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true)`;
 
 // fetch won't send a custom Host header
 function requestAs(host, url) {
@@ -45,6 +50,37 @@ function structuredData(html) {
 			/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs,
 		),
 	].map(([, json]) => JSON.parse(json));
+}
+
+/** Clerk says an account is gone, signed the way its sender signs. */
+export async function checkAccountDeletion(web, api, secret, get, expect) {
+	const status = async () => (await get(`${web}/u/${LEAVER}`)).status;
+	const send = async (key) => {
+		const body = JSON.stringify({
+			type: "user.deleted",
+			data: { id: "smoke-leaver", object: "user", deleted: true },
+		});
+		const timestamp = Math.floor(Date.now() / 1000);
+		const signature = createHmac("sha256", Buffer.from(key, "base64"))
+			.update(`msg_smoke.${timestamp}.${body}`)
+			.digest("base64");
+		const response = await get(`${api}/webhooks/clerk`, {
+			method: "POST",
+			headers: {
+				"content-type": "application/json",
+				"svix-id": "msg_smoke",
+				"svix-timestamp": String(timestamp),
+				"svix-signature": `v1,${signature}`,
+			},
+			body,
+		});
+		return response.status;
+	};
+
+	expect("forged deletion", await send("Zm9yZ2Vk"), 400);
+	expect("public page before deletion", await status(), 200);
+	expect("signed deletion", await send(secret), 204);
+	expect("public page after deletion", await status(), 404);
 }
 
 export async function checkPages(web, get, expect) {

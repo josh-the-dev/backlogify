@@ -31,7 +31,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 
 ## Phase 3: Privacy, resilience and cleanup
 - [x] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.
-- [ ] **Deleted accounts stay public.** Nothing handles Clerk's user deletion; add a webhook that removes their data.
+- [x] (confirmed) **Deleted accounts stay public.** Nothing handled Clerk's user deletion. A signed webhook on the backend now removes their games and profile, Clerk retries it if it fails, and a session that outlives its account can't save anything new.
 - [x] (confirmed) **RAWG has no cache.** Merely hovering a game card triggered a lookup. The backend now caches games for a week and lists for a day, in memory, so a deploy empties it. Missing games return 404 (was 503).
 - [ ] **Dates can be a day early** west of UTC, because release dates are parsed as UTC and shown in local time.
 - [ ] **Failed requests skip the request log,** since the interceptor only logs successes.

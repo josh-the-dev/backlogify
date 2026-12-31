@@ -14,6 +14,7 @@ import { CorrelationIdMiddleware } from "./common/correlation-id.middleware";
 import { AllExceptionsFilter } from "./common/http-exception.filter";
 import { LoggingInterceptor } from "./common/logging.interceptor";
 
+import { AccountsModule } from "./accounts/accounts.module";
 import { ApiKeyGuard, AuthModule } from "./auth";
 import { DatabaseModule } from "./database";
 import { GamesModule } from "./games/games.module";
@@ -26,6 +27,8 @@ const envSchema = z.object({
 	RAWG_API_KEY: z.string(),
 	CLERK_SECRET_KEY: z.string(),
 	CLERK_PUBLISHABLE_KEY: z.string(),
+	// Only account deletion needs it, so its absence shouldn't stop the app
+	CLERK_WEBHOOK_SIGNING_SECRET: z.string().optional(),
 	API_KEY: z.string(),
 	FRONTEND_URL: z.string().default("http://localhost:3000"),
 	PORT: z.coerce.number().default(3001),
@@ -45,6 +48,7 @@ const envSchema = z.object({
 		}),
 		ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
 		DatabaseModule,
+		AccountsModule,
 		AuthModule,
 		GamesModule,
 		HealthModule,

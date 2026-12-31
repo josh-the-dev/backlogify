@@ -1,6 +1,7 @@
 import {
 	BadRequestException,
 	ConflictException,
+	HttpException,
 	Inject,
 	Injectable,
 	InternalServerErrorException,
@@ -15,6 +16,7 @@ import {
 import { DrizzleQueryError, eq, getTableColumns } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DatabaseError } from "pg";
+import { assertAccountExists } from "../accounts/deleted-accounts";
 import { DRIZZLE, LIBRARY_ORDER, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
@@ -70,17 +72,21 @@ export class ProfilesService {
 		}
 
 		try {
-			const [profile] = await this.db
-				.insert(userProfiles)
-				.values({ userId, username, isPublic: dto.isPublic })
-				.onConflictDoUpdate({
-					target: userProfiles.userId,
-					set: { username, isPublic: dto.isPublic, updatedAt: new Date() },
-				})
-				.returning();
+			const [profile] = await this.db.transaction(async (tx) => {
+				await assertAccountExists(tx, userId);
+				return tx
+					.insert(userProfiles)
+					.values({ userId, username, isPublic: dto.isPublic })
+					.onConflictDoUpdate({
+						target: userProfiles.userId,
+						set: { username, isPublic: dto.isPublic, updatedAt: new Date() },
+					})
+					.returning();
+			});
 
 			return profile;
 		} catch (error) {
+			if (error instanceof HttpException) throw error;
 			// Another user already owns this username (unique constraint on the
 			// username column, separate from the userId primary key). Drizzle
 			// wraps driver errors, so the Postgres code is on the cause.
