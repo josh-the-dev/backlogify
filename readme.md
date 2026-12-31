@@ -89,7 +89,7 @@ Browser
 
 ### Prerequisites
 
-- Node.js 22+
+- Node.js 24
 - Docker and Docker Compose (for local database)
 
 ### Environment Variables

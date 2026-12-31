@@ -1,7 +1,10 @@
 {
   "name": "backlogify",
   "private": true,
-  "packageManager": "npm@10.9.4",
+  "packageManager": "npm@11.21.3",
+  "engines": {
+    "node": "24.x"
+  },
   "workspaces": [
     "apps/*",
     "packages/*"

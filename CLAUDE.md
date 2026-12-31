@@ -132,6 +132,7 @@ docker-compose up -d   # or use docker-compose.yml for full stack
 
 ## Tooling Notes
 
+- **Node 24**, set by `engines.node` in the root `package.json`: CI and Railway's backend builder (Railpack) read it from there, but both Dockerfiles name their own version, and Railway builds the frontend from its Dockerfile. Change them together. To go back a version, change the number rather than deleting it: without one, Railpack reuses the last version it installed.
 - **Linter**: ESLint with flat config (`eslint.config.mjs`) in each workspace. Frontend adds `eslint-plugin-react` + `eslint-plugin-react-hooks`; backend uses `typescript-eslint` only. Backend config sets `parserOptions.tsconfigRootDir` to fix monorepo multi-tsconfig detection.
 - **Formatter**: Prettier at repo root (`.prettierrc`). Uses tabs. Includes `prettier-plugin-tailwindcss` for Tailwind class sorting. Run `npm run format` from root.
 - **Build orchestration**: Turbo caches `build` and `test`; `dev` runs uncached in persistent mode.

@@ -44,6 +44,13 @@ const clerkKeys = {
 const servers = [];
 let failed = false;
 
+// Production runs the major version in package.json
+const { engines } = JSON.parse(
+	readFileSync(join(ROOT, "package.json"), "utf8"),
+);
+const nodeMatches =
+	process.versions.node.split(".")[0] === engines.node.split(".")[0];
+
 function run(name, command, { cwd = ROOT, env = {} } = {}) {
 	const start = Date.now();
 	return new Promise((done) => {
@@ -365,5 +372,10 @@ try {
 	cleanUp();
 }
 
+if (!nodeMatches) {
+	console.warn(
+		`\nWARNING: this ran on Node ${process.versions.node}, but production uses ${engines.node}.`,
+	);
+}
 console.log(failed ? "\nNot safe to deploy." : "\nAll checks passed.");
 process.exit(failed ? 1 : 0);

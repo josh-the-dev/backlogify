@@ -1,6 +1,6 @@
 # Built from the repo root (see docker-compose.yml) so the workspace
 # lockfile and the shared @backlogify/types package are available
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 WORKDIR /app
 
 COPY . .
@@ -13,7 +13,7 @@ RUN npm run build --workspace=backend
 # directory may not exist, and the COPY below fails without it
 RUN mkdir -p apps/backend/node_modules
 
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 
