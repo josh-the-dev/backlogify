@@ -1,10 +1,15 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
+import {
+	createFileRoute,
+	useNavigate,
+	useSearch,
+} from "@tanstack/react-router";
 import z from "zod";
 import { Button } from "../../components/ui/button";
 import { GameList } from "../../components/GameSearch/GameList";
 import { GameSearchForm } from "../../components/GameSearch/GameSearchForm";
 import { useRecentlyViewed } from "../../lib/recently-viewed";
+import { canonicalLink } from "../../lib/seo";
 import {
 	gamesSearchQueryOptions,
 	popularGamesQueryOptions,
@@ -15,8 +20,12 @@ const searchSchema = z.object({
 });
 
 export const Route = createFileRoute("/games/")({
-	component: GamesPage,
 	validateSearch: (search) => searchSchema.parse(search),
+	head: ({ match }) => ({
+		// Search results are not a page of their own to search engines
+		links: match.search.query ? [] : [canonicalLink("/games")],
+	}),
+	component: GamesPage,
 });
 
 function GamesPage() {
@@ -39,7 +48,7 @@ function GamesPage() {
 
 	return (
 		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<h1 className="font-display font-bold text-3xl tracking-tight">
+			<h1 className="font-display text-3xl font-bold tracking-tight">
 				Find your next game
 			</h1>
 			<div className="mt-5">
@@ -49,7 +58,7 @@ function GamesPage() {
 			{query ? (
 				<>
 					<div className="mt-10 flex items-baseline gap-3">
-						<h2 className="font-semibold text-lg">
+						<h2 className="text-lg font-semibold">
 							Results for &ldquo;{query}&rdquo;
 						</h2>
 						{resultCount !== undefined && (
@@ -65,7 +74,9 @@ function GamesPage() {
 						isLoading={searchQuery.isLoading}
 						isError={searchQuery.isError}
 						error={searchQuery.error}
-						isFetching={searchQuery.isFetching && !searchQuery.isFetchingNextPage}
+						isFetching={
+							searchQuery.isFetching && !searchQuery.isFetchingNextPage
+						}
 						onRetry={() => searchQuery.refetch()}
 					/>
 					{searchQuery.hasNextPage && (
@@ -84,7 +95,7 @@ function GamesPage() {
 				<>
 					{recentlyViewed.length > 0 && (
 						<section className="mt-10">
-							<h2 className="font-semibold text-lg">Recently viewed</h2>
+							<h2 className="text-lg font-semibold">Recently viewed</h2>
 							<GameList
 								games={recentlyViewed}
 								isLoading={false}
@@ -93,7 +104,7 @@ function GamesPage() {
 							/>
 						</section>
 					)}
-					<h2 className="mt-10 font-semibold text-lg">Popular right now</h2>
+					<h2 className="mt-10 text-lg font-semibold">Popular right now</h2>
 					<GameList
 						games={popularQuery.data?.pages.flat()}
 						isLoading={popularQuery.isLoading}

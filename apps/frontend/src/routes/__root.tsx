@@ -11,6 +11,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { SITE_URL } from "../lib/seo";
 import { SearchCommand } from "../components/SearchCommand";
 import Header from "../components/Header";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
@@ -20,7 +21,6 @@ interface MyRouterContext {
 	queryClient: QueryClient;
 }
 
-const SITE_URL = "https://backlogify.app";
 const SITE_TITLE = "Backlogify - every game you swore you'd get to";
 const SITE_DESCRIPTION =
 	"Track your game backlog. Search half a million titles, queue up the ones you mean to play, and keep track of what you actually finish.";

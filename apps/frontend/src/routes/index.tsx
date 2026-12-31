@@ -3,9 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { canonicalLink } from "../lib/seo";
 import { popularGamesQueryOptions } from "../queries/games";
 
-export const Route = createFileRoute("/")({ component: App });
+export const Route = createFileRoute("/")({
+	head: () => ({ links: [canonicalLink("/")] }),
+	component: App,
+});
 
 const steps = [
 	{
@@ -75,7 +79,7 @@ function App() {
 	return (
 		<div className="min-h-screen">
 			{/* Hero */}
-			<section className="px-6 pb-14 pt-20 sm:pt-28">
+			<section className="px-6 pt-20 pb-14 sm:pt-28">
 				<div className="mx-auto max-w-6xl">
 					<h1 className="font-display max-w-3xl text-5xl font-bold tracking-tight sm:text-7xl">
 						Every game you swore you&apos;d get to.

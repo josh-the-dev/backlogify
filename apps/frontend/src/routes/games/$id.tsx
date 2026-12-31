@@ -6,6 +6,7 @@ import { LoadError } from "../../components/LoadError";
 import { MissingPage } from "../../components/MissingPage";
 import { RAWG_ID_PATTERN } from "../../lib/rawg-id";
 import { addRecentlyViewed } from "../../lib/recently-viewed";
+import { canonicalLink } from "../../lib/seo";
 import { gameDetailsQueryOptions } from "../../queries/games";
 import { loadQuery } from "../../queries/load-query";
 
@@ -40,6 +41,7 @@ export const Route = createFileRoute("/games/$id")({
 			metacritic: null,
 		});
 		return {
+			id: game.id,
 			title: game.name,
 			description: toMetaDescription(game.description),
 			image: game.coverUrl,
@@ -50,6 +52,7 @@ export const Route = createFileRoute("/games/$id")({
 		const title = `${loaderData.title} - Backlogify`;
 		const { description, image } = loaderData;
 		return {
+			links: [canonicalLink(`/games/${loaderData.id}`)],
 			meta: [
 				{ title },
 				{ property: "og:title", content: title },

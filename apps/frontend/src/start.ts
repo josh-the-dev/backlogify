@@ -5,6 +5,26 @@ import {
 	createMiddleware,
 	createStart,
 } from "@tanstack/react-start";
+import { SITE_URL } from "./lib/seo";
+
+// www serves the same app, so send its pages to the main address. Server
+// functions are left alone: a tab still open on www couldn't follow one to
+// another origin.
+const wwwRedirectMiddleware = createMiddleware().server(
+	({ next, request, handlerType }) => {
+		const { hostname, pathname, search } = new URL(request.url);
+		if (
+			handlerType === "router" &&
+			hostname === `www.${new URL(SITE_URL).hostname}`
+		) {
+			return new Response(null, {
+				status: 301,
+				headers: { Location: `${SITE_URL}${pathname}${search}` },
+			});
+		}
+		return next();
+	},
+);
 
 // Server function mutations ride on the Clerk session cookie, so only accept
 // state-changing requests from our own pages. Reads are left alone: plain
@@ -30,7 +50,11 @@ const serializableErrorsMiddleware = createMiddleware({
 
 export const startInstance = createStart(() => {
 	return {
-		requestMiddleware: [csrfMiddleware, clerkMiddleware()],
+		requestMiddleware: [
+			wwwRedirectMiddleware,
+			csrfMiddleware,
+			clerkMiddleware(),
+		],
 		functionMiddleware: [serializableErrorsMiddleware],
 	};
 });

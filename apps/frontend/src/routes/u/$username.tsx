@@ -8,6 +8,7 @@ import { PublicGameList } from "../../components/PublicBacklog/PublicGameList";
 import { LibraryStats } from "../../components/UserGames/LibraryStats";
 import { StatusFilter } from "../../components/UserGames/StatusFilter";
 import { UpNextCard } from "../../components/UserGames/UpNextCard";
+import { canonicalLink } from "../../lib/seo";
 import { loadQuery } from "../../queries/load-query";
 import { publicBacklogQueryOptions } from "../../queries/profiles";
 
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/u/$username")({
 		const description = `See the games ${loaderData.username} is playing, has finished, and means to get to.`;
 		const { image } = loaderData;
 		return {
+			links: [canonicalLink(`/u/${loaderData.username}`)],
 			meta: [
 				{ title },
 				{ property: "og:title", content: title },
