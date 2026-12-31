@@ -20,8 +20,8 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - **Hold for now:** TypeScript 7, ESLint 10 and Drizzle 1.0 beta. None is needed for security.
 
 ## Phase 2: Make the implicit rules explicit
-- [ ] **One entry per game per user:** nothing enforces it. Remove duplicates, then add a unique index on user + game and make "add" safe to repeat.
-- [ ] **One pinned game:** unpin and pin are separate queries, so a bad game ID clears your pin and then 404s. Use a transaction and a partial unique index.
+- [x] (confirmed) **One entry per game per user:** nothing enforced it, and production had 1 duplicate. A unique index on user + game now does, and adding a game you already have returns your entry unchanged.
+- [x] (confirmed) **One pinned game:** unpin and pin were separate queries, so a bad game ID cleared your pin and then returned a 404. They now share a transaction, and a partial unique index allows one pin per user.
 - [ ] **Status rules are written twice** (`user-games.service.ts` and the optimistic update in `queries/user-games.ts`), and the API still allows a pinned played game or a finish date on a backlog game. Put one pure `applyGameUpdate` function in `packages/types`, use it in both, and back it with DB check constraints.
 - [ ] **Finish dates are lost:** moving a game off Played erases the date for good. Keep it or offer undo, and add the date editor that the API supports but the UI lacks.
 - [ ] **Library paging has no sort order,** so large libraries can skip or repeat games. Order by `addedAt, id`.
