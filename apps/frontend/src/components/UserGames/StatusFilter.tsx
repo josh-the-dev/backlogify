@@ -1,5 +1,5 @@
 import type { GameStatus } from "@backlogify/types";
-import { STATUS_DOT_CLASSES } from "@/constants/game-status";
+import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { cn } from "@/lib/utils";
 
 type FilterOption = GameStatus | "all";
@@ -13,10 +13,7 @@ interface StatusFilterProps {
 
 const OPTIONS: { value: FilterOption; label: string }[] = [
 	{ value: "all", label: "All" },
-	{ value: "backlog", label: "Backlog" },
-	{ value: "playing", label: "Playing" },
-	{ value: "played", label: "Played" },
-	{ value: "abandoned", label: "Abandoned" },
+	...STATUS_OPTIONS,
 ];
 
 export function StatusFilter({ value, onChange, counts }: StatusFilterProps) {

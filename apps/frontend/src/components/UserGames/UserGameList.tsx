@@ -1,6 +1,12 @@
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	GAME_GRID_CLASSES,
+	gridVariants,
+	tileVariants,
+} from "@/constants/game-grid";
+import { STATUS_ORDER } from "@/constants/game-status";
 import type { GameStatus, UserGame } from "@backlogify/types";
 import { AlertCircle, Gamepad2, RotateCw, Search } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
@@ -8,32 +14,11 @@ import type { UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { UserGameCard } from "./UserGameCard";
 
-const GRID_CLASSES =
-	"grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-6";
-
-const STATUS_ORDER: Record<GameStatus, number> = {
-	playing: 0,
-	backlog: 1,
-	played: 2,
-	abandoned: 3,
-};
-
 const EMPTY_FILTER_COPY: Record<GameStatus, string> = {
 	backlog: "Nothing in your backlog. Go queue something up.",
 	playing: "You're not playing anything right now.",
 	played: "No finished games yet. One day.",
 	abandoned: "Nothing abandoned. Either great taste or great stubbornness.",
-};
-
-const list = {
-	hidden: {},
-	show: { transition: { staggerChildren: 0.03 } },
-};
-
-const tile = {
-	hidden: { opacity: 0, y: 16 },
-	show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 24 } },
-	exit: { opacity: 0, scale: 0.95, transition: { duration: 0.15 } },
 };
 
 function UserGameCardSkeleton() {
@@ -54,7 +39,7 @@ interface UserGameListProps {
 export function UserGameList({ query, statusFilter }: UserGameListProps) {
 	if (query.isLoading) {
 		return (
-			<ul className={`mt-6 ${GRID_CLASSES}`}>
+			<ul className={`mt-6 ${GAME_GRID_CLASSES}`}>
 				{Array.from({ length: 10 }).map((_, i) => (
 					<UserGameCardSkeleton key={`skeleton-${i}`} />
 				))}
@@ -85,18 +70,20 @@ export function UserGameList({ query, statusFilter }: UserGameListProps) {
 	const games = query.data ?? [];
 	const filteredGames =
 		statusFilter === "all"
-			? [...games].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status])
+			? [...games].sort(
+					(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
+				)
 			: games.filter((g) => g.status === statusFilter);
 
 	if (games.length === 0) {
 		return (
 			<div className="mt-16 flex flex-col items-center gap-5 text-center">
-				<div className="flex size-14 items-center justify-center rounded-2xl border border-border bg-card">
-					<Gamepad2 className="size-7 text-muted-foreground" />
+				<div className="border-border bg-card flex size-14 items-center justify-center rounded-2xl border">
+					<Gamepad2 className="text-muted-foreground size-7" />
 				</div>
 				<div>
 					<p className="font-medium">Your library is empty</p>
-					<p className="mt-1 text-muted-foreground text-sm">
+					<p className="text-muted-foreground mt-1 text-sm">
 						Find the games you keep meaning to play and queue them up.
 					</p>
 				</div>
@@ -112,7 +99,7 @@ export function UserGameList({ query, statusFilter }: UserGameListProps) {
 
 	if (filteredGames.length === 0 && statusFilter !== "all") {
 		return (
-			<p className="mt-12 text-center text-muted-foreground">
+			<p className="text-muted-foreground mt-12 text-center">
 				{EMPTY_FILTER_COPY[statusFilter]}
 			</p>
 		);
@@ -120,14 +107,14 @@ export function UserGameList({ query, statusFilter }: UserGameListProps) {
 
 	return (
 		<motion.ul
-			variants={list}
+			variants={gridVariants}
 			initial="hidden"
 			animate="show"
-			className={`mt-6 ${GRID_CLASSES}`}
+			className={`mt-6 ${GAME_GRID_CLASSES}`}
 		>
 			<AnimatePresence>
 				{filteredGames.map((game) => (
-					<motion.li key={game.id} variants={tile} exit="exit" layout>
+					<motion.li key={game.id} variants={tileVariants} exit="exit" layout>
 						<UserGameCard game={game} />
 					</motion.li>
 				))}

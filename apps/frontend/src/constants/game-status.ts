@@ -14,3 +14,11 @@ export const STATUS_DOT_CLASSES: Record<GameStatus, string> = {
 	played: "bg-status-played",
 	abandoned: "bg-status-abandoned",
 };
+
+/* The order statuses are listed in when showing every game */
+export const STATUS_ORDER: Record<GameStatus, number> = {
+	playing: 0,
+	backlog: 1,
+	played: 2,
+	abandoned: 3,
+};

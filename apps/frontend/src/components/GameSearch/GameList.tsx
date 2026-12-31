@@ -2,28 +2,16 @@ import type { GameSearchResult } from "@backlogify/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+	GAME_GRID_CLASSES,
+	gridVariants,
+	tileVariants,
+} from "@/constants/game-grid";
 import { cn } from "@/lib/utils";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { motion } from "motion/react";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { GameCard } from "./GameCard";
-
-const GRID_CLASSES =
-	"grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-6";
-
-const grid = {
-	hidden: {},
-	show: { transition: { staggerChildren: 0.03 } },
-};
-
-const card = {
-	hidden: { opacity: 0, y: 16 },
-	show: {
-		opacity: 1,
-		y: 0,
-		transition: { type: "spring" as const, stiffness: 300, damping: 24 },
-	},
-};
 
 function GameCardSkeleton() {
 	return (
@@ -57,7 +45,7 @@ export function GameList({
 
 	if (isLoading) {
 		return (
-			<ul className={cn("mt-6", GRID_CLASSES)}>
+			<ul className={cn("mt-6", GAME_GRID_CLASSES)}>
 				{Array.from({ length: 12 }).map((_, i) => (
 					<GameCardSkeleton key={`skeleton-${i}`} />
 				))}
@@ -99,19 +87,19 @@ export function GameList({
 
 	return (
 		<motion.ul
-			variants={grid}
+			variants={gridVariants}
 			// Server-rendered games show at once, without waiting for the
 			// JavaScript that would fade them in
 			initial={hydrated ? "hidden" : false}
 			animate="show"
 			className={cn(
 				"mt-6 transition-opacity duration-200",
-				GRID_CLASSES,
+				GAME_GRID_CLASSES,
 				isFetching && "opacity-60",
 			)}
 		>
 			{games.map((game) => (
-				<motion.li key={game.id} variants={card}>
+				<motion.li key={game.id} variants={tileVariants}>
 					<Link
 						to="/games/$id"
 						params={{ id: game.id.toString() }}
