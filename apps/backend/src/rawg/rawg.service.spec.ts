@@ -139,6 +139,14 @@ describe("RawgService", () => {
 		});
 	});
 
+	it("should throw NOT_FOUND HttpException on 404 error", async () => {
+		fetchMock.mockResolvedValue(errorResponse(404, "Not Found"));
+
+		await expect(service.getGameDetails("999999999")).rejects.toMatchObject({
+			status: HttpStatus.NOT_FOUND,
+		});
+	});
+
 	it("should throw SERVICE_UNAVAILABLE HttpException on other errors", async () => {
 		fetchMock.mockResolvedValue(errorResponse(500, "Unknown error"));
 

@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { INestApplication } from '@nestjs/common';
+import { INestApplication, NotFoundException } from '@nestjs/common';
 import request from 'supertest';
 import { AppModule } from '../src/app.module';
 import { RawgService } from '../src/rawg/rawg.service';
@@ -158,6 +158,29 @@ describe('GamesController (e2e)', () => {
 
       expect(res.status).toBe(200);
       expect(res.body).toMatchObject({ id: 1, name: 'Doom' });
+    });
+
+    it('serves repeat views from the cache', async () => {
+      mockRawgService.getGameDetails.mockClear();
+
+      for (let view = 0; view < 2; view++) {
+        const res = await request(app.getHttpServer())
+          .get('/games/3498')
+          .set('x-api-key', TEST_API_KEY);
+        expect(res.status).toBe(200);
+      }
+
+      expect(mockRawgService.getGameDetails).toHaveBeenCalledTimes(1);
+    });
+
+    it('returns 404 for a game RAWG does not have', async () => {
+      mockRawgService.getGameDetails.mockRejectedValueOnce(new NotFoundException());
+
+      const res = await request(app.getHttpServer())
+        .get('/games/999999999')
+        .set('x-api-key', TEST_API_KEY);
+
+      expect(res.status).toBe(404);
     });
   });
 });

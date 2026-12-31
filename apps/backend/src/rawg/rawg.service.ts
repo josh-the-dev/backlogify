@@ -80,6 +80,8 @@ export class RawgService {
 					"Invalid RAWG API key",
 					HttpStatus.UNAUTHORIZED,
 				);
+			case 404:
+				throw new HttpException("Not found on RAWG", HttpStatus.NOT_FOUND);
 			case 429:
 				throw new HttpException(
 					"RAWG API rate limit exceeded",

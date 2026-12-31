@@ -1,5 +1,10 @@
 import { GameSearchResult } from "@backlogify/types";
-import { Logger } from "@nestjs/common";
+import { CacheModule } from "@nestjs/cache-manager";
+import {
+	Logger,
+	NotFoundException,
+	ServiceUnavailableException,
+} from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { RawgService } from "../rawg/rawg.service";
 import { GamesService } from "./games.service";
@@ -27,6 +32,7 @@ describe("GamesService", () => {
 
 	beforeEach(async () => {
 		const module: TestingModule = await Test.createTestingModule({
+			imports: [CacheModule.register()],
 			providers: [
 				GamesService,
 				{
@@ -365,5 +371,113 @@ describe("GamesService", () => {
 				similar: [],
 			});
 		});
+	});
+
+	describe("caching", () => {
+		const rawgGame = { id: 1, name: "Doom", description: "Rip and tear." };
+
+		it("asks RAWG for a game once, however often it is viewed", async () => {
+			mockRawgService.getGameDetails.mockResolvedValue(rawgGame);
+
+			const first = await service.getGameDetails("1");
+			const second = await service.getGameDetails("1");
+
+			expect(second).toEqual(first);
+			expect(mockRawgService.getGameDetails).toHaveBeenCalledTimes(1);
+		});
+
+		it("shares one RAWG request between simultaneous views", async () => {
+			mockRawgService.getGameDetails.mockResolvedValue(rawgGame);
+
+			await Promise.all([
+				service.getGameDetails("1"),
+				service.getGameDetails("1"),
+			]);
+
+			expect(mockRawgService.getGameDetails).toHaveBeenCalledTimes(1);
+		});
+
+		it("keeps different games, searches and pages apart", async () => {
+			mockRawgService.getGameDetails.mockImplementation(async (id) => ({
+				...rawgGame,
+				id: Number(id),
+			}));
+			mockRawgService.searchGames.mockResolvedValue({ results: [] });
+
+			expect((await service.getGameDetails("1")).id).toBe(1);
+			expect((await service.getGameDetails("2")).id).toBe(2);
+
+			await service.search("doom", 1);
+			await service.search("doom", 2);
+			await service.search("quake", 1);
+			expect(mockRawgService.searchGames).toHaveBeenCalledTimes(3);
+		});
+
+		it("treats searches that differ only in case as the same", async () => {
+			mockRawgService.searchGames.mockResolvedValue({ results: [rawgGame] });
+
+			await service.search("Doom");
+			await service.search("doom");
+
+			expect(mockRawgService.searchGames).toHaveBeenCalledTimes(1);
+		});
+
+		it("caches popular games", async () => {
+			mockRawgService.getPopularGames.mockResolvedValue({
+				results: [rawgGame],
+			});
+
+			await service.getPopularGames();
+			await service.getPopularGames();
+
+			expect(mockRawgService.getPopularGames).toHaveBeenCalledTimes(1);
+		});
+
+		it("remembers that a game does not exist", async () => {
+			mockRawgService.getGameDetails.mockRejectedValue(new NotFoundException());
+
+			await expect(service.getGameDetails("9")).rejects.toThrow(
+				NotFoundException,
+			);
+			await expect(service.getGameDetails("9")).rejects.toThrow(
+				NotFoundException,
+			);
+			expect(mockRawgService.getGameDetails).toHaveBeenCalledTimes(1);
+		});
+
+		it("does not cache an outage", async () => {
+			mockRawgService.getGameDetails
+				.mockRejectedValueOnce(new ServiceUnavailableException())
+				.mockResolvedValueOnce(rawgGame);
+
+			await expect(service.getGameDetails("1")).rejects.toThrow(
+				ServiceUnavailableException,
+			);
+			expect((await service.getGameDetails("1")).name).toBe("Doom");
+		});
+
+		it("only refetches the extras that failed", async () => {
+			mockRawgService.getScreenshots
+				.mockRejectedValueOnce(new ServiceUnavailableException())
+				.mockResolvedValueOnce({ results: [{ id: 1, image: "a.jpg" }] });
+			mockRawgService.getStores.mockResolvedValue({ results: [] });
+			mockRawgService.getSuggestedGames.mockResolvedValue({ results: [] });
+
+			await service.getGameExtras("1");
+			const second = await service.getGameExtras("1");
+
+			expect(second.screenshots).toEqual(["a.jpg"]);
+			expect(mockRawgService.getScreenshots).toHaveBeenCalledTimes(2);
+			expect(mockRawgService.getStores).toHaveBeenCalledTimes(1);
+			expect(mockRawgService.getSuggestedGames).toHaveBeenCalledTimes(1);
+		});
+	});
+
+	// RAWG answers 404 past the last page, which "Load more" reaches when the
+	// last full page has exactly 20 games
+	it("returns no games past the last page", async () => {
+		mockRawgService.searchGames.mockRejectedValue(new NotFoundException());
+
+		await expect(service.search("doom", 2)).resolves.toEqual([]);
 	});
 });

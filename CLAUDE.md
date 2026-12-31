@@ -21,7 +21,7 @@ npm run check      # Full pre-deploy gate: lint, types, all tests, builds, audit
 ### Backend (`apps/backend`)
 ```bash
 npm run dev                  # NestJS watch mode
-npm run test                 # Vitest unit tests (84 tests)
+npm run test                 # Vitest unit tests
 npm run test:e2e             # Vitest e2e tests (requires DATABASE_URL)
 npm run test -- common       # Single test file/pattern
 npm run db:generate          # Generate Drizzle migration files
@@ -58,7 +58,7 @@ packages/
 
 ### Backend (NestJS + Drizzle ORM)
 - **Framework**: NestJS 12 (packages ship as ESM, loaded from our CommonJS build via require(esm)). Tests run on Vitest with `unplugin-swc`, since esbuild cannot emit the decorator metadata Nest DI needs. Jest cannot load the ESM packages on Node 22.
-- **Modules**: `games` (RAWG search/popular/details - `GET /games/popular` returns most-added games of the last year and must stay declared before `GET /games/:id`), `user-games` (backlog CRUD), `auth` (guards/decorators), `database` (Drizzle setup), `rawg` (RAWG API service, native `fetch` with a 10s timeout), `health` (terminus health check).
+- **Modules**: `games` (RAWG search/popular/details - `GET /games/popular` returns most-added games of the last year and must stay declared before `GET /games/:id`), `user-games` (backlog CRUD), `auth` (guards/decorators), `database` (Drizzle setup), `rawg` (RAWG API service, native `fetch` with a 10s timeout; `GamesService` caches its results in memory via `@nestjs/cache-manager`, 404s included, because the free plan allows 20,000 requests a month), `health` (terminus health check).
 - **Common** (`src/common/`):
   - `CorrelationIdMiddleware` - reads `X-Request-ID` from incoming headers or generates a UUID; attaches to request and echoes on response. Applied globally via `AppModule.configure()`.
   - `LoggingInterceptor` - logs `[correlationId] METHOD /url status - Xms` via RxJS `tap` after each response.
