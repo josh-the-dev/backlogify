@@ -1,32 +1,34 @@
 import { GAME } from "../scripts/smoke/fake-rawg.mjs";
 import { expect, open, test } from "./fixtures";
+import { fillLibrary } from "./library-data";
 
-// The library starts empty: every run gets a new database
 test("adds, finishes and removes a game", async ({ context, page }) => {
+	await fillLibrary([]);
 	await open(page, `/games/${GAME}`);
 	await page.getByRole("button", { name: "Add to Backlog" }).click();
-	const status = page.getByRole("combobox");
-	await expect(status).toHaveText("Backlog");
+	await expect(page.getByRole("combobox")).toHaveText("Backlog");
+	const status = page.getByRole("combobox", { name: /^Status of Grand/ });
 
 	await page.getByRole("link", { name: "My Games" }).click();
-	await expect(page.getByText("1 game in your library")).toBeVisible();
+	await expect(page.getByText("1 game", { exact: true })).toBeVisible();
 	await expect(
 		page.getByRole("heading", { level: 3, name: /Grand Theft/ }),
 	).toBeVisible();
 
 	await status.click();
 	await page.getByRole("option", { name: "Played" }).click();
+	await page.getByRole("button", { name: /^Played/ }).click();
 	await expect(page.getByText(/^Finished \d+ \w+ \d{4}$/)).toBeVisible();
 	await expect(status).toBeEnabled();
 
 	// Saved, not just shown
-	await open(page, "/my-games");
+	await open(page, page.url());
 	await expect(status).toHaveText("Played");
 	await expect(page.getByText(/^Finished \d+ \w+ \d{4}$/)).toBeVisible();
 
 	// Removed in another tab, so this one's next change can't be saved
 	const otherTab = await context.newPage();
-	await open(otherTab, "/my-games");
+	await open(otherTab, "/my-games?status=played");
 	await otherTab.getByRole("button", { name: /^Remove Grand Theft/ }).click();
 	await otherTab
 		.getByRole("dialog")

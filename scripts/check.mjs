@@ -303,7 +303,11 @@ async function smokeTest() {
 // playwright.config.ts checks the keys.
 function browserTests() {
 	return run("browser tests", "npx playwright test", {
-		env: { ...clerkKeys, E2E_BASE_URL: WEB },
+		env: {
+			...clerkKeys,
+			E2E_BASE_URL: WEB,
+			E2E_DATABASE_URL: dbEnv.DATABASE_URL,
+		},
 	});
 }
 

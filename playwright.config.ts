@@ -33,13 +33,16 @@ export default defineConfig({
 		{ name: "setup", testMatch: "sign-in.setup.ts" },
 		{
 			name: "signed out",
-			testIgnore: ["sign-in.setup.ts", "library.spec.ts"],
+			testIgnore: ["sign-in.setup.ts", "library*.spec.ts"],
 			use: chrome,
 		},
 		{
 			name: "signed in",
-			testMatch: "library.spec.ts",
+			testMatch: "library*.spec.ts",
 			dependencies: ["setup"],
+			// They all share one user's library
+			fullyParallel: false,
+			workers: 1,
 			use: { ...chrome, storageState: "e2e/.auth/user.json" },
 		},
 	],

@@ -40,6 +40,9 @@ test("a private backlog looks like a missing one", async ({ page }) => {
 });
 
 test("My Games sends signed-out visitors to sign in", async ({ page }) => {
-	await open(page, "/my-games");
-	await expect(page).toHaveURL(/\/sign-in\?redirect=/);
+	// And brings them back to the same view
+	await open(page, "/my-games?status=played&view=list");
+	await expect(page).toHaveURL(
+		`/sign-in?redirect=${encodeURIComponent("/my-games?status=played&view=list")}`,
+	);
 });
