@@ -1,5 +1,11 @@
 export const SITE_URL = "https://backlogify.app";
 
+type StructuredDataValue =
+	string | number | StructuredDataItem | StructuredDataValue[] | undefined;
+interface StructuredDataItem {
+	[property: string]: StructuredDataValue;
+}
+
 /** The one address search engines should list a page under. */
 export function canonicalLink(path: string) {
 	return { rel: "canonical", href: `${SITE_URL}${path}` };
@@ -27,6 +33,21 @@ export function pageMeta(page: { title: string; description?: string | null }) {
 				]
 			: []),
 	];
+}
+
+/**
+ * schema.org data for machines reading the page. Escapes "<", or text from
+ * RAWG could close the script tag and inject markup.
+ */
+export function structuredData(...graph: StructuredDataItem[]) {
+	const json = JSON.stringify({
+		"@context": "https://schema.org",
+		"@graph": graph,
+	});
+	return {
+		type: "application/ld+json",
+		children: json.replaceAll("<", "\\u003c"),
+	};
 }
 
 /** Social card image tags for a page about one game or person. */

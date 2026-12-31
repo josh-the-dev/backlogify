@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { canonicalLink } from "../lib/seo";
+import { canonicalLink, SITE_URL, structuredData } from "../lib/seo";
 import {
 	popularGamesQueryOptions,
 	preloadPopularGames,
@@ -11,7 +11,20 @@ import {
 
 export const Route = createFileRoute("/")({
 	loader: ({ context }) => preloadPopularGames(context.queryClient),
-	head: () => ({ links: [canonicalLink("/")] }),
+	head: () => ({
+		scripts: [
+			structuredData(
+				{ "@type": "WebSite", name: "Backlogify", url: `${SITE_URL}/` },
+				{
+					"@type": "Organization",
+					name: "Backlogify",
+					url: `${SITE_URL}/`,
+					logo: `${SITE_URL}/logo512.png`,
+				},
+			),
+		],
+		links: [canonicalLink("/")],
+	}),
 	component: App,
 });
 

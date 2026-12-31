@@ -44,7 +44,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 - [x] (confirmed) **`/games` and `/sign-in` reuse the home page's title and description.** Each now has its own, as does `/sign-up`, and search results and sign-in pages are marked `noindex`.
 - [ ] **Game pages have nothing original.** They republish RAWG's text, which [Google's spam policies](https://developers.google.com/search/docs/essentials/spam-policies) call scraping when nothing is added. Add our own data first (how many people have it queued, finished or abandoned, time to beat), and only index pages that have it. This matters more than any markup.
 - [ ] **Pages that answer real questions,** such as how to tackle a backlog, and honest comparisons with other trackers. This is most of AEO: [Google says](https://developers.google.com/search/docs/appearance/ai-features) its AI results need no `llms.txt` or special markup, just original, indexable pages.
-- [ ] **Structured data:** `WebSite` and `Organization` on the home page, `VideoGame` and breadcrumbs on game pages. It helps machines read the page, but Google shows no rich result for `VideoGame` alone.
+- [x] **Structured data:** `WebSite` and `Organization` on the home page, `VideoGame` and breadcrumbs on game pages. It helps machines read the page, but Google shows no rich result for `VideoGame` alone.
 - [ ] **Public backlogs in search:** decide whether `/u/name` should be indexed. I'd default to no, with an opt-in, since people share a link rather than ask to be on Google.
 - [ ] **Measure it:** set up Google Search Console and Bing Webmaster Tools, check Core Web Vitals, and keep `OAI-SearchBot` allowed (it controls ChatGPT search; `GPTBot` is only for training).
 

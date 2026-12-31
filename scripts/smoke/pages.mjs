@@ -25,6 +25,14 @@ function canonicals(html) {
 		.join();
 }
 
+function structuredData(html) {
+	return [
+		...html.matchAll(
+			/<script type="application\/ld\+json"[^>]*>(.*?)<\/script>/gs,
+		),
+	].map(([, json]) => JSON.parse(json));
+}
+
 export async function checkPages(web, get, expect) {
 	const page = async (path) => {
 		const response = await get(`${web}${path}`, {
@@ -114,4 +122,27 @@ export async function checkPages(web, get, expect) {
 			path === "/",
 		);
 	}
+
+	const home = structuredData((await page("/")).html);
+	const types = home.flatMap((data) => data["@graph"] ?? []);
+	expect(
+		"home page structured data",
+		types.map((item) => item["@type"]).join(),
+		"WebSite,Organization",
+	);
+	const logo = await get(types[1].logo.replace(SITE, web));
+	expect("logo type", logo.headers.get("content-type"), "image/png");
+
+	// The name has a closing script tag in it, which must not end the block
+	const [data] = structuredData((await page(`/games/${GAME}`)).html);
+	const [game, breadcrumbs] = data["@graph"];
+	expect("game type", game["@type"], "VideoGame");
+	expect("game name", game.name, "Grand Theft </script> Auto");
+	expect("game url", game.url, `${SITE}/games/${GAME}`);
+	expect("game release date", game.datePublished, "2013-09-17");
+	expect(
+		"breadcrumbs",
+		breadcrumbs.itemListElement.map(({ name }) => name).join(" > "),
+		"Games > Grand Theft </script> Auto",
+	);
 }

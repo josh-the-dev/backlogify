@@ -6,7 +6,13 @@ import { LoadError } from "../../components/LoadError";
 import { MissingPage } from "../../components/MissingPage";
 import { RAWG_ID_PATTERN } from "../../lib/rawg-id";
 import { addRecentlyViewed } from "../../lib/recently-viewed";
-import { canonicalLink, coverMeta, pageMeta } from "../../lib/seo";
+import {
+	canonicalLink,
+	coverMeta,
+	pageMeta,
+	SITE_URL,
+	structuredData,
+} from "../../lib/seo";
 import { gameDetailsQueryOptions } from "../../queries/games";
 import { loadQuery } from "../../queries/load-query";
 
@@ -45,14 +51,45 @@ export const Route = createFileRoute("/games/$id")({
 			title: game.name,
 			description: toMetaDescription(game.description),
 			image: game.coverUrl,
+			releaseDate: game.releaseDate,
+			genres: game.genres,
+			platforms: game.platforms,
 		};
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const { id, title, description, image } = loaderData;
+		const link = canonicalLink(`/games/${id}`);
+		const url = link.href;
 		return {
-			links: [canonicalLink(`/games/${id}`)],
+			links: [link],
 			meta: [...pageMeta({ title, description }), ...coverMeta(image)],
+			scripts: [
+				structuredData(
+					{
+						"@type": "VideoGame",
+						name: title,
+						url,
+						description: description ?? undefined,
+						image: image ?? undefined,
+						datePublished: loaderData.releaseDate ?? undefined,
+						genre: loaderData.genres,
+						gamePlatform: loaderData.platforms,
+					},
+					{
+						"@type": "BreadcrumbList",
+						itemListElement: [
+							{
+								"@type": "ListItem",
+								position: 1,
+								name: "Games",
+								item: `${SITE_URL}/games`,
+							},
+							{ "@type": "ListItem", position: 2, name: title, item: url },
+						],
+					},
+				),
+			],
 		};
 	},
 	component: GameDetailsPage,
