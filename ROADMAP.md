@@ -22,8 +22,8 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 ## Phase 2: Make the implicit rules explicit
 - [x] (confirmed) **One entry per game per user:** nothing enforced it, and production had 1 duplicate. A unique index on user + game now does, and adding a game you already have returns your entry unchanged.
 - [x] (confirmed) **One pinned game:** unpin and pin were separate queries, so a bad game ID cleared your pin and then returned a 404. They now share a transaction, and a partial unique index allows one pin per user.
-- [ ] **Status rules are written twice** (`user-games.service.ts` and the optimistic update in `queries/user-games.ts`), and the API still allows a pinned played game or a finish date on a backlog game. Put one pure `applyGameUpdate` function in `packages/types`, use it in both, and back it with DB check constraints.
-- [ ] **Finish dates are lost:** moving a game off Played erases the date for good. Keep it or offer undo, and add the date editor that the API supports but the UI lacks.
+- [x] (confirmed) **Status rules were written twice** (`user-games.service.ts` and the optimistic update in `queries/user-games.ts`), and the API allowed a pinned played game or a finish date on a backlog game. Both now use one pure `applyGameUpdate` in `packages/types`, backed by two DB check constraints.
+- [x] (confirmed) **Finish dates were lost:** moving a game off Played erased the date for good. It is now kept aside, privately, and comes back with the game. There is a date editor on My Games and game pages, and finish dates are calendar days that read the same in every timezone.
 - [ ] **Library paging has no sort order,** so large libraries can skip or repeat games. Order by `addedAt, id`.
 - [ ] **The library cache isn't tied to a user,** so switching account or signing in through the modal can show stale data. Put the user ID in the query key.
 - [ ] **Saved game data is trusted from the browser:** IDs, names and cover URLs are barely checked, and covers appear on public pages. Look them up server-side by ID.

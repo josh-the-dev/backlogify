@@ -79,7 +79,7 @@ packages/
 - **Health check**: `GET /health` via `@nestjs/terminus`. Custom `DatabaseHealthIndicator` runs `SELECT 1` to confirm PostgreSQL connectivity. Public endpoint (no API key required).
 - **API docs**: Swagger UI served at `/api` via `@nestjs/swagger`. All controllers have `@ApiTags`, `@ApiOperation`, `@ApiResponse`; success responses, bodies and queries are generated from the Zod schemas. Security schemes: `api-key` (header) and `clerk-jwt` (bearer).
 - **Database**: Drizzle ORM with PostgreSQL. Schema in `src/database/schema.ts`. `user_games` table stores userId (from Clerk) + externalServiceId (RAWG game ID) + status enum. Migrations in `drizzle/`.
-- **Library rules**: unique indexes allow one entry per user and game, and one pinned game per user. `POST /user-games` is safe to repeat: 201 for a new entry, 200 with the existing one unchanged. Pinning runs in a transaction behind a per-user advisory lock, so simultaneous pins queue instead of breaking the index.
+- **Library rules**: `applyGameUpdate` (`packages/types/src/game-rules.ts`) is the only place that decides what an update does to status, note, pin and finish date. The service (on a locked row) and the optimistic update both call it, so change rules there and nowhere else. Check constraints back it up: only backlog/playing games can be pinned, only played games have `finishedAt`. A refused change throws `GameRuleError`, returned as a 400. Unique indexes allow one entry per user and game, and one pinned game per user. `POST /user-games` is safe to repeat: 201 for a new entry, 200 with the existing one unchanged. Pinning runs in a transaction behind a per-user advisory lock, so simultaneous pins queue instead of breaking the index.
 
 ### Request Flow
 ```
@@ -98,7 +98,8 @@ Game search additionally calls RAWG external API from the backend service.
 ### Shared Types
 `packages/types/src/index.ts` is the single source of truth for API shapes: Zod schemas (`userGameSchema`, `publicGameSchema`, `addUserGameSchema`, ...) with types inferred from their output (`UserGame`, `PublicGame`, ...), plus `USERNAME_PATTERN` / `RESERVED_USERNAMES`. Import as `@backlogify/types`.
 - **Dates are ISO strings** on the wire and in the types (a Zod codec encodes Drizzle's `Date`s on the way out). Optimistic updates must use `new Date().toISOString()`.
-- **Public vs private games**: `PublicGame` is `UserGame` without `userId` and `note` (notes are always private). Components shown on both the public backlog and My Games take `PublicGame`.
+- **Public vs private games**: `PublicGame` is `UserGame` without `userId`, `note` and `previousFinishedAt` (notes are always private). Components shown on both the public backlog and My Games take `PublicGame`.
+- **Finish dates are calendar days**: stored as midnight UTC, always read as UTC. Use `src/lib/finish-date.ts` in the frontend, never `new Date(finishedAt)`, which shows the wrong day in some timezones. The browser sends today's date when a game is finished, since the backend can't know the user's day. When a game leaves Played its date moves to `previousFinishedAt` (private, never on public pages) and returns with it.
 - **Resolution**: types always resolve to `src/` (no build needed for tsc). At runtime the frontend (Vite, via tsconfig `paths`) and backend tests (Vitest alias) also use `src/`; only the compiled backend loads `dist/`. The backend's `prebuild`, `prestart` and `prestart:prod` hooks build it, so any way of building or starting the backend (Turbo, Railway, Docker) gets a fresh `dist/`.
 
 ## Environment Setup
