@@ -1,0 +1,249 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { GAME_GRID_CLASSES } from "@/constants/game-grid";
+import { computeLibraryStats } from "@/lib/library-stats";
+import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
+import type { UserGame } from "@backlogify/types";
+import { useAuth } from "@clerk/tanstack-react-start";
+import { Link } from "@tanstack/react-router";
+import {
+	AlertCircle,
+	Gamepad2,
+	Plus,
+	RotateCw,
+	Search,
+	Share2,
+} from "lucide-react";
+import { useRef, useState, type ReactNode } from "react";
+import { useUserGames } from "../../queries/user-games";
+import { CurrentlyPlaying } from "./CurrentlyPlaying";
+import { LibraryToolbar } from "./LibraryToolbar";
+import { ShareBacklogDialog } from "./ShareBacklogDialog";
+import { StatusFilter } from "./StatusFilter";
+import { MyUpNextCard, UpNextSuggestion } from "./UpNextCard";
+import { UserGameList } from "./UserGameList";
+
+interface LibraryProps {
+	view: LibraryView;
+	onViewChange: (change: Partial<LibraryView>) => void;
+}
+
+/** My Games: what to play now, then everything else. */
+export function Library({ view, onViewChange }: LibraryProps) {
+	const { userId } = useAuth();
+	const { data: games, isError, error, refetch } = useUserGames();
+
+	// Clerk signs people out a moment before it takes them to the home page.
+	// An empty library in between would look like their games were gone.
+	if (!userId) return null;
+
+	if (isError) {
+		return (
+			<Page>
+				<div className="mt-6">
+					<Alert variant="destructive">
+						<AlertCircle className="h-4 w-4" />
+						<AlertDescription>{error.message}</AlertDescription>
+					</Alert>
+					<Button
+						variant="outline"
+						size="sm"
+						onClick={() => refetch()}
+						className="mt-3"
+					>
+						<RotateCw className="size-4" />
+						Try again
+					</Button>
+				</div>
+			</Page>
+		);
+	}
+
+	if (!games) {
+		return (
+			<Page subtitle={"\u00a0"}>
+				<LibrarySkeleton />
+			</Page>
+		);
+	}
+
+	if (games.length === 0) {
+		return (
+			<Page>
+				<EmptyLibrary />
+			</Page>
+		);
+	}
+
+	return (
+		<Page subtitle={<StatsLine games={games} />} actions={<Actions />}>
+			<Games games={games} view={view} onViewChange={onViewChange} />
+		</Page>
+	);
+}
+
+function Page({
+	subtitle,
+	actions,
+	children,
+}: {
+	subtitle?: ReactNode;
+	actions?: ReactNode;
+	children: ReactNode;
+}) {
+	return (
+		<div className="mx-auto w-full max-w-6xl px-6 py-10">
+			<div className="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<h1 className="font-display text-3xl font-bold tracking-tight">
+						My Games
+					</h1>
+					{subtitle && (
+						<p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+					)}
+				</div>
+				{actions}
+			</div>
+			{children}
+		</div>
+	);
+}
+
+function Actions() {
+	const [shareOpen, setShareOpen] = useState(false);
+
+	return (
+		<div className="flex items-center gap-2">
+			<Button variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+				<Share2 className="size-4" />
+				Share
+			</Button>
+			<Button variant="outline" size="sm" asChild>
+				<Link to="/games">
+					<Plus className="size-4" />
+					Add games
+				</Link>
+			</Button>
+			<ShareBacklogDialog open={shareOpen} onOpenChange={setShareOpen} />
+		</div>
+	);
+}
+
+function StatsLine({ games }: { games: UserGame[] }) {
+	const { total, played, completionRate, finishedThisYear } =
+		computeLibraryStats(games);
+	const strong = (value: number) => (
+		<span className="text-foreground font-semibold">{value}</span>
+	);
+
+	return (
+		<>
+			{strong(total)} {total === 1 ? "game" : "games"}
+			{played > 0 && (
+				<>
+					, {strong(played)} finished ({completionRate}%)
+				</>
+			)}
+			{finishedThisYear > 0 && (
+				<>
+					, {strong(finishedThisYear)} of them in {new Date().getFullYear()}
+				</>
+			)}
+		</>
+	);
+}
+
+function Games({
+	games,
+	view,
+	onViewChange,
+}: LibraryProps & { games: UserGame[] }) {
+	const listRef = useRef<HTMLDivElement>(null);
+	const { upNext, playing, suggestion } = whatNow(games);
+	const results = searchLibrary(games, view);
+	const hasSlot = Boolean(upNext ?? suggestion);
+
+	const seeAllPlaying = () => {
+		onViewChange({ status: "playing", q: "" });
+		// On phones the list is below the screen
+		listRef.current?.scrollIntoView();
+	};
+
+	return (
+		<>
+			{(hasSlot || playing.length > 0) && (
+				<div
+					className={
+						hasSlot && playing.length > 0
+							? "mt-6 grid gap-4 lg:grid-cols-2"
+							: "mt-6 grid gap-4"
+					}
+				>
+					{upNext && <MyUpNextCard key={upNext.id} game={upNext} />}
+					{suggestion && <UpNextSuggestion game={suggestion} />}
+					{playing.length > 0 && (
+						<CurrentlyPlaying games={playing} onSeeAll={seeAllPlaying} />
+					)}
+				</div>
+			)}
+			{/* Clears the sticky header when scrolled to */}
+			<div ref={listRef} className="mt-7 scroll-mt-20">
+				<StatusFilter
+					backlogFirst
+					value={view.status}
+					onChange={(status) => onViewChange({ status })}
+					counts={results.counts}
+				/>
+			</div>
+			<LibraryToolbar view={view} onChange={onViewChange} />
+			<UserGameList
+				results={results}
+				view={view}
+				onShowAll={() => onViewChange({ status: "all" })}
+			/>
+		</>
+	);
+}
+
+function EmptyLibrary() {
+	return (
+		<div className="mt-16 flex flex-col items-center gap-5 text-center">
+			<div className="border-border bg-card flex size-14 items-center justify-center rounded-2xl border">
+				<Gamepad2 className="text-muted-foreground size-7" />
+			</div>
+			<div>
+				<p className="font-medium">Your library is empty</p>
+				<p className="text-muted-foreground mt-1 text-sm">
+					Find the games you keep meaning to play and queue them up.
+				</p>
+			</div>
+			<Button size="sm" asChild>
+				<Link to="/games">
+					<Search className="size-4" />
+					Browse games
+				</Link>
+			</Button>
+		</div>
+	);
+}
+
+function LibrarySkeleton() {
+	return (
+		<>
+			<div className="mt-6 grid gap-4 lg:grid-cols-2">
+				<Skeleton className="h-44 rounded-xl sm:h-52" />
+				<Skeleton className="h-44 rounded-xl sm:h-52" />
+			</div>
+			<ul className={`mt-10 ${GAME_GRID_CLASSES}`}>
+				{Array.from({ length: 6 }, (_, i) => (
+					<li key={i}>
+						<Skeleton className="aspect-[3/4] w-full rounded-lg" />
+						<Skeleton className="mt-2 h-4 w-3/4" />
+						<Skeleton className="mt-1.5 h-3 w-1/2" />
+					</li>
+				))}
+			</ul>
+		</>
+	);
+}

@@ -1,124 +1,142 @@
-import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
 	GAME_GRID_CLASSES,
 	gridVariants,
 	tileVariants,
 } from "@/constants/game-grid";
-import { STATUS_ORDER } from "@/constants/game-status";
-import type { GameStatus, UserGame } from "@backlogify/types";
-import { AlertCircle, Gamepad2, RotateCw, Search } from "lucide-react";
-import { motion, AnimatePresence } from "motion/react";
-import type { UseQueryResult } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { STATUS_OPTIONS } from "@/constants/game-status";
+import type {
+	LibraryResults,
+	LibraryView,
+	StatusFilterOption,
+} from "@/lib/library-view";
+import { cn } from "@/lib/utils";
+import type { UserGame } from "@backlogify/types";
+import { AnimatePresence, motion } from "motion/react";
+import { useDeferredValue } from "react";
 import { UserGameCard } from "./UserGameCard";
+import { UserGameRow } from "./UserGameRow";
 
-const EMPTY_FILTER_COPY: Record<GameStatus, string> = {
+const EMPTY_COPY: Record<StatusFilterOption, string> = {
+	all: "Your library is empty.",
 	backlog: "Nothing in your backlog. Go queue something up.",
 	playing: "You're not playing anything right now.",
 	played: "No finished games yet. One day.",
 	abandoned: "Nothing abandoned. Either great taste or great stubbornness.",
 };
 
-function UserGameCardSkeleton() {
-	return (
-		<li>
-			<Skeleton className="aspect-[3/4] w-full rounded-lg" />
-			<Skeleton className="mt-2 h-4 w-3/4" />
-			<Skeleton className="mt-1.5 h-3 w-1/2" />
-		</li>
-	);
-}
+/* Measuring every tile to animate it takes too long in longer lists */
+const MAX_ANIMATED = 60;
+/* Enough to fill a tall screen */
+const SHOWN_AT_ONCE = 30;
 
 interface UserGameListProps {
-	query: UseQueryResult<UserGame[], Error>;
-	statusFilter: GameStatus | "all";
+	results: LibraryResults;
+	view: LibraryView;
+	/** Lists the matches of every status */
+	onShowAll: () => void;
 }
 
-export function UserGameList({ query, statusFilter }: UserGameListProps) {
-	if (query.isLoading) {
-		return (
-			<ul className={`mt-6 ${GAME_GRID_CLASSES}`}>
-				{Array.from({ length: 10 }).map((_, i) => (
-					<UserGameCardSkeleton key={`skeleton-${i}`} />
-				))}
-			</ul>
-		);
-	}
-
-	if (query.isError) {
-		return (
-			<div className="mt-6">
-				<Alert variant="destructive">
-					<AlertCircle className="h-4 w-4" />
-					<AlertDescription>{query.error.message}</AlertDescription>
-				</Alert>
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => query.refetch()}
-					className="mt-3"
-				>
-					<RotateCw className="size-4" />
-					Try again
-				</Button>
-			</div>
-		);
-	}
-
-	const games = query.data ?? [];
-	const filteredGames =
-		statusFilter === "all"
-			? [...games].sort(
-					(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
-				)
-			: games.filter((g) => g.status === statusFilter);
+export function UserGameList({ results, view, onShowAll }: UserGameListProps) {
+	const { games, counts } = results;
 
 	if (games.length === 0) {
-		return (
-			<div className="mt-16 flex flex-col items-center gap-5 text-center">
-				<div className="border-border bg-card flex size-14 items-center justify-center rounded-2xl border">
-					<Gamepad2 className="text-muted-foreground size-7" />
-				</div>
-				<div>
-					<p className="font-medium">Your library is empty</p>
-					<p className="text-muted-foreground mt-1 text-sm">
-						Find the games you keep meaning to play and queue them up.
-					</p>
-				</div>
-				<Button size="sm" asChild>
-					<Link to="/games">
-						<Search className="size-4" />
-						Browse games
-					</Link>
-				</Button>
-			</div>
-		);
+		return <NoGames view={view} matches={counts.all} onShowAll={onShowAll} />;
 	}
 
-	if (filteredGames.length === 0 && statusFilter !== "all") {
+	const isGrid = view.view === "grid";
+	const Game = isGrid ? UserGameCard : UserGameRow;
+	const className = isGrid ? cn("mt-6", GAME_GRID_CLASSES) : "mt-3";
+
+	if (games.length > MAX_ANIMATED) {
 		return (
-			<p className="text-muted-foreground mt-12 text-center">
-				{EMPTY_FILTER_COPY[statusFilter]}
-			</p>
+			<LongList
+				key={`${view.view} ${view.status}`}
+				games={games}
+				isGrid={isGrid}
+				className={className}
+			/>
 		);
 	}
 
 	return (
 		<motion.ul
+			// Switching view replaces every game, so let them arrive together
+			key={view.view}
 			variants={gridVariants}
 			initial="hidden"
 			animate="show"
-			className={`mt-6 ${GAME_GRID_CLASSES}`}
+			className={className}
 		>
 			<AnimatePresence>
-				{filteredGames.map((game) => (
+				{games.map((game) => (
 					<motion.li key={game.id} variants={tileVariants} exit="exit" layout>
-						<UserGameCard game={game} />
+						<Game game={game} />
 					</motion.li>
 				))}
 			</AnimatePresence>
 		</motion.ul>
+	);
+}
+
+/** Shows the first screens at once, then fills in the rest in the background. */
+function LongList({
+	games,
+	isGrid,
+	className,
+}: {
+	games: UserGame[];
+	isGrid: boolean;
+	className: string;
+}) {
+	const isFilled = useDeferredValue(true, false);
+	const Game = isGrid ? UserGameCard : UserGameRow;
+
+	return (
+		<ul className={className}>
+			{games.map((game, i) => (
+				<li
+					key={game.id}
+					// Skips drawing games that are off screen. That also clips what
+					// sticks out, so leave room for focus rings. The height keeps a
+					// game's place until it is filled in, so Back can scroll to it.
+					className={cn(
+						"-mx-2 px-2 [content-visibility:auto]",
+						isGrid
+							? "min-h-48 [contain-intrinsic-size:auto_13rem] sm:min-h-64 sm:[contain-intrinsic-size:auto_18rem]"
+							: "min-h-17 [contain-intrinsic-size:auto_4.25rem]",
+					)}
+				>
+					{(isFilled || i < SHOWN_AT_ONCE) && <Game game={game} />}
+				</li>
+			))}
+		</ul>
+	);
+}
+
+function NoGames({
+	view: { q, status },
+	matches,
+	onShowAll,
+}: {
+	view: LibraryView;
+	matches: number;
+	onShowAll: () => void;
+}) {
+	const label = STATUS_OPTIONS.find((o) => o.value === status)?.label;
+
+	return (
+		<div className="text-muted-foreground mt-12 flex flex-col items-center gap-4 text-center">
+			<p className="max-w-full break-words">
+				{q
+					? `No ${label ? `${label.toLowerCase()} ` : ""}games match “${q}”.`
+					: EMPTY_COPY[status]}
+			</p>
+			{q && matches > 0 && (
+				<Button variant="outline" size="sm" onClick={onShowAll}>
+					Show {matches} in other lists
+				</Button>
+			)}
+		</div>
 	);
 }

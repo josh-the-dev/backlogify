@@ -1,46 +1,43 @@
+import { Button } from "@/components/ui/button";
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { cn } from "@/lib/utils";
 import type { PublicGame, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
-import { PinOff } from "lucide-react";
+import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
+import { Pin, PinOff } from "lucide-react";
 import { motion } from "motion/react";
-import { useUpdateUserGamePin } from "../../queries/user-games";
+import type { ReactNode } from "react";
 import { GameCover } from "../GameSearch/GameCover";
+import { StatusSelect, useGameControls } from "./GameControls";
 
-/**
- * Hero slot at the top of My Games for the single pinned game. Render only
- * when a pinned game exists; an empty slot is just noise. On the public
- * /u/:username page it renders read-only: no unpin control, and no note,
- * which public games don't carry.
- */
-export function UpNextCard({
+function Slot({
 	game,
-	readOnly = false,
+	className,
+	children,
 }: {
-	game: PublicGame | UserGame;
-	readOnly?: boolean;
+	game: PublicGame;
+	className: string;
+	children: ReactNode;
 }) {
-	const updatePin = useUpdateUserGamePin();
-	const note = "note" in game ? game.note : null;
-
 	return (
 		<motion.section
 			initial={{ opacity: 0, y: 12 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ type: "spring", stiffness: 300, damping: 26 }}
 			aria-label="Up next"
-			className="border-primary/40 from-primary/10 via-card to-card relative mt-8 overflow-hidden rounded-xl border bg-gradient-to-r"
+			className={cn("relative overflow-hidden rounded-xl border", className)}
 		>
-			<div className="flex gap-5 p-4 sm:gap-6 sm:p-5">
+			<div className="flex gap-4 p-4 sm:gap-6">
 				<Link
 					to="/games/$id"
 					params={{ id: game.externalServiceId }}
 					aria-label={`View ${game.name}`}
-					className="shrink-0"
+					className="shrink-0 self-center"
 				>
 					<GameCover
 						name={game.name}
-						coverUrl={game.coverUrl ?? null}
+						coverUrl={game.coverUrl}
+						size="tile"
 						className="aspect-[3/4] w-24 rounded-lg border border-white/10 shadow-lg transition-transform duration-300 hover:scale-[1.03] sm:w-32"
 					/>
 				</Link>
@@ -48,47 +45,128 @@ export function UpNextCard({
 					<p className="text-primary text-xs font-semibold tracking-widest uppercase">
 						Up next
 					</p>
-					<h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
-						<Link
-							to="/games/$id"
-							params={{ id: game.externalServiceId }}
-							className="hover:text-primary transition-colors"
-						>
-							{game.name}
-						</Link>
-					</h2>
-					<p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">
-						<span
-							aria-hidden
-							className={cn(
-								"size-2 rounded-full",
-								STATUS_DOT_CLASSES[game.status],
-							)}
-						/>
-						{STATUS_OPTIONS.find((o) => o.value === game.status)?.label}
-					</p>
-					{note && (
-						<p
-							className="text-muted-foreground mt-2 line-clamp-2 max-w-xl text-sm italic"
-							title={note}
-						>
-							{note}
-						</p>
-					)}
+					{children}
 				</div>
 			</div>
-			{!readOnly && (
+		</motion.section>
+	);
+}
+
+/**
+ * The single pinned game, as shown on the public /u/:username page. My Games
+ * passes its controls in.
+ */
+export function UpNextCard({
+	game,
+	note,
+	status,
+	unpin,
+	className,
+}: {
+	game: PublicGame;
+	note?: string | null;
+	status?: ReactNode;
+	unpin?: ReactNode;
+	className?: string;
+}) {
+	return (
+		<Slot
+			game={game}
+			className={cn(
+				"border-primary/40 from-primary/10 via-card to-card bg-gradient-to-r",
+				className,
+			)}
+		>
+			<h2
+				className={cn(
+					"font-display mt-1.5 text-2xl font-bold tracking-tight break-words sm:text-3xl",
+					unpin && "pr-6",
+				)}
+			>
+				<Link
+					to="/games/$id"
+					params={{ id: game.externalServiceId }}
+					className="hover:text-primary transition-colors"
+				>
+					{game.name}
+				</Link>
+			</h2>
+			{status ?? (
+				<p className="text-muted-foreground mt-2 flex items-center gap-1.5 text-sm">
+					<span
+						aria-hidden
+						className={cn(
+							"size-2 rounded-full",
+							STATUS_DOT_CLASSES[game.status],
+						)}
+					/>
+					{STATUS_OPTIONS.find((o) => o.value === game.status)?.label}
+				</p>
+			)}
+			{note && (
+				<p
+					className="text-muted-foreground mt-2 line-clamp-2 max-w-xl text-sm italic"
+					title={note}
+				>
+					{note}
+				</p>
+			)}
+			{unpin}
+		</Slot>
+	);
+}
+
+/** The pinned game on My Games, with what its owner can do to it. */
+export function MyUpNextCard({ game }: { game: UserGame }) {
+	const controls = useGameControls(game);
+
+	return (
+		<UpNextCard
+			game={game}
+			note={game.note}
+			status={<StatusSelect controls={controls} className="mt-1 text-sm" />}
+			unpin={
 				<button
 					type="button"
-					onClick={() => updatePin.mutate({ gameId: game.id, pinned: false })}
-					disabled={updatePin.isPending}
+					onClick={() =>
+						controls.updatePin.mutate({ gameId: game.id, pinned: false })
+					}
+					disabled={controls.isBusy}
 					aria-label={`Unpin ${game.name} from Up next`}
 					title="Unpin from Up next"
 					className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-3 right-3 flex size-8 items-center justify-center rounded-md transition-colors disabled:pointer-events-none"
 				>
 					<PinOff className="size-4" />
 				</button>
-			)}
-		</motion.section>
+			}
+		/>
+	);
+}
+
+/** Fills the empty Up next slot with the backlog game that has waited longest. */
+export function UpNextSuggestion({ game }: { game: UserGame }) {
+	const { updatePin, isBusy } = useGameControls(game);
+	const isNew = differenceInDays(new Date(), game.addedAt) < 1;
+
+	return (
+		<Slot game={game} className="border-border border-dashed">
+			<h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight">
+				Nothing picked yet
+			</h2>
+			<p className="text-muted-foreground mt-1.5 text-sm break-words">
+				{isNew
+					? `How about ${game.name}?`
+					: `${game.name} has waited longest: ${formatDistanceToNowStrict(game.addedAt)}.`}
+			</p>
+			<Button
+				size="sm"
+				className="mt-3"
+				onClick={() => updatePin.mutate({ gameId: game.id, pinned: true })}
+				disabled={isBusy}
+			>
+				<Pin className="size-4" />
+				Play it next
+			</Button>
+		</Slot>
 	);
 }

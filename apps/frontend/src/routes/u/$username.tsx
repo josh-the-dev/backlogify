@@ -106,7 +106,7 @@ function PublicBacklogPage() {
 				</p>
 			) : (
 				<>
-					{upNext && <UpNextCard game={upNext} readOnly />}
+					{upNext && <UpNextCard game={upNext} className="mt-8" />}
 					<LibraryStats games={games} />
 					<div className="mt-6">
 						<StatusFilter

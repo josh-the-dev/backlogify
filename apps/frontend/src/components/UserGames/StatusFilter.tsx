@@ -9,20 +9,31 @@ interface StatusFilterProps {
 	onChange: (value: FilterOption) => void;
 	/** Left out until they are known */
 	counts?: Record<FilterOption, number>;
+	/** Starts with the backlog and ends with everything */
+	backlogFirst?: boolean;
 }
 
-const OPTIONS: { value: FilterOption; label: string }[] = [
-	{ value: "all", label: "All" },
-	...STATUS_OPTIONS,
-];
+const ALL: { value: FilterOption; label: string } = {
+	value: "all",
+	label: "All",
+};
 
-export function StatusFilter({ value, onChange, counts }: StatusFilterProps) {
+export function StatusFilter({
+	value,
+	onChange,
+	counts,
+	backlogFirst = false,
+}: StatusFilterProps) {
+	const options = backlogFirst
+		? [...STATUS_OPTIONS, ALL]
+		: [ALL, ...STATUS_OPTIONS];
+
 	return (
 		// On mobile the row scrolls horizontally instead of wrapping; it
 		// bleeds to the screen edge so a cut-off tab hints at the swipe
 		<div className="-mx-6 scrollbar-none overflow-x-auto px-6 sm:mx-0 sm:px-0">
 			<div className="border-border flex w-max min-w-full gap-1 border-b">
-				{OPTIONS.map((option) => {
+				{options.map((option) => {
 					const isActive = value === option.value;
 					return (
 						<button
