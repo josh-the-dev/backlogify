@@ -267,7 +267,7 @@ const started = docker(
 	"POSTGRES_DB=backlogify_test",
 	"-p",
 	`${DB_PORT}:5432`,
-	"postgres:16-alpine",
+	"postgres:17-alpine",
 );
 if (started.status !== 0) {
 	console.error(
