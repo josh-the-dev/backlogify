@@ -6,7 +6,7 @@ import {
 	NotFoundException,
 } from "@nestjs/common";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { eq, and, isNotNull } from "drizzle-orm";
+import { eq, and, isNotNull, sql } from "drizzle-orm";
 import type {
 	AddUserGame,
 	Pagination,
@@ -102,28 +102,35 @@ export class UserGamesService {
 		}
 
 		try {
-			if (dto.pinned) {
-				// Unpin everything first so "at most one pinned game" holds
-				// even if the second statement fails
-				await this.db
-					.update(userGames)
-					.set({ pinnedAt: null })
-					.where(
-						and(eq(userGames.userId, userId), isNotNull(userGames.pinnedAt)),
+			// Throwing rolls everything back, so a pin that fails leaves the old
+			// one in place
+			return await this.db.transaction(async (tx) => {
+				if (dto.pinned) {
+					// One pin at a time per user: two at once would each miss the
+					// other's, and the database allows only one
+					await tx.execute(
+						sql`SELECT pg_advisory_xact_lock(hashtextextended(${userId}, 0))`,
 					);
-			}
+					await tx
+						.update(userGames)
+						.set({ pinnedAt: null })
+						.where(
+							and(eq(userGames.userId, userId), isNotNull(userGames.pinnedAt)),
+						);
+				}
 
-			const [updated] = await this.db
-				.update(userGames)
-				.set(changes)
-				.where(and(eq(userGames.userId, userId), eq(userGames.id, gameId)))
-				.returning();
+				const [updated] = await tx
+					.update(userGames)
+					.set(changes)
+					.where(and(eq(userGames.userId, userId), eq(userGames.id, gameId)))
+					.returning();
 
-			if (!updated) {
-				throw new NotFoundException("Game not found for this user");
-			}
+				if (!updated) {
+					throw new NotFoundException("Game not found for this user");
+				}
 
-			return updated;
+				return updated;
+			});
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error(

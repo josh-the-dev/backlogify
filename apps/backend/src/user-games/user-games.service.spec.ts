@@ -11,6 +11,8 @@ describe("UserGamesService", () => {
 		insert: Mock;
 		update: Mock;
 		delete: Mock;
+		execute: Mock;
+		transaction: Mock;
 	};
 
 	beforeEach(async () => {
@@ -19,6 +21,8 @@ describe("UserGamesService", () => {
 			insert: vi.fn(),
 			update: vi.fn(),
 			delete: vi.fn(),
+			execute: vi.fn(),
+			transaction: vi.fn((run) => run(mockDb)),
 		};
 
 		const module: TestingModule = await Test.createTestingModule({
