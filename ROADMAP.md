@@ -7,7 +7,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [ ] (confirmed) **Game pages don't server-render.** The live `/games/3498` HTML has an empty body, so crawlers get only the meta tags. Cause: `DOMPurify.sanitize` doesn't exist without a DOM (`GameDetailsContent.tsx`). Sanitize on the server with a library that needs no DOM.
 - [x] (confirmed) **A taken username returns a 500, not "taken".** Drizzle now wraps errors, so the code is at `error.cause.code` (`profiles.service.ts:79`). The unit test mocks the old shape; add a real-DB e2e test.
 - [x] **The rate limit is shared by every user.** It counts by IP, but all traffic comes from the frontend server, so the whole site gets 100 requests a minute. Key it by user, or by a forwarded client IP trusted only from the frontend.
-- [ ] **Dropped database connections can crash the API.** The `pg` pool has no `error` listener. Add one, plus shutdown hooks.
+- [x] **Dropped database connections can crash the API.** The `pg` pool has no `error` listener. Add one, plus shutdown hooks.
 - [ ] **Docker Compose can't start the backend.** `API_KEY` is required but not passed to either app.
 
 ## Phase 1b: Stack and vulnerabilities (keep the stack, update it)

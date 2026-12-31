@@ -6,6 +6,9 @@ import { AppModule } from "./app.module";
 async function bootstrap() {
 	const app = await NestFactory.create(AppModule);
 
+	// Railway sends SIGTERM to the old deployment once the new one is live
+	app.enableShutdownHooks();
+
 	app.use(helmet());
 
 	app.enableCors({
