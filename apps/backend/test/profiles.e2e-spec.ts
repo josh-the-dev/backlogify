@@ -9,10 +9,14 @@ const TEST_USER_ID = "e2e-profiles-user-999";
 // Unique-ish slug so the row (keyed on the fixed test userId) is just updated
 // across runs and never collides with a real user.
 const TEST_USERNAME = "e2e-sharer";
+const OTHER_USER_ID = "e2e-profiles-user-998";
+const OTHER_USERNAME = "e2e-other-sharer";
+
+let currentUserId = TEST_USER_ID;
 
 const mockClerkGuard = {
 	canActivate: (ctx: ExecutionContext) => {
-		ctx.switchToHttp().getRequest().userId = TEST_USER_ID;
+		ctx.switchToHttp().getRequest().userId = currentUserId;
 		return true;
 	},
 };
@@ -99,6 +103,25 @@ describe("ProfilesController (e2e)", () => {
 				.send({ username: "no spaces!", isPublic: true });
 
 			expect(res.status).toBe(400);
+		});
+
+		// Against the real database, because Drizzle wraps the driver's error
+		it("returns 409 when another user owns the username", async () => {
+			currentUserId = OTHER_USER_ID;
+			await request(app.getHttpServer())
+				.put("/profiles/me")
+				.set("x-api-key", TEST_API_KEY)
+				.send({ username: OTHER_USERNAME, isPublic: false })
+				.expect(200);
+			currentUserId = TEST_USER_ID;
+
+			const res = await request(app.getHttpServer())
+				.put("/profiles/me")
+				.set("x-api-key", TEST_API_KEY)
+				.send({ username: OTHER_USERNAME, isPublic: false });
+
+			expect(res.status).toBe(409);
+			expect(res.body.message).toBe("That username is taken");
 		});
 
 		it("returns 401 when API key is missing", async () => {

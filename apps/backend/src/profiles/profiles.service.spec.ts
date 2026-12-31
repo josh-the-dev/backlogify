@@ -5,6 +5,8 @@ import {
 	NotFoundException,
 } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import { DrizzleQueryError } from "drizzle-orm";
+import { DatabaseError } from "pg";
 import { DRIZZLE } from "../database";
 import { ProfilesService } from "./profiles.service";
 
@@ -118,10 +120,14 @@ describe("ProfilesService", () => {
 		});
 
 		it("throws ConflictException when the username is taken", async () => {
+			const cause = new DatabaseError("duplicate key", 0, "error");
+			cause.code = "23505";
 			mockDb.insert.mockReturnValue({
 				values: vi.fn().mockReturnValue({
 					onConflictDoUpdate: vi.fn().mockReturnValue({
-						returning: vi.fn().mockRejectedValue({ code: "23505" }),
+						returning: vi
+							.fn()
+							.mockRejectedValue(new DrizzleQueryError("insert", [], cause)),
 					}),
 				}),
 			});

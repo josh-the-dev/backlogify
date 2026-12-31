@@ -12,8 +12,9 @@ import {
 	type Pagination,
 	type UpdateProfile,
 } from "@backlogify/types";
-import { eq, getTableColumns } from "drizzle-orm";
+import { DrizzleQueryError, eq, getTableColumns } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
+import { DatabaseError } from "pg";
 import { DRIZZLE, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
 
@@ -72,11 +73,12 @@ export class ProfilesService {
 			return profile;
 		} catch (error) {
 			// Another user already owns this username (unique constraint on the
-			// username column, separate from the userId primary key).
+			// username column, separate from the userId primary key). Drizzle
+			// wraps driver errors, so the Postgres code is on the cause.
 			if (
-				typeof error === "object" &&
-				error !== null &&
-				(error as { code?: string }).code === PG_UNIQUE_VIOLATION
+				error instanceof DrizzleQueryError &&
+				error.cause instanceof DatabaseError &&
+				error.cause.code === PG_UNIQUE_VIOLATION
 			) {
 				throw new ConflictException("That username is taken");
 			}
