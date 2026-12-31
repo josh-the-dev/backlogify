@@ -131,7 +131,7 @@ export const userGameSchema = z
 export type UserGame = z.output<typeof userGameSchema>;
 
 // The backend looks up the name and cover itself. Not a strict object, because
-// the frontend still sends both and they have to be ignored, not refused.
+// tabs opened before the frontend stopped sending both must still work.
 export const addUserGameSchema = z
 	.object({
 		externalServiceId: z

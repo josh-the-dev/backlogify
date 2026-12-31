@@ -1,6 +1,7 @@
 import {
 	applyGameUpdate,
 	NEW_GAME,
+	type AddUserGame,
 	type GameStatus,
 	type UpdateUserGame,
 	type UserGame,
@@ -18,7 +19,6 @@ import { formatFinishDate, localToday } from "../lib/finish-date";
 import {
 	addUserGame,
 	listUserGames,
-	type NewGame,
 	removeUserGame,
 	updateUserGame,
 } from "../server/user-games";
@@ -180,14 +180,22 @@ function withUpdate(
 /** The game database didn't answer, so the game could not be saved. */
 class GameDatabaseError extends Error {}
 
+/**
+ * The name and cover only show the game until it is saved. The backend looks
+ * them up itself, so they are never sent.
+ */
+type NewGame = AddUserGame & { name: string; coverUrl?: string };
+
 const tempId = (game: NewGame) => `${TEMP_ID_PREFIX}${game.externalServiceId}`;
 
 export function useAddUserGame() {
 	const { userId } = useAuth();
 
 	return useUserGamesMutation({
-		mutationFn: async (game: NewGame) => {
-			const result = await addUserGame({ data: game });
+		mutationFn: async ({ externalServiceId, status }: NewGame) => {
+			const result = await addUserGame({
+				data: { externalServiceId, status },
+			});
 			if (result.status === "unavailable") throw new GameDatabaseError();
 			return result;
 		},

@@ -22,15 +22,6 @@ export const listUserGames = createServerFn({ method: "GET" })
 			.json<UserGame[]>();
 	});
 
-// The backend looks these up itself. The browser needs them to show the game
-// before it is saved, and they are passed on for the backend from before the
-// lookup, which requires them and may be live for a while around a deploy.
-const newGameSchema = addUserGameSchema.extend({
-	name: z.string().min(1),
-	coverUrl: z.string().optional(),
-});
-export type NewGame = z.output<typeof newGameSchema>;
-
 // Nothing was saved because the game database didn't answer, which the page
 // explains, so it is returned rather than thrown (see updateMyProfile)
 type AddResult =
@@ -39,7 +30,7 @@ type AddResult =
 
 export const addUserGame = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])
-	.validator(newGameSchema)
+	.validator(addUserGameSchema)
 	.handler(async ({ data, context }): Promise<AddResult> => {
 		try {
 			const response = await backendApi.post("user-games", {

@@ -27,7 +27,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [x] (confirmed) **Library paging had no sort order,** so pinning a game while the pages loaded could skip one and repeat another. My Games and public backlogs now list by `addedAt, id`. No new index: the largest library has 289 games, and sorting 5,000 takes about a millisecond.
 - [x] (confirmed) **The library cache wasn't tied to a user,** so switching account or signing in through the modal showed the wrong library. The user ID is now in the query key. The share dialog's username, unsaved drafts and recently viewed games had the same problem and are per user too.
 - [x] (confirmed) **Saved game data was trusted from the browser:** any name, cover or ID was accepted. The backend now looks the game up by RAWG ID, using what searches already cached, and saves nothing if RAWG has no such game or can't be reached. Production had no bad IDs or cover hosts, so nothing was repaired.
-- [ ] **Stop sending names and covers when adding a game.** The frontend still does, only so that it works with the previous backend during a deploy or rollback. Drop them from `newGameSchema`'s request to the backend.
+- [x] (confirmed) **Stop sending names and covers when adding a game.** The frontend now sends only the ID and status. The backend can no longer be rolled back past `48c13a9` on its own: roll the frontend back first, or adding a game fails.
 
 ## Phase 3: Privacy, resilience and cleanup
 - [x] **Private notes are published.** Sharing exposes every "Your note" at `/u/name` with no warning. Hide them by default. I'd ship this one alongside Phase 1.

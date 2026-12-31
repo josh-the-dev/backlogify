@@ -49,6 +49,15 @@ describe("useAddUserGame", () => {
 		expect(toast.info).not.toHaveBeenCalled();
 	});
 
+	// The backend looks the name and cover up itself
+	it("sends only the ID and status", async () => {
+		await add(true);
+
+		expect(addUserGame).toHaveBeenCalledWith({
+			data: { externalServiceId: "1", status: "backlog" },
+		});
+	});
+
 	it("says when the game was already in the library", async () => {
 		await add(false);
 
