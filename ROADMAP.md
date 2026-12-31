@@ -15,7 +15,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [x] `npm run check` gate plus a pre-push hook for `main`; CI audit now fails on high-severity production issues.
 - [ ] **TanStack Start 1.0:** move to 1.170 with Vite 8 (required), the matching router and devtools together. Then retest whether the `srvx` dependency and `cookie` alias are still needed.
 - [ ] **Node 24:** Node 22 loses security support on 30 April 2027. Update CI, both Dockerfiles and Railway.
-- [ ] **Dev tools:** Storybook 9 to 11, or remove it. Don't take npm's suggested `drizzle-kit` "fix": it is a downgrade to 0.18.
+- [x] **Dev tools:** Storybook is removed: its only real story was for a component nothing used. Don't take npm's suggested `drizzle-kit` "fix": it is a downgrade to 0.18.
 - [ ] **Stay clean:** Dependabot with weekly grouped updates, and a weekly scheduled audit.
 - **Hold for now:** TypeScript 7, ESLint 10 and Drizzle 1.0 beta. None is needed for security.
 
@@ -35,7 +35,7 @@ Audit and plan for 2027, from 31 December 2026. Work top to bottom, ticking item
 - [x] (confirmed) **RAWG has no cache.** Merely hovering a game card triggered a lookup. The backend now caches games for a week and lists for a day, in memory, so a deploy empties it. Missing games return 404 (was 503).
 - [x] **Dates can be a day early** west of UTC. Already fixed along with server rendering; now tested from UTC-12 to UTC+14 everywhere a full release date or its year is shown.
 - [x] (confirmed) **Failed requests skip the request log,** since the interceptor only logged successes. Every request now gets one line, even one refused before it reaches a route. The logs also held usernames, searches and, when a save failed, private notes; they now name the route and leave out all values.
-- [ ] **Dead weight:** 28 tracked coverage files, `Sidebar`, `ExpandableNavGroup`, sample Storybook components, a manifest still named "TanStack App", and duplicated grid and status constants. Playwright specs mock `/api` routes that no longer exist and don't run in CI: rewrite them and add them.
+- [x] **Dead weight:** removed 28 tracked coverage files, `Sidebar`, `ExpandableNavGroup`, `NavLink`, unused `badge` and `card` components and template leftovers. The manifest is named Backlogify and linked, and grid and status constants are shared. The Playwright specs mocked `/api` routes that no longer exist; they now test the real builds against a throwaway database, signed out and signed in, and run in CI and `npm run check`.
 
 ## Phase 3b: SEO and AEO (being found by search and AI answers)
 Checked against the live site on 31 December 2026. Titles, descriptions, social cards and server-rendered game pages already work. Do the RAWG cache in Phase 3 first: every crawled game page costs a RAWG request, and the free plan allows 20,000 a month.

@@ -140,7 +140,7 @@ All endpoints are rate-limited to **100 req/min**. Pagination defaults: `limit=5
 ## Testing
 
 ```bash
-# Unit tests (Vitest, 84 tests, fully mocked)
+# Unit tests (Vitest, fully mocked)
 npm test -w apps/backend
 
 # E2E tests (Vitest + Supertest, real PostgreSQL, mocked Clerk/RAWG)
@@ -148,9 +148,15 @@ npm run test:e2e -w apps/backend
 
 # Frontend component tests (Vitest + Testing Library)
 npm test -w apps/frontend
+
+# Browser tests (Playwright, real builds and database, fake RAWG; needs Docker)
+npx playwright install chromium   # once
+npm run test:e2e
 ```
 
-The CI pipeline runs all of the above on every pull request, plus lint, typecheck, and `npm audit --audit-level=critical`.
+The browser tests sign in a test user, so `apps/frontend/.env` needs the keys of a Clerk development instance.
+
+The CI pipeline runs all of the above on every push, plus lint, typecheck, and a production dependency audit.
 
 ## Scripts
 
