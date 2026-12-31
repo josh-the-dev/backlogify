@@ -27,6 +27,7 @@ import {
 	useUpdateUserGamePin,
 	useUpdateUserGameStatus,
 } from "../../queries/user-games";
+import { FinishDateDialog } from "../FinishDateDialog";
 import { GameCover } from "../GameSearch/GameCover";
 
 export function UserGameCard({ game }: { game: UserGame }) {
@@ -154,10 +155,19 @@ export function UserGameCard({ game }: { game: UserGame }) {
 					))}
 				</SelectContent>
 			</Select>
-			{game.status === "played" && game.finishedAt && (
-				<p className="text-muted-foreground text-xs">
-					Finished {formatFinishDate(game.finishedAt)}
-				</p>
+			{game.status === "played" && (
+				<FinishDateDialog game={game}>
+					<button
+						type="button"
+						disabled={isUpdating}
+						title="Edit finish date"
+						className="text-muted-foreground hover:text-foreground block text-left text-xs transition-colors"
+					>
+						{game.finishedAt
+							? `Finished ${formatFinishDate(game.finishedAt)}`
+							: "Add finish date"}
+					</button>
+				</FinishDateDialog>
 			)}
 			{game.note && (
 				<p

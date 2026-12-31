@@ -6,6 +6,7 @@ import { Show } from "@clerk/tanstack-react-start";
 import { format, parseISO } from "date-fns";
 import { AddToBacklogButton } from "../AddToBacklogButton";
 import { GameCover } from "../GameSearch/GameCover";
+import { FinishDateButton } from "./FinishDateButton";
 import { GameCommunity } from "./GameCommunity";
 import { GameExtras } from "./GameExtras";
 import { GameNote } from "./GameNote";
@@ -50,6 +51,7 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 						/>
 						<Show when="signed-in">
 							<PlayNextButton externalServiceId={game.id.toString()} />
+							<FinishDateButton externalServiceId={game.id.toString()} />
 						</Show>
 					</div>
 				</div>
