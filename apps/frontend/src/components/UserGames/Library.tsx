@@ -7,9 +7,11 @@ import { computeLibraryStats } from "@/lib/library-stats";
 import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
 	AlertCircle,
+	Download,
 	Gamepad2,
 	Plus,
 	RotateCw,
@@ -17,6 +19,7 @@ import {
 	Share2,
 } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { steamStatusQueryOptions } from "../../queries/steam";
 import { useUserGames } from "../../queries/user-games";
 import { CurrentlyPlaying } from "./CurrentlyPlaying";
 import { LibraryToolbar } from "./LibraryToolbar";
@@ -115,7 +118,7 @@ function Actions() {
 	const [shareOpen, setShareOpen] = useState(false);
 
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex flex-wrap items-center gap-2">
 			<Button variant="outline" size="sm" onClick={() => setShareOpen(true)}>
 				<Share2 className="size-4" />
 				Share
@@ -126,8 +129,24 @@ function Actions() {
 					Add games
 				</Link>
 			</Button>
+			<SteamImportButton />
 			<ShareBacklogDialog open={shareOpen} onOpenChange={setShareOpen} />
 		</div>
+	);
+}
+
+/** Only there if Steam import is on. */
+function SteamImportButton() {
+	const { data: steam } = useQuery(steamStatusQueryOptions());
+	if (!steam?.enabled) return null;
+
+	return (
+		<Button variant="outline" size="sm" asChild>
+			<Link to="/import/steam">
+				<Download className="size-4" />
+				Import from Steam
+			</Link>
+		</Button>
 	);
 }
 
@@ -220,12 +239,15 @@ function EmptyLibrary() {
 					Find the games you keep meaning to play and queue them up.
 				</p>
 			</div>
-			<Button size="sm" asChild>
-				<Link to="/games">
-					<Search className="size-4" />
-					Browse games
-				</Link>
-			</Button>
+			<div className="flex flex-wrap justify-center gap-2">
+				<Button size="sm" asChild>
+					<Link to="/games">
+						<Search className="size-4" />
+						Browse games
+					</Link>
+				</Button>
+				<SteamImportButton />
+			</div>
 		</div>
 	);
 }

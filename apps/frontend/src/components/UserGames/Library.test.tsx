@@ -11,6 +11,9 @@ vi.mock("@clerk/tanstack-react-start", () => ({
 	useClerk: () => ({ user: null }),
 }));
 vi.mock("../../server/user-games", () => ({ listUserGames: vi.fn() }));
+vi.mock("../../server/steam", () => ({
+	getSteamStatus: vi.fn(async () => ({ enabled: false })),
+}));
 vi.mock("../../server/profiles", () => ({ getMyProfile: vi.fn() }));
 
 const library = <Library view={toLibraryView({})} onViewChange={vi.fn()} />;

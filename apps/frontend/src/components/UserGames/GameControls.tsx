@@ -8,17 +8,9 @@ import {
 	DialogTitle,
 	DialogTrigger,
 } from "@/components/ui/dialog";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { formatFinishDate } from "@/lib/finish-date";
 import { cn } from "@/lib/utils";
-import { canPin, type GameStatus, type UserGame } from "@backlogify/types";
+import { canPin, type UserGame } from "@backlogify/types";
 import { Pin, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
@@ -28,6 +20,7 @@ import {
 	useUpdateUserGameStatus,
 } from "../../queries/user-games";
 import { FinishDateDialog } from "../FinishDateDialog";
+import { StatusPicker } from "../StatusPicker";
 
 /** What an owner can do to a game, wherever My Games shows it. */
 export function useGameControls(game: UserGame) {
@@ -60,38 +53,13 @@ export function StatusSelect({ controls, className }: ControlProps) {
 	const { game, updateStatus, isBusy } = controls;
 
 	return (
-		<Select
+		<StatusPicker
 			value={game.status}
-			onValueChange={(status: string) =>
-				updateStatus.mutate({ game, status: status as GameStatus })
-			}
+			onChange={(status) => updateStatus.mutate({ game, status })}
+			label={`Status of ${game.name}`}
 			disabled={isBusy}
-		>
-			<SelectTrigger
-				size="sm"
-				aria-label={`Status of ${game.name}`}
-				className={cn(
-					"text-muted-foreground hover:text-foreground dark:hover:bg-accent/50 -ml-2 h-7 gap-1.5 border-0 bg-transparent px-2 text-xs shadow-none dark:bg-transparent",
-					className,
-				)}
-			>
-				<SelectValue />
-			</SelectTrigger>
-			<SelectContent>
-				{STATUS_OPTIONS.map((option) => (
-					<SelectItem key={option.value} value={option.value}>
-						<span
-							aria-hidden
-							className={cn(
-								"size-2 shrink-0 rounded-full",
-								STATUS_DOT_CLASSES[option.value],
-							)}
-						/>
-						{option.label}
-					</SelectItem>
-				))}
-			</SelectContent>
-		</Select>
+			className={className}
+		/>
 	);
 }
 

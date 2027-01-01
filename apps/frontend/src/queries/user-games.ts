@@ -1,5 +1,6 @@
 import {
 	applyGameUpdate,
+	MAX_IMPORT,
 	NEW_GAME,
 	type AddUserGame,
 	type GameStatus,
@@ -16,6 +17,7 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatFinishDate, localToday } from "../lib/finish-date";
+import { importGames } from "../server/steam";
 import {
 	addUserGame,
 	listUserGames,
@@ -236,6 +238,31 @@ export function useAddUserGame() {
 				toast.info(`${game.name} is already in your library`);
 			}
 		},
+	});
+}
+
+/** Adds games from Steam, and waits until the library shows them. */
+export function useImportGames() {
+	const { userId } = useAuth();
+
+	return useUserGamesMutation({
+		mutationFn: async (games: AddUserGame[]) => {
+			let added = 0;
+			for (let i = 0; i < games.length; i += MAX_IMPORT) {
+				const batch = games.slice(i, i + MAX_IMPORT);
+				const result = await importGames({
+					data: { userId: userId ?? "", games: batch },
+				});
+				added += result.added;
+			}
+			return added;
+		},
+		errorMessage:
+			"Couldn't add your games. Try again, nothing gets added twice.",
+		onSuccess: (added) =>
+			toast.success(
+				`${added} ${added === 1 ? "game" : "games"} added to your library`,
+			),
 	});
 }
 

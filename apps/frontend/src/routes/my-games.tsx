@@ -1,6 +1,4 @@
-import { auth } from "@clerk/tanstack-react-start/server";
-import { createFileRoute, redirect } from "@tanstack/react-router";
-import { createServerFn } from "@tanstack/react-start";
+import { createFileRoute } from "@tanstack/react-router";
 import { Library } from "../components/UserGames/Library";
 import {
 	librarySearchSchema,
@@ -8,18 +6,14 @@ import {
 	toLibraryView,
 	type LibraryView,
 } from "../lib/library-view";
-
-const isSignedInFn = createServerFn({ method: "GET" }).handler(
-	async () => (await auth()).isAuthenticated,
-);
+import { requireSignIn } from "../server/session";
 
 export const Route = createFileRoute("/my-games")({
 	validateSearch: librarySearchSchema,
 	beforeLoad: async ({ cause, location }) => {
 		// Searching and sorting change the URL, which needs no new check
 		if (cause === "stay") return;
-		if (await isSignedInFn()) return;
-		throw redirect({ to: "/sign-in", search: { redirect: location.href } });
+		await requireSignIn(location);
 	},
 	component: MyGamesPage,
 });
