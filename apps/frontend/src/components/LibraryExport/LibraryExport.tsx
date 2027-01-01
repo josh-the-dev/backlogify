@@ -92,8 +92,8 @@ function Downloads({
 					}
 				>
 					<p>
-						Best for most people. One row per game, with its status, dates and
-						your note, for Excel, Google Sheets or Numbers.
+						Best for most people. One row per game, with its status, dates,
+						platforms and your note, for Excel, Google Sheets or Numbers.
 					</p>
 				</FormatCard>
 				<FormatCard

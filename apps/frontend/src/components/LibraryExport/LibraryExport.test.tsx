@@ -37,6 +37,7 @@ const hades: Library["games"][number] = {
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 };
 const LIBRARY: Library = { profile: null, sharedYears: [], games: [hades] };
 

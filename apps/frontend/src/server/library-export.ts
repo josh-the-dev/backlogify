@@ -1,7 +1,8 @@
-import { libraryExportSchema, type LibraryExport } from "@backlogify/types";
+import type { LibraryExport } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { completeExport } from "../lib/library-export";
 import { assertSameUser, authMiddleware } from "./auth";
 import { backendApi, nullIfMissing } from "./backend-api";
 
@@ -27,10 +28,5 @@ export const getLibraryExport = createServerFn({ method: "POST" })
 				})
 				.json<LibraryExport>(),
 		);
-		// A file with something missing is worse than none. The schema's own
-		// message would list every game that is wrong.
-		if (library && !libraryExportSchema.safeEncode(library).success) {
-			throw new Error("The export is incomplete");
-		}
-		return library;
+		return library && completeExport(library);
 	});

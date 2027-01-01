@@ -1,6 +1,6 @@
 import type { LibraryExport } from "@backlogify/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { toCsv, toExportFile, toJson } from "./library-export";
+import { completeExport, toCsv, toExportFile, toJson } from "./library-export";
 
 type Game = LibraryExport["games"][number];
 const NOW = new Date("2027-01-01T12:00:00.000Z");
@@ -14,6 +14,7 @@ const game = (changes: Partial<Game> = {}): Game => ({
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 	...changes,
 });
 const library = (...games: Game[]): LibraryExport => ({
@@ -54,7 +55,7 @@ describe("CSV", () => {
 	it("has one row per game, under these columns", () => {
 		const csv = toCsv(
 			library(
-				game({ pinnedAt: "2026-12-31T00:00:00.000Z" }),
+				game({ pinnedAt: "2026-12-31T00:00:00.000Z", platforms: ["pc"] }),
 				game({
 					externalServiceId: "7",
 					name: "Ōkami 大神",
@@ -65,15 +66,16 @@ describe("CSV", () => {
 				game({
 					status: "abandoned",
 					previousFinishedAt: "2025-05-06T00:00:00.000Z",
+					platforms: ["pc", "older"],
 				}),
 			),
 		);
 
 		expect(csv).toBe(
-			"\uFEFFName,Status,Up next,Added (UTC),Finished,Previous finish date,Note,RAWG ID\r\n" +
-				"Hades,Backlog,Yes,2026-12-31 23:04:05,,,,3498\r\n" +
-				"Ōkami 大神,Played,,2026-12-31 23:04:05,2026-06-12,,Lovely,7\r\n" +
-				"Hades,Abandoned,,2026-12-31 23:04:05,,2025-05-06,,3498\r\n",
+			"\uFEFFName,Status,Up next,Added (UTC),Finished,Previous finish date,Note,RAWG ID,Platforms\r\n" +
+				"Hades,Backlog,Yes,2026-12-31 23:04:05,,,,3498,PC\r\n" +
+				"Ōkami 大神,Played,,2026-12-31 23:04:05,2026-06-12,,Lovely,7,\r\n" +
+				'Hades,Abandoned,,2026-12-31 23:04:05,,2025-05-06,,3498,"PC, Older console"\r\n',
 		);
 	});
 
@@ -150,6 +152,7 @@ describe("JSON", () => {
 					status: "played",
 					addedAt: "2026-12-31T23:04:05.678Z",
 					pinnedAt: null,
+					platforms: [],
 					finishedAt: "2026-06-12",
 					previousFinishedAt: null,
 					note: "=1+1",
@@ -201,4 +204,18 @@ it("copes with thousands of games and the longest notes", () => {
 	expect(rows).toHaveLength(6001);
 	expect(rows[6000][0]).toBe("Game 5999");
 	expect(JSON.parse(toJson(many, NOW)).games).toHaveLength(6000);
+});
+
+describe("the backend's answer", () => {
+	it("is fine without platforms, from a backend that doesn't know them", () => {
+		const old = library(game({ platforms: undefined }));
+		expect(completeExport(old)).toEqual(library(game()));
+	});
+
+	it.each([
+		["a game", library(game({ name: undefined }))],
+		["the games", { profile: null, sharedYears: [] } as never],
+	])("is refused when %s is incomplete", (_, answer) => {
+		expect(() => completeExport(answer)).toThrow("incomplete");
+	});
 });

@@ -1,6 +1,11 @@
-import type { GameStatus, LibraryExport } from "@backlogify/types";
+import {
+	libraryExportSchema,
+	type GameStatus,
+	type LibraryExport,
+} from "@backlogify/types";
 import { STATUS_OPTIONS } from "../constants/game-status";
 import { finishDay, localToday } from "./finish-date";
+import { fullNames } from "./platforms";
 
 // What the files people download look like. Other apps may read them, so a
 // change here can break something we can't see.
@@ -15,6 +20,26 @@ type ExportedGame = LibraryExport["games"][number];
 const STATUS_LABELS = Object.fromEntries(
 	STATUS_OPTIONS.map(({ value, label }) => [value, label]),
 ) as Record<GameStatus, string>;
+
+/**
+ * Checks the backend's answer, since a file with something missing is worse
+ * than none. A backend from before platforms leaves them out, but nobody can
+ * have saved any with it, so that is no reason to refuse.
+ */
+export function completeExport(library: LibraryExport): LibraryExport {
+	const complete = {
+		...library,
+		games: library.games?.map((game) => ({
+			...game,
+			platforms: game.platforms ?? [],
+		})),
+	};
+	// The schema's own message would list every game that is wrong
+	if (!libraryExportSchema.safeEncode(complete).success) {
+		throw new Error("The export is incomplete");
+	}
+	return complete;
+}
 
 const dayOrNull = (date: string | null) => date && finishDay(date);
 
@@ -39,6 +64,8 @@ const CSV_COLUMNS: [name: string, value: (game: ExportedGame) => string][] = [
 	],
 	["Note", ({ note }) => plainText(note ?? "")],
 	["RAWG ID", ({ externalServiceId }) => externalServiceId],
+	// New columns go last, so the ones before them stay where they were
+	["Platforms", ({ platforms }) => fullNames(platforms)],
 ];
 
 /** The apostrophe is how spreadsheets mark a cell as text. */
@@ -88,6 +115,7 @@ export function toJson(library: LibraryExport, now: Date): string {
 			finishedAt: dayOrNull(game.finishedAt),
 			previousFinishedAt: dayOrNull(game.previousFinishedAt),
 			note: game.note,
+			platforms: game.platforms,
 		})),
 	};
 	return `${JSON.stringify(file, null, 2)}\n`;

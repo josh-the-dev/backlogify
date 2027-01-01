@@ -10,7 +10,7 @@ export const Route = createFileRoute("/export")({
 			...pageMeta({
 				title: "Export your library",
 				description:
-					"Download your games, dates and notes as a spreadsheet or JSON.",
+					"Download your games, dates, platforms and notes as a spreadsheet or JSON.",
 			}),
 			NOINDEX,
 		],
