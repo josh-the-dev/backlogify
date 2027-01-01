@@ -98,25 +98,28 @@ export class CoverMatcher {
 		onWikidata: IgdbGame[],
 		inLibrary: boolean,
 	): Promise<Pick<CoverResult, "match" | "steamChecked">> {
-		const fromLinks = async (candidates: IgdbGame[]) =>
-			chooseGame(game, await this.toMainGames(game, candidates), {
-				linked: true,
-			});
+		const fromLinks = async (
+			candidates: IgdbGame[],
+			foundBy: "wikidata" | "steam",
+		) => {
+			const main = await this.toMainGames(game, candidates);
+			return toMatch(game, chooseGame(game, main, foundBy), foundBy);
+		};
 
-		const wikidata = toMatch(game, await fromLinks(onWikidata), "wikidata");
+		const wikidata = await fromLinks(onWikidata, "wikidata");
 		if (wikidata) return { match: wikidata, steamChecked: false };
 
 		if (inLibrary) {
 			const appId = await this.getSteamApp(game.id);
 			const onSteam = appId ? await this.igdb.findBySteamApp(appId) : [];
-			const steam = toMatch(game, await fromLinks(onSteam), "steam");
+			const steam = await fromLinks(onSteam, "steam");
 			if (steam) return { match: steam, steamChecked: true };
 		}
 
 		// Only an exact year counts, so there is nothing to find without one
 		const found = game.released ? await this.igdb.searchByName(game.name) : [];
 		return {
-			match: toMatch(game, chooseGame(game, found, { linked: false }), "name"),
+			match: toMatch(game, chooseGame(game, found, "name"), "name"),
 			steamChecked: inLibrary,
 		};
 	}

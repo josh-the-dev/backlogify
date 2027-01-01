@@ -84,24 +84,28 @@ const isCertain = (game: RawgFacts, candidate: IgdbGame) =>
 
 /**
  * The one candidate that is this game, or null if that isn't clear, since a
- * wrong cover is worse than a cropped one. Candidates that something links to
- * the game need only the same name or year. Ones found by name need both.
+ * wrong cover is worse than a cropped one. The same name and year always will
+ * do. Wikidata's links need only one of them. RAWG's Steam links need the
+ * year, as some lead to a later game with the same name. Ones found by name
+ * need both.
  */
 export function chooseGame(
 	game: RawgFacts,
 	candidates: IgdbGame[],
-	{ linked }: { linked: boolean },
+	foundBy: MatchedBy,
 ): IgdbGame | null {
 	const withCover = candidates.filter(({ cover }) =>
 		// It becomes part of a URL
 		/^\w+$/.test(cover?.image_id ?? ""),
 	);
 	const certain = withCover.filter((candidate) => isCertain(game, candidate));
-	if (certain.length > 0 || !linked) {
+	if (certain.length > 0 || foundBy === "name") {
 		return certain.length === 1 ? certain[0] : null;
 	}
 	const likely = withCover.filter(
-		(candidate) => hasSameName(game, candidate) || hasSameYear(game, candidate),
+		(candidate) =>
+			hasSameYear(game, candidate) ||
+			(foundBy === "wikidata" && hasSameName(game, candidate)),
 	);
 	return likely.length === 1 ? likely[0] : null;
 }

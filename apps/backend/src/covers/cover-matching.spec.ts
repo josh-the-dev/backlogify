@@ -46,41 +46,51 @@ describe("comparableName", () => {
 });
 
 describe("chooseGame", () => {
-	const linked = { linked: true };
-	const byName = { linked: false };
-
 	it("prefers the candidate with the same name and year", () => {
 		const doom = game("DOOM (2016)", 2016);
 		const candidates = [candidate(1, "Doom", 2017), candidate(2, "Doom", 2016)];
-		expect(chooseGame(doom, candidates, linked)?.id).toBe(2);
-		expect(chooseGame(doom, candidates, byName)?.id).toBe(2);
+		expect(chooseGame(doom, candidates, "wikidata")?.id).toBe(2);
+		expect(chooseGame(doom, candidates, "name")?.id).toBe(2);
 	});
 
 	it("needs only one of them when something links the two", () => {
 		const renamed = [candidate(1, "Crimson Desert Enhanced", 2026)];
-		expect(chooseGame(game("Crimson Desert", 2026), renamed, linked)?.id).toBe(
-			1,
-		);
 		expect(
-			chooseGame(game("Crimson Desert", 2026), renamed, byName),
+			chooseGame(game("Crimson Desert", 2026), renamed, "wikidata")?.id,
+		).toBe(1);
+		expect(
+			chooseGame(game("Crimson Desert", 2026), renamed, "name"),
 		).toBeNull();
 		const undated = [candidate(1, "Valheim")];
-		expect(chooseGame(game("Valheim", 2026), undated, linked)?.id).toBe(1);
-		expect(chooseGame(game("Valheim", 2026), undated, byName)).toBeNull();
+		expect(chooseGame(game("Valheim", 2026), undated, "wikidata")?.id).toBe(1);
+		expect(chooseGame(game("Valheim", 2026), undated, "name")).toBeNull();
+	});
+
+	it("needs the year from a Steam link, which can lead to a later game", () => {
+		const later = [candidate(1, "Warhawk", 2024)];
+		expect(chooseGame(game("Warhawk", 2007), later, "steam")).toBeNull();
+		expect(chooseGame(game("Warhawk", null), later, "steam")).toBeNull();
+		const renamed = [candidate(1, "Epic Mickey: Rebrushed", 2024)];
+		expect(
+			chooseGame(game("Disney Epic Mickey: Rebrushed", 2024), renamed, "steam")
+				?.id,
+		).toBe(1);
 	});
 
 	it("gives up when it could be either, or neither", () => {
 		const doom = game("Doom", 2016);
 		const twins = [candidate(1, "Doom", 2016), candidate(2, "DOOM", 2016)];
-		expect(chooseGame(doom, twins, linked)).toBeNull();
+		expect(chooseGame(doom, twins, "wikidata")).toBeNull();
 		const halves = [candidate(1, "Doom", 1993), candidate(2, "Quake", 2016)];
-		expect(chooseGame(doom, halves, linked)).toBeNull();
-		expect(chooseGame(doom, [candidate(1, "Quake", 1996)], linked)).toBeNull();
+		expect(chooseGame(doom, halves, "wikidata")).toBeNull();
+		expect(
+			chooseGame(doom, [candidate(1, "Quake", 1996)], "wikidata"),
+		).toBeNull();
 	});
 
 	it("never matches nameless or undated games on that alone", () => {
 		expect(
-			chooseGame(game("!!!", null), [candidate(1, "???")], linked),
+			chooseGame(game("!!!", null), [candidate(1, "???")], "wikidata"),
 		).toBeNull();
 	});
 
@@ -88,7 +98,7 @@ describe("chooseGame", () => {
 		const hades = game("Hades", 2020);
 		for (const cover of [null, "", "../evil", "a.jpg?x"]) {
 			const candidates = [candidate(1, "Hades", 2020, cover)];
-			expect(chooseGame(hades, candidates, linked)).toBeNull();
+			expect(chooseGame(hades, candidates, "wikidata")).toBeNull();
 		}
 	});
 
