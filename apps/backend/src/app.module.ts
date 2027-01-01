@@ -15,6 +15,7 @@ import { ApiKeyGuard, AuthModule } from "./auth";
 import { DatabaseModule } from "./database";
 import { GamesModule } from "./games/games.module";
 import { HealthModule } from "./health/health.module";
+import { LibraryExportModule } from "./library-export/library-export.module";
 import { ProfilesModule } from "./profiles/profiles.module";
 import { SteamModule } from "./steam/steam.module";
 import { UserGamesModule } from "./user-games/user-games.module";
@@ -54,6 +55,7 @@ const envSchema = z.object({
 		AuthModule,
 		GamesModule,
 		HealthModule,
+		LibraryExportModule,
 		ProfilesModule,
 		SteamModule,
 		UserGamesModule,
