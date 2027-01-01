@@ -1,4 +1,4 @@
-import type { GameStatus } from "@backlogify/types";
+import type { GameStatus, Platform } from "@backlogify/types";
 import { readFileSync } from "node:fs";
 import { Client } from "pg";
 
@@ -12,6 +12,7 @@ export interface TestGame {
 	finishedAt?: string;
 	pinned?: boolean;
 	note?: string;
+	platforms?: Platform[];
 	coverUrl?: string;
 	/** Its box art's image ID on IGDB */
 	art?: string;
@@ -40,6 +41,7 @@ export async function fillLibrary(games: TestGame[]) {
 		finished_at: game.finishedAt ?? null,
 		pinned_at: game.pinned ? new Date() : null,
 		note: game.note ?? null,
+		platforms: game.platforms ?? [],
 	}));
 
 	const client = new Client({ connectionString });
@@ -96,8 +98,8 @@ export async function fillLibrary(games: TestGame[]) {
 			],
 		);
 		await client.query(
-			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note)
-			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note
+			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note, platforms)
+			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note, platforms
 			FROM json_populate_recordset(NULL::user_games, $2)`,
 			[userId, JSON.stringify(rows)],
 		);

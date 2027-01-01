@@ -4,7 +4,12 @@ import { expect, open, test } from "./fixtures";
 import { fillLibrary, type TestGame } from "./library-data";
 
 const GAMES: TestGame[] = [
-	{ name: "大神, Ōkami", note: '=1+1 "quoted"\nsecond line', days: 2 },
+	{
+		name: "大神, Ōkami",
+		note: '=1+1 "quoted"\nsecond line',
+		days: 2,
+		platforms: ["pc", "switch"],
+	},
 	{
 		name: "Hades",
 		status: "played",
@@ -43,7 +48,9 @@ test("saves a spreadsheet and a full copy", async ({ page }) => {
 	expect(lines).toHaveLength(4);
 	expect(lines[0]).toMatch(/^\uFEFFName,Status,/);
 	expect(lines[1]).toMatch(/^"大神, Ōkami",Backlog,,/);
-	expect(lines[1]).toMatch(/"'=1\+1 ""quoted""\nsecond line",5000$/);
+	expect(lines[1]).toMatch(
+		/"'=1\+1 ""quoted""\nsecond line",5000,"PC, Nintendo Switch"$/,
+	);
 	expect(lines[2]).toContain(",2026-06-12,");
 	await expect(page.getByText("ready, with 2 games")).toBeVisible();
 
@@ -53,6 +60,7 @@ test("saves a spreadsheet and a full copy", async ({ page }) => {
 	expect(version).toBe(1);
 	expect(games).toHaveLength(2);
 	expect(games[0].note).toBe(GAMES[0].note);
+	expect(games[0].platforms).toEqual(["pc", "switch"]);
 	expect(games[1].finishedAt).toBe("2026-06-12");
 
 	expect((await save(page, "Save again")).text).toBe(json.text);
