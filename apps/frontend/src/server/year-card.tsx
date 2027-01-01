@@ -8,18 +8,13 @@ import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import resvgWasm from "@resvg/resvg-wasm/index_bg.wasm?url&inline";
 import type { ReactNode } from "react";
 import satori, { type SatoriOptions } from "satori";
+import mark from "../../brand/mark.svg?inline";
+import { BRAND } from "../lib/brand-colors";
 import { formatFinishDate } from "../lib/finish-date";
 import { summarizeYear } from "../lib/year-in-review";
 
 // The card for a year in review, as a picture. It has no covers: RAWG doesn't
 // own its pictures and allows no redistribution, and IGDB's rules are unclear.
-
-// Satori can't read the oklch colours in styles.css. These are the same ones.
-const BACKGROUND = "#080b10";
-const FOREGROUND = "#edebe7";
-const PRIMARY = "#f47f46";
-const MUTED = "#848a90";
-const BORDER = "#2a3038";
 
 const DISPLAY = "Bricolage, Bricolage Ext";
 const BODY = "Figtree, Figtree Ext";
@@ -97,8 +92,8 @@ async function layOut(review: YearReview, isTall: boolean, isOver: boolean) {
 				height: "100%",
 				boxSizing: "border-box",
 				padding: isTall ? 80 : 60,
-				background: BACKGROUND,
-				color: FOREGROUND,
+				background: BRAND.background,
+				color: BRAND.foreground,
 				fontFamily: BODY,
 			}}
 		>
@@ -108,7 +103,7 @@ async function layOut(review: YearReview, isTall: boolean, isOver: boolean) {
 					fontFamily: DISPLAY,
 					// The longest usernames still fit on one line
 					fontSize: owner.length > 20 ? 40 : 52,
-					color: PRIMARY,
+					color: BRAND.primary,
 				}}
 			>
 				{`${owner} ${review.year}${isOver ? "" : " so far"}`}
@@ -137,10 +132,25 @@ async function layOut(review: YearReview, isTall: boolean, isOver: boolean) {
 					alignItems: "flex-end",
 				}}
 			>
-				<div style={{ display: "flex", fontFamily: DISPLAY, fontSize: 32 }}>
-					backlogify<span style={{ color: PRIMARY }}>.app</span>
+				<div
+					style={{
+						display: "flex",
+						alignItems: "center",
+						gap: 14,
+						fontFamily: DISPLAY,
+						fontSize: 32,
+					}}
+				>
+					<img src={mark} alt="" width={34} height={34} />
+					backlogify.app
 				</div>
-				<div style={{ display: "flex", fontSize: 20, color: MUTED }}>
+				<div
+					style={{
+						display: "flex",
+						fontSize: 20,
+						color: BRAND.mutedForeground,
+					}}
+				>
 					Game data from RAWG
 				</div>
 			</div>
@@ -157,7 +167,9 @@ function Names({ games, isTall }: { games: YearGame[]; isTall: boolean }) {
 				gap: isTall ? 56 : 24,
 			}}
 		>
-			<div style={{ display: "flex", fontSize: 32, color: MUTED }}>
+			<div
+				style={{ display: "flex", fontSize: 32, color: BRAND.mutedForeground }}
+			>
 				Finished
 			</div>
 			{games.map((game) => (
@@ -175,7 +187,13 @@ function Names({ games, isTall }: { games: YearGame[]; isTall: boolean }) {
 					>
 						{game.name}
 					</Line>
-					<div style={{ display: "flex", fontSize: 28, color: MUTED }}>
+					<div
+						style={{
+							display: "flex",
+							fontSize: 28,
+							color: BRAND.mutedForeground,
+						}}
+					>
 						{formatFinishDate(game.finishedAt)}
 					</div>
 				</div>
@@ -248,11 +266,17 @@ function Months({ months, isTall }: { months: number[]; isTall: boolean }) {
 							width: "100%",
 							height: count > 0 ? (count / most) * tallest : 3,
 							marginTop: 6,
-							background: count > 0 ? PRIMARY : BORDER,
+							background: count > 0 ? BRAND.primary : BRAND.border,
 							borderRadius: count > 0 ? "6px 6px 0 0" : 0,
 						}}
 					/>
-					<div style={{ display: "flex", marginTop: 8, color: MUTED }}>
+					<div
+						style={{
+							display: "flex",
+							marginTop: 8,
+							color: BRAND.mutedForeground,
+						}}
+					>
 						{"JFMAMJJASOND"[month]}
 					</div>
 				</div>
@@ -272,7 +296,11 @@ function Milestone({ label, game }: { label: string; game: YearGame }) {
 				minWidth: 0,
 			}}
 		>
-			<div style={{ display: "flex", fontSize: 24, color: MUTED }}>{label}</div>
+			<div
+				style={{ display: "flex", fontSize: 24, color: BRAND.mutedForeground }}
+			>
+				{label}
+			</div>
 			<Line lines={1} style={{ fontSize: 34 }}>
 				{game.name}
 			</Line>
