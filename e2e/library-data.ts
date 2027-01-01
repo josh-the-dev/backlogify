@@ -14,6 +14,8 @@ export interface TestGame {
 	coverUrl?: string;
 	/** Its box art's image ID on IGDB */
 	art?: string;
+	/** Its time to beat on IGDB */
+	hours?: number;
 	/** Its tags on RAWG. Without any, nobody has looked it up. */
 	tags?: string[];
 }
@@ -47,13 +49,31 @@ export async function fillLibrary(games: TestGame[]) {
 			"DELETE FROM game_covers WHERE external_service_id ~ '^5[0-9]{3}$'",
 		);
 		await client.query(
-			`INSERT INTO game_covers (external_service_id, igdb_id, image_id)
-			SELECT * FROM json_to_recordset($1) AS art (id text, igdb int, image text)`,
+			`INSERT INTO game_covers (external_service_id, igdb_id, image_id, steam_checked)
+			SELECT id, igdb, image, true FROM json_to_recordset($1) AS art (id text, igdb int, image text)`,
 			[
 				JSON.stringify(
-					games.flatMap(({ art }, i) =>
-						art ? { id: String(5000 + i), igdb: i + 1, image: art } : [],
+					games.flatMap(({ art, hours }, i) =>
+						art || hours !== undefined
+							? { id: String(5000 + i), igdb: 5000 + i, image: art ?? null }
+							: [],
 					),
+				),
+			],
+		);
+		// Every game on IGDB gets a row, or the backend would look it up, and
+		// could still be at it when the next test fills this in
+		await client.query(
+			"DELETE FROM game_times WHERE igdb_id BETWEEN 5000 AND 5999",
+		);
+		await client.query(
+			`INSERT INTO game_times (igdb_id, normally, count)
+			SELECT igdb_id, hours * 3600, 10 FROM game_covers
+			LEFT JOIN json_to_recordset($1) AS times (id text, hours int) ON id = external_service_id
+			WHERE igdb_id BETWEEN 5000 AND 5999`,
+			[
+				JSON.stringify(
+					games.map(({ hours }, i) => ({ id: String(5000 + i), hours })),
 				),
 			],
 		);

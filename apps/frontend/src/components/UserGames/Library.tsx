@@ -6,6 +6,7 @@ import { useCurrentYear } from "@/lib/current-year";
 import { computeLibraryStats } from "@/lib/library-stats";
 import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
 import { getCandidates } from "@/lib/pick-for-me";
+import { describeBacklogHours } from "@/lib/time-to-beat";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -106,7 +107,9 @@ function Page({
 						My Games
 					</h1>
 					{subtitle && (
-						<p className="text-muted-foreground mt-1 text-sm">{subtitle}</p>
+						<div className="text-muted-foreground mt-1 space-y-0.5 text-sm">
+							{subtitle}
+						</div>
 					)}
 				</div>
 				{actions}
@@ -156,23 +159,27 @@ function StatsLine({ games }: { games: UserGame[] }) {
 	const year = useCurrentYear();
 	const { total, played, completionRate, finishedThisYear } =
 		computeLibraryStats(games, year);
+	const backlogHours = describeBacklogHours(games);
 	const strong = (value: number) => (
 		<span className="text-foreground font-semibold">{value}</span>
 	);
 
 	return (
 		<>
-			{strong(total)} {total === 1 ? "game" : "games"}
-			{played > 0 && (
-				<>
-					, {strong(played)} finished ({completionRate}%)
-				</>
-			)}
-			{finishedThisYear > 0 && (
-				<>
-					, {strong(finishedThisYear)} of them in {year}
-				</>
-			)}
+			<p>
+				{strong(total)} {total === 1 ? "game" : "games"}
+				{played > 0 && (
+					<>
+						, {strong(played)} finished ({completionRate}%)
+					</>
+				)}
+				{finishedThisYear > 0 && (
+					<>
+						, {strong(finishedThisYear)} of them in {year}
+					</>
+				)}
+			</p>
+			{backlogHours && <p>{backlogHours}</p>}
 		</>
 	);
 }

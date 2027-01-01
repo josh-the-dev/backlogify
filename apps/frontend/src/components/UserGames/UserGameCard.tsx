@@ -9,6 +9,7 @@ import {
 	StatusSelect,
 	useGameControls,
 } from "./GameControls";
+import { HoursLeft } from "./HoursLeft";
 
 const OVERLAY_BUTTON =
 	"absolute top-1.5 size-7 bg-black/60 text-white/80 backdrop-blur-sm can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100";
@@ -38,6 +39,11 @@ export const UserGameCard = memo(function UserGameCard({
 						className="aspect-[3/4] w-full transition-transform duration-300 motion-safe:group-hover:scale-[1.04]"
 					/>
 				</Link>
+				<HoursLeft
+					game={game}
+					// Clicks belong to the cover beneath
+					className="pointer-events-none absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white/90 tabular-nums"
+				/>
 				<PinButton
 					controls={controls}
 					className={`${OVERLAY_BUTTON} hover:bg-primary hover:text-primary-foreground left-1.5`}

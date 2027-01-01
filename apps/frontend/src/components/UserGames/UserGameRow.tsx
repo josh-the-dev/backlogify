@@ -1,3 +1,5 @@
+import { getHoursLeft } from "@/lib/time-to-beat";
+import { cn } from "@/lib/utils";
 import type { UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { formatDistanceToNowStrict } from "date-fns";
@@ -10,6 +12,7 @@ import {
 	StatusSelect,
 	useGameControls,
 } from "./GameControls";
+import { HoursLeft } from "./HoursLeft";
 
 const ICON_BUTTON = "text-muted-foreground size-9 sm:size-8";
 
@@ -62,12 +65,21 @@ export const UserGameRow = memo(function UserGameRow({
 				{/* Under the name on phones, in columns of their own elsewhere */}
 				<div className="flex items-center gap-1 sm:contents">
 					<StatusSelect controls={controls} className="sm:order-2 sm:w-32" />
-					<div className="min-w-0 sm:order-1 sm:w-36">
+					<div className="min-w-0 sm:order-1 sm:w-44">
 						{game.status === "played" ? (
 							<FinishDate controls={controls} />
 						) : (
-							<p className="text-muted-foreground truncate text-xs">
-								Added {formatDistanceToNowStrict(game.addedAt)} ago
+							<p className="text-muted-foreground flex gap-2 text-xs">
+								<HoursLeft game={game} className="shrink-0 tabular-nums" />
+								<span
+									className={cn(
+										"truncate",
+										// There is only room for one of them on phones
+										getHoursLeft(game) !== null && "max-sm:hidden",
+									)}
+								>
+									Added {formatDistanceToNowStrict(game.addedAt)} ago
+								</span>
 							</p>
 						)}
 					</div>
