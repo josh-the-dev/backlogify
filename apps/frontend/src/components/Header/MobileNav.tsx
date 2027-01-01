@@ -1,81 +1,92 @@
 import { Button } from "@/components/ui/button";
+import {
+	Dialog,
+	DialogClose,
+	DialogOverlay,
+	DialogPortal,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
+import { Content } from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
-import { Home, Library, Search, X } from "lucide-react";
+import { Home, Library, Menu, Search, X } from "lucide-react";
+import { useState } from "react";
 
-interface MobileNavProps {
-	isOpen: boolean;
-	onClose: () => void;
-}
+/** The menu button on small screens, and the drawer it opens. */
+export function MobileNav() {
+	const [isOpen, setIsOpen] = useState(false);
+	const close = () => setIsOpen(false);
 
-export function MobileNav({ isOpen, onClose }: MobileNavProps) {
 	return (
-		<>
-			{/* Backdrop */}
-			{isOpen && (
-				<button
-					onClick={onClose}
-					type="button"
-					onKeyDown={(e) => e.key === "Escape" && onClose()}
+		<Dialog open={isOpen} onOpenChange={setIsOpen}>
+			<DialogTrigger asChild>
+				<Button
+					variant="ghost"
+					size="icon"
+					className="md:hidden"
+					aria-label="Open menu"
 				>
-					<div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm md:hidden" />
-				</button>
-			)}
+					<Menu className="size-5" />
+				</Button>
+			</DialogTrigger>
+			<DialogPortal>
+				<DialogOverlay className="backdrop-blur-sm" />
+				<Content
+					aria-describedby={undefined}
+					className="bg-background border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right fixed top-0 right-0 z-50 flex h-full w-72 flex-col border-l shadow-2xl duration-300 ease-in-out"
+				>
+					<DialogTitle className="sr-only">Menu</DialogTitle>
 
-			{/* Slide-in drawer */}
-			<aside
-				className={`bg-background border-border fixed right-0 top-0 z-50 flex h-full w-72 transform flex-col border-l shadow-2xl transition-transform duration-300 ease-in-out md:hidden ${
-					isOpen ? "translate-x-0" : "translate-x-full"
-				}`}
-			>
-				{/* Header */}
-				<div className="border-border flex items-center justify-between border-b p-4">
-					<Link
-						to="/"
-						className="font-display text-lg font-bold tracking-tight"
-						onClick={onClose}
-					>
-						Backlogify<span className="text-primary">.</span>
-					</Link>
-					<Button
-						variant="ghost"
-						size="icon"
-						onClick={onClose}
-						aria-label="Close menu"
-					>
-						<X className="size-5" />
-					</Button>
-				</div>
-
-				{/* Navigation */}
-				<nav className="flex-1 space-y-1 overflow-y-auto p-4">
-					<MobileNavLink to="/" icon={Home} label="Home" onClick={onClose} />
-					<MobileNavLink
-						to="/games"
-						icon={Search}
-						label="Search Games"
-						onClick={onClose}
-					/>
-					<Show when="signed-in">
-						<MobileNavLink
-							to="/my-games"
-							icon={Library}
-							label="My Games"
-							onClick={onClose}
-						/>
-					</Show>
-				</nav>
-
-				{/* Footer - Sign in for signed out users */}
-				<Show when="signed-out">
-					<div className="border-border border-t p-4">
-						<SignInButton mode="modal">
-							<Button className="w-full">Sign In</Button>
-						</SignInButton>
+					{/* Header */}
+					<div className="border-border flex items-center justify-between border-b p-4">
+						<Link
+							to="/"
+							className="font-display text-lg font-bold tracking-tight"
+							onClick={close}
+						>
+							Backlogify<span className="text-primary">.</span>
+						</Link>
+						<DialogClose asChild>
+							<Button variant="ghost" size="icon" aria-label="Close menu">
+								<X className="size-5" />
+							</Button>
+						</DialogClose>
 					</div>
-				</Show>
-			</aside>
-		</>
+
+					{/* Navigation */}
+					<nav className="flex-1 space-y-1 overflow-y-auto p-4">
+						<MobileNavLink to="/" icon={Home} label="Home" onClick={close} />
+						<MobileNavLink
+							to="/games"
+							icon={Search}
+							label="Search Games"
+							onClick={close}
+						/>
+						<Show when="signed-in">
+							<MobileNavLink
+								to="/my-games"
+								icon={Library}
+								label="My Games"
+								onClick={close}
+							/>
+						</Show>
+					</nav>
+
+					{/* Footer - Sign in for signed out users */}
+					<Show when="signed-out">
+						<div className="border-border border-t p-4">
+							<SignInButton mode="modal">
+								{/* Two open dialogs would fight over the focus */}
+								<Button className="w-full" onClick={close}>
+									Sign In
+								</Button>
+							</SignInButton>
+						</div>
+					</Show>
+				</Content>
+			</DialogPortal>
+		</Dialog>
 	);
 }
 
