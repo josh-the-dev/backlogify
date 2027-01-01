@@ -5,11 +5,19 @@
 // builds and the smoke test, and `npm run test:e2e` only the builds and the
 // browser tests (e2e/), which use the same servers.
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 import { parseEnv } from "node:util";
+import { describeRetriedTest, findRetriedTests } from "./retried-tests.mjs";
 import { checkAccountDeletion, checkPages, SEED_SQL } from "./smoke/pages.mjs";
 
 const SMOKE_ONLY = process.argv.includes("--smoke");
@@ -299,14 +307,26 @@ async function smokeTest() {
 
 // Signs a test user in, so it must never run against the real Clerk instance.
 // playwright.config.ts checks the keys.
-function browserTests() {
-	return run("browser tests", "npx playwright test", {
-		env: {
-			...clerkKeys,
-			E2E_BASE_URL: WEB,
-			E2E_DATABASE_URL: dbEnv.DATABASE_URL,
-		},
-	});
+async function browserTests() {
+	const dir = mkdtempSync(join(tmpdir(), "backlogify-e2e-"));
+	const reportFile = join(dir, "report.json");
+	try {
+		const passed = await run("browser tests", "npx playwright test", {
+			env: {
+				...clerkKeys,
+				E2E_BASE_URL: WEB,
+				E2E_DATABASE_URL: dbEnv.DATABASE_URL,
+				E2E_REPORT: reportFile,
+			},
+		});
+		// A failed run has already printed everything
+		if (!passed) return;
+		for (const retried of findRetriedTests(reportFile)) {
+			console.log(describeRetriedTest(retried, process.env.GITHUB_ACTIONS));
+		}
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
 }
 
 function cleanUp() {

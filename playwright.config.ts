@@ -2,7 +2,8 @@ import { defineConfig, devices } from "@playwright/test";
 
 // Run with `npm run test:e2e`, which builds and serves the real app with a
 // throwaway database and a fake RAWG (see scripts/check.mjs)
-const { CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, E2E_BASE_URL } = process.env;
+const { CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY, E2E_BASE_URL, E2E_REPORT } =
+	process.env;
 
 if (!E2E_BASE_URL) throw new Error("Run these with `npm run test:e2e`");
 
@@ -23,7 +24,12 @@ export default defineConfig({
 	fullyParallel: true,
 	forbidOnly: !!process.env.CI,
 	retries: process.env.CI ? 2 : 0,
-	reporter: process.env.CI ? [["github"], ["list"]] : "list",
+	reporter: [
+		["list"],
+		...(process.env.CI ? [["github"] as const] : []),
+		// check.mjs reads it to find tests that only passed on a retry
+		...(E2E_REPORT ? [["json", { outputFile: E2E_REPORT }] as const] : []),
+	],
 	use: {
 		baseURL: E2E_BASE_URL,
 		// Traces hold the test user's session, and CI output is public
