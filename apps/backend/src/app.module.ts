@@ -25,6 +25,9 @@ const envSchema = z.object({
 	CLERK_PUBLISHABLE_KEY: z.string(),
 	// Only account deletion needs it, so its absence shouldn't stop the app
 	CLERK_WEBHOOK_SIGNING_SECRET: z.string().optional(),
+	// For box art. Without both, games keep RAWG's pictures.
+	IGDB_CLIENT_ID: z.string().optional(),
+	IGDB_CLIENT_SECRET: z.string().optional(),
 	API_KEY: z.string(),
 	FRONTEND_URL: z.string().default("http://localhost:3000"),
 	PORT: z.coerce.number().default(3001),

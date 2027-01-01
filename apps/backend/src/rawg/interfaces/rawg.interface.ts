@@ -1,5 +1,6 @@
 export interface RawgGame {
 	id: number;
+	slug?: string;
 	name: string;
 	background_image: string | null;
 	released?: string | null;
@@ -32,6 +33,7 @@ export interface RawgStoresResponse {
 
 export interface RawgGameDetails {
 	id: number;
+	slug?: string;
 	name: string;
 	description: string;
 	released: string | null;

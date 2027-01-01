@@ -57,6 +57,13 @@
       "when": 1798737342200,
       "tag": "0007_deleted_users",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798798796223,
+      "tag": "0008_box_art",
+      "breakpoints": true
     }
   ]
 }

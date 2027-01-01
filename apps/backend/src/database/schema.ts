@@ -10,6 +10,7 @@ import {
 	uniqueIndex,
 	boolean,
 	check,
+	integer,
 } from "drizzle-orm/pg-core";
 
 export const gameStatusEnum = pgEnum("game_status", [
@@ -84,3 +85,19 @@ export const deletedUsers = pgTable("deleted_users", {
 	userId: varchar("user_id", { length: 255 }).primaryKey(),
 	deletedAt: timestamp("deleted_at").notNull().defaultNow(),
 });
+
+// Box art from IGDB, one row per RAWG game that has been looked up. It says
+// nothing about who has the game.
+export const gameCovers = pgTable("game_covers", {
+	externalServiceId: varchar("external_service_id", {
+		length: 255,
+	}).primaryKey(),
+	// All three are null when no match was good enough
+	igdbId: integer("igdb_id"),
+	imageId: varchar("image_id", { length: 64 }),
+	matchedBy: varchar("matched_by", { length: 16 }).$type<MatchedBy>(),
+	// The Steam step costs a RAWG request, so only games in a library get it
+	steamChecked: boolean("steam_checked").notNull().default(false),
+	checkedAt: timestamp("checked_at").notNull().defaultNow(),
+});
+export type MatchedBy = "wikidata" | "steam" | "name";
