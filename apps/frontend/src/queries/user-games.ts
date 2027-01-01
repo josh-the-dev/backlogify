@@ -1,9 +1,12 @@
 import {
 	applyGameUpdate,
 	MAX_IMPORT,
+	MAX_PLATFORM_GAMES,
 	NEW_GAME,
 	type AddUserGame,
 	type GameStatus,
+	type Platform,
+	type SetPlatform,
 	type UpdateUserGame,
 	type UserGame,
 } from "@backlogify/types";
@@ -17,12 +20,14 @@ import {
 } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatFinishDate, localToday } from "../lib/finish-date";
+import { getPlatforms, platformLabel } from "../lib/platforms";
 import { importGames } from "../server/steam";
 import {
 	addUserGame,
 	getBacklogMoods,
 	listUserGames,
 	removeUserGame,
+	setPlatform,
 	updateUserGame,
 } from "../server/user-games";
 
@@ -112,7 +117,8 @@ function undo(
 /**
  * Shared shape for library mutations: optionally apply the change to the
  * cached library straight away, roll back and toast on failure, and refetch
- * once the last one finishes so the cache matches the backend.
+ * once the last one finishes so the cache matches the backend. With
+ * `refetchLater`, a success leaves that to the next page that shows it.
  *
  * All of it belongs to whoever started it, even if they have since signed out:
  * the user ID in the mutation key stops a running mutation from picking up the
@@ -123,6 +129,7 @@ function useUserGamesMutation<TVariables, TData>({
 	optimistic,
 	saved,
 	errorMessage,
+	refetchLater = false,
 	onSuccess,
 }: {
 	mutationFn: (variables: TVariables) => Promise<TData>;
@@ -130,6 +137,7 @@ function useUserGamesMutation<TVariables, TData>({
 	/** Puts the backend's answer in the library, before the refetch */
 	saved?: (games: UserGame[], data: TData, variables: TVariables) => UserGame[];
 	errorMessage: string | ((error: Error) => string);
+	refetchLater?: boolean;
 	onSuccess?: (data: TData, variables: TVariables) => void;
 }) {
 	const queryClient = useQueryClient();
@@ -176,10 +184,13 @@ function useUserGamesMutation<TVariables, TData>({
 			}
 			if (isStillHere()) onSuccess?.(data, variables);
 		},
-		onSettled: () => {
+		onSettled: (_data, error) => {
 			// A refetch would drop games that are still being added
 			if (queryClient.isMutating({ mutationKey: queryKey }) > 1) return;
-			return queryClient.invalidateQueries({ queryKey });
+			return queryClient.invalidateQueries({
+				queryKey,
+				refetchType: refetchLater && !error ? "none" : "active",
+			});
 		},
 	});
 }
@@ -350,6 +361,75 @@ export function useUpdateUserGamePin() {
 			withUpdate(games, gameId, { pinned }),
 		errorMessage: "Failed to update Up next",
 	});
+}
+
+export function useUpdateUserGamePlatforms() {
+	return useUserGamesMutation({
+		mutationFn: (variables: { gameId: string; platforms: Platform[] }) =>
+			updateUserGame({ data: variables }),
+		optimistic: (games, { gameId, platforms }) =>
+			withUpdate(games, gameId, { platforms }),
+		errorMessage: "Failed to save platforms",
+	});
+}
+
+/** Adds a platform to many games or takes it off. Resolves to what changed. */
+function useChangePlatform(
+	onSuccess: (changed: string[], change: SetPlatform) => void,
+) {
+	const { userId } = useAuth();
+
+	return useUserGamesMutation({
+		mutationFn: async ({ platform, owned, gameIds }: SetPlatform) => {
+			const changed: string[] = [];
+			for (let i = 0; i < gameIds.length; i += MAX_PLATFORM_GAMES) {
+				const result = await setPlatform({
+					data: {
+						userId: userId ?? "",
+						platform,
+						owned,
+						gameIds: gameIds.slice(i, i + MAX_PLATFORM_GAMES),
+					},
+				});
+				if (!result) throw new Error("The backend can't save platforms yet");
+				changed.push(...result.gameIds);
+			}
+			return changed;
+		},
+		optimistic: (games, { platform, owned, gameIds }) => {
+			const ids = new Set(gameIds);
+			const now = new Date();
+			return games.map((game) => {
+				if (!ids.has(game.id)) return game;
+				const others = getPlatforms(game).filter((p) => p !== platform);
+				const platforms = owned ? [...others, platform] : others;
+				return { ...game, ...applyGameUpdate(game, { platforms }, now) };
+			});
+		},
+		errorMessage: "Couldn't save the platform. Try again in a minute.",
+		// The library already shows it. Loading 5,000 games again takes 50
+		// requests, and a few platforms in a row would pass the rate limit.
+		refetchLater: true,
+		onSuccess,
+	});
+}
+
+/** Adds a platform to many games, with a way back. */
+export function useAddPlatform() {
+	const undoing = useChangePlatform(() => toast.success("Undone"));
+
+	return useChangePlatform((changed, { platform }) =>
+		toast.success(
+			`${platformLabel(platform)} added to ${changed.length} ${changed.length === 1 ? "game" : "games"}`,
+			{
+				action: {
+					label: "Undo",
+					onClick: () =>
+						undoing.mutate({ platform, owned: false, gameIds: changed }),
+				},
+			},
+		),
+	);
 }
 
 export function useRemoveUserGame() {

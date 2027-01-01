@@ -41,6 +41,7 @@ const played = (name: string, finishedAt: string | null): UserGame => ({
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 });
 const HADES = played("Hades", "2026-03-04");
 

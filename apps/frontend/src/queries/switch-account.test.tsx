@@ -52,6 +52,7 @@ const hades = (userId: string): UserGame => ({
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 });
 
 describe("switching account", () => {

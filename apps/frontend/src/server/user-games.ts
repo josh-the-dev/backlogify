@@ -1,14 +1,16 @@
 import {
 	addUserGameSchema,
 	paginationSchema,
+	setPlatformSchema,
 	updateUserGameSchema,
 	type BacklogMoods,
+	type SetPlatformResult,
 	type UserGame,
 } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { assertSameUser, authMiddleware, sessionMiddleware } from "./auth";
-import { backendApi, isBackendStatus } from "./backend-api";
+import { backendApi, isBackendStatus, nullIfMissing } from "./backend-api";
 
 const gameIdSchema = z.uuid();
 
@@ -72,6 +74,22 @@ export const updateUserGame = createServerFn({ method: "POST" })
 			})
 			.json<UserGame>(),
 	);
+
+/** Null if the backend can't do this yet (see nullIfMissing). */
+export const setPlatform = createServerFn({ method: "POST" })
+	.middleware([authMiddleware])
+	.validator(setPlatformSchema.extend({ userId: z.string() }))
+	.handler(({ data: { userId, ...change }, context }) => {
+		assertSameUser(userId, context.userId);
+		return nullIfMissing(
+			backendApi
+				.post("user-games/platforms", {
+					headers: context.authHeaders,
+					json: change,
+				})
+				.json<SetPlatformResult>(),
+		);
+	});
 
 export const removeUserGame = createServerFn({ method: "POST" })
 	.middleware([authMiddleware])

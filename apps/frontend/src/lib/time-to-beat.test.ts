@@ -24,6 +24,7 @@ const game = (
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 });
 
 it("writes hours out, and short", () => {

@@ -4,10 +4,12 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { updateUserGame } from "../server/user-games";
+import { setPlatform, updateUserGame } from "../server/user-games";
 import {
+	useAddPlatform,
 	useUpdateUserGameFinishDate,
 	useUpdateUserGamePin,
+	useUpdateUserGamePlatforms,
 	useUpdateUserGameStatus,
 	userGamesQueryOptions,
 } from "./user-games";
@@ -17,7 +19,10 @@ vi.mock("@clerk/tanstack-react-start", () => ({
 	useClerk: () => ({ user: { id: "user-1" } }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-vi.mock("../server/user-games", () => ({ updateUserGame: vi.fn() }));
+vi.mock("../server/user-games", () => ({
+	setPlatform: vi.fn(),
+	updateUserGame: vi.fn(),
+}));
 
 const JUNE = "2026-06-12T00:00:00.000Z";
 const key = userGamesQueryOptions("user-1").queryKey;
@@ -36,6 +41,7 @@ const game = (values: Partial<UserGame> = {}): UserGame => ({
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 	...values,
 });
 
@@ -84,6 +90,77 @@ describe("library updates", () => {
 		expect(cached()).toEqual([
 			game({ status: "played", finishedAt: "2026-12-31T00:00:00.000Z" }),
 		]);
+	});
+
+	it("shows platforms in the order the backend saves them", async () => {
+		neverAnswer();
+		const hook = render(useUpdateUserGamePlatforms, [game()]);
+
+		act(() =>
+			hook.current.mutate({ gameId: "game-1", platforms: ["switch", "pc"] }),
+		);
+
+		await waitFor(() =>
+			expect(cached()).toEqual([game({ platforms: ["pc", "switch"] })]),
+		);
+	});
+
+	it("adds a platform to many games, and undoes only what changed", async () => {
+		const games = [
+			game({ platforms: ["switch"] }),
+			game({ id: "game-2", platforms: ["pc"] }),
+			game({ id: "game-3" }),
+		];
+		vi.mocked(setPlatform).mockResolvedValue({ gameIds: ["game-1"] } as never);
+		const hook = render(useAddPlatform, games);
+
+		act(() =>
+			hook.current.mutate({
+				platform: "pc",
+				owned: true,
+				gameIds: ["game-1", "game-2"],
+			}),
+		);
+
+		await waitFor(() =>
+			expect(toast.success).toHaveBeenCalledWith(
+				"PC added to 1 game",
+				expect.anything(),
+			),
+		);
+		expect(cached()).toEqual([
+			game({ platforms: ["pc", "switch"] }),
+			...games.slice(1),
+		]);
+
+		const options = vi.mocked(toast.success).mock.calls[0][1];
+		const { onClick } = options?.action as unknown as { onClick: () => void };
+		act(() => onClick());
+		await waitFor(() => expect(cached()).toEqual(games));
+		expect(setPlatform).toHaveBeenLastCalledWith({
+			data: {
+				userId: "user-1",
+				platform: "pc",
+				owned: false,
+				gameIds: ["game-1"],
+			},
+		});
+	});
+
+	it("takes platforms back when the backend can't save them yet", async () => {
+		vi.mocked(setPlatform).mockResolvedValue(null as never);
+		const hook = render(useAddPlatform, [game()]);
+
+		act(() =>
+			hook.current.mutate({
+				platform: "pc",
+				owned: true,
+				gameIds: ["game-1"],
+			}),
+		);
+
+		await waitFor(() => expect(toast.error).toHaveBeenCalled());
+		expect(cached()).toEqual([game()]);
 	});
 
 	it("keeps the finish date aside when a game leaves played", async () => {
