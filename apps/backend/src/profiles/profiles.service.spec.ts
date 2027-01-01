@@ -7,6 +7,8 @@ import {
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DrizzleQueryError } from "drizzle-orm";
 import { DatabaseError } from "pg";
+import { noBoxArt } from "../../test/no-box-art";
+import { CoversService } from "../covers/covers.service";
 import { DRIZZLE } from "../database";
 import { ProfilesService } from "./profiles.service";
 
@@ -28,7 +30,11 @@ describe("ProfilesService", () => {
 		};
 
 		const module: TestingModule = await Test.createTestingModule({
-			providers: [ProfilesService, { provide: DRIZZLE, useValue: mockDb }],
+			providers: [
+				ProfilesService,
+				{ provide: CoversService, useValue: noBoxArt },
+				{ provide: DRIZZLE, useValue: mockDb },
+			],
 		}).compile();
 
 		service = module.get<ProfilesService>(ProfilesService);
@@ -50,13 +56,11 @@ describe("ProfilesService", () => {
 		mockDb.select.mockReturnValueOnce({
 			from: vi.fn().mockReturnValue({
 				where: vi.fn().mockReturnValue({
-					orderBy: vi
-						.fn()
-						.mockReturnValue({
-							limit: vi
-								.fn()
-								.mockReturnValue({ offset: vi.fn().mockResolvedValue(rows) }),
-						}),
+					orderBy: vi.fn().mockReturnValue({
+						limit: vi
+							.fn()
+							.mockReturnValue({ offset: vi.fn().mockResolvedValue(rows) }),
+					}),
 				}),
 			}),
 		});

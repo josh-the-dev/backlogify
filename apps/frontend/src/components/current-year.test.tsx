@@ -11,6 +11,7 @@ const finished = (id: string, finishedAt: string): PublicGame => ({
 	externalServiceId: id,
 	name: `Game ${id}`,
 	coverUrl: null,
+	boxArtUrl: null,
 	status: "played",
 	addedAt: "2026-01-01T00:00:00.000Z",
 	finishedAt,

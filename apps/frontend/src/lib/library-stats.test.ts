@@ -10,6 +10,7 @@ function game(overrides: Partial<PublicGame>): PublicGame {
 		externalServiceId: "ext-1",
 		name: "Some Game",
 		coverUrl: null,
+		boxArtUrl: null,
 		status: "backlog",
 		addedAt: "2026-01-01T00:00:00.000Z",
 		finishedAt: null,

@@ -10,6 +10,7 @@ const game = (id: number): GameSearchResult => ({
 	id,
 	name: `Game ${id}`,
 	coverUrl: null,
+	boxArtUrl: null,
 	releaseDate: null,
 	metacritic: null,
 });

@@ -16,6 +16,7 @@ import type {
 	RawgGame,
 	RawgGameDetails,
 } from "../rawg/interfaces/rawg.interface";
+import { CoversService } from "../covers/covers.service";
 import { errorStack } from "../common/error-stack";
 import { RawgService } from "../rawg/rawg.service";
 
@@ -39,6 +40,9 @@ const RAWG_STORE_NAMES: Record<number, string> = {
 /** What a library entry saves about its game. */
 export type GameSummary = Pick<GameSearchResult, "name" | "coverUrl">;
 
+/** As cached: box art is added when answering, since it arrives later. */
+type FromRawg<T> = Omit<T, "boxArtUrl"> & { slug?: string };
+
 const MAX_SCREENSHOTS = 8;
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -56,6 +60,7 @@ export class GamesService {
 	constructor(
 		private readonly rawgService: RawgService,
 		@Inject(CACHE_MANAGER) private readonly cache: Cache,
+		private readonly covers: CoversService,
 	) {}
 
 	/**
@@ -103,12 +108,9 @@ export class GamesService {
 			);
 
 			// RAWG answers 404 past the last page
-			return games ?? [];
+			return await this.covers.addToList(games ?? []);
 		} catch (error) {
-			this.logger.error(
-				"Failed to search games",
-				errorStack(error),
-			);
+			this.logger.error("Failed to search games", errorStack(error));
 			throw error;
 		}
 	}
@@ -128,19 +130,17 @@ export class GamesService {
 					),
 			);
 
-			return games ?? [];
+			return await this.covers.addToList(games ?? []);
 		} catch (error) {
-			this.logger.error(
-				"Failed to fetch popular games",
-				errorStack(error),
-			);
+			this.logger.error("Failed to fetch popular games", errorStack(error));
 			throw error;
 		}
 	}
 
-	private toSearchResults(games: RawgGame[]): GameSearchResult[] {
+	private toSearchResults(games: RawgGame[]): FromRawg<GameSearchResult>[] {
 		return games.map((game) => ({
 			id: game.id,
+			slug: game.slug,
 			name: game.name,
 			coverUrl: game.background_image || null,
 			releaseDate: game.released ?? null,
@@ -153,8 +153,8 @@ export class GamesService {
 	 * list said saves asking RAWG again, and works while RAWG is down.
 	 */
 	private async cacheSummaries(
-		games: GameSearchResult[],
-	): Promise<GameSearchResult[]> {
+		games: FromRawg<GameSearchResult>[],
+	): Promise<FromRawg<GameSearchResult>[]> {
 		await Promise.all(
 			games.map(({ id, name, coverUrl }) =>
 				this.cache.set(`summary:${id}`, { name, coverUrl }, LIST_TTL_MS),
@@ -168,7 +168,7 @@ export class GamesService {
 		const listed = await this.cache.get<GameSummary>(`summary:${id}`);
 		if (listed) return listed;
 
-		const game = await this.getGameDetails(id);
+		const game = await this.loadDetails(id);
 		// Answering with another game, or none, means this one is gone
 		if (String(game.id) !== id || !game.name) {
 			throw new NotFoundException("Game not found");
@@ -177,6 +177,11 @@ export class GamesService {
 	}
 
 	async getGameDetails(id: string): Promise<GameDetails> {
+		const [game] = await this.covers.addToList([await this.loadDetails(id)]);
+		return game;
+	}
+
+	private async loadDetails(id: string): Promise<FromRawg<GameDetails>> {
 		try {
 			this.logger.log(`Fetching game details for ID: "${id}"`);
 
@@ -187,17 +192,15 @@ export class GamesService {
 
 			return game;
 		} catch (error) {
-			this.logger.error(
-				"Failed to fetch game details",
-				errorStack(error),
-			);
+			this.logger.error("Failed to fetch game details", errorStack(error));
 			throw error;
 		}
 	}
 
-	private toGameDetails(game: RawgGameDetails): GameDetails {
+	private toGameDetails(game: RawgGameDetails): FromRawg<GameDetails> {
 		return {
 			id: game.id,
+			slug: game.slug,
 			name: game.name,
 			// RAWG sometimes omits these, and the response schema requires
 			// a string / explicit null
@@ -244,7 +247,11 @@ export class GamesService {
 			),
 		]);
 
-		return { screenshots, stores, similar };
+		return {
+			screenshots,
+			stores,
+			similar: await this.covers.addToList(similar),
+		};
 	}
 
 	/**

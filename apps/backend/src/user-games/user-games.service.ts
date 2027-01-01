@@ -21,12 +21,14 @@ import {
 	type UpdateUserGame,
 } from "@backlogify/types";
 import { assertAccountExists, userLockKey } from "../accounts/deleted-accounts";
+import { CoversService } from "../covers/covers.service";
 import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 import { GamesService, type GameSummary } from "../games/games.service";
 
 type UserGameRow = typeof userGames.$inferSelect;
+type UserGameWithArt = UserGameRow & { boxArtUrl: string | null };
 
 // The shared rules work on ISO dates, like the rest of the wire format, and
 // Drizzle on Date objects. This converts between them.
@@ -45,28 +47,32 @@ export class UserGamesService {
 	constructor(
 		@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>,
 		private readonly gamesService: GamesService,
+		private readonly covers: CoversService,
 	) {}
 
 	async getAll(
 		userId: string,
 		{ limit = 50, offset = 0 }: Partial<Pagination> = {},
-	): Promise<UserGameRow[]> {
+	): Promise<UserGameWithArt[]> {
 		try {
-			return await this.db
+			const games = await this.db
 				.select()
 				.from(userGames)
 				.where(eq(userGames.userId, userId))
 				.orderBy(...LIBRARY_ORDER)
 				.limit(limit)
 				.offset(offset);
+			return await this.covers.addToLibrary(games);
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
-			this.logger.error(
-				"Failed to fetch user games",
-				errorStack(error),
-			);
+			this.logger.error("Failed to fetch user games", errorStack(error));
 			throw new InternalServerErrorException("Failed to fetch user games");
 		}
+	}
+
+	private async withArt(game: UserGameRow): Promise<UserGameWithArt> {
+		const [result] = await this.covers.addToLibrary([game]);
+		return result;
 	}
 
 	private async find(
@@ -102,10 +108,10 @@ export class UserGamesService {
 	async add(
 		userId: string,
 		dto: AddUserGame,
-	): Promise<{ game: UserGameRow; created: boolean }> {
+	): Promise<{ game: UserGameWithArt; created: boolean }> {
 		try {
 			const owned = await this.find(userId, dto.externalServiceId);
-			if (owned) return { game: owned, created: false };
+			if (owned) return { game: await this.withArt(owned), created: false };
 
 			const { name, coverUrl } = await this.lookUp(dto.externalServiceId);
 			const [inserted] = await this.db.transaction(async (tx) => {
@@ -126,20 +132,20 @@ export class UserGamesService {
 					})
 					.returning();
 			});
-			if (inserted) return { game: inserted, created: true };
+			if (inserted) {
+				this.covers.requestForNewEntry(dto.externalServiceId);
+				return { game: await this.withArt(inserted), created: true };
+			}
 
 			// Added from somewhere else during the lookup
 			const existing = await this.find(userId, dto.externalServiceId);
 			if (!existing) {
 				throw new Error("Game was removed while it was being added");
 			}
-			return { game: existing, created: false };
+			return { game: await this.withArt(existing), created: false };
 		} catch (error) {
 			if (error instanceof HttpException) throw error;
-			this.logger.error(
-				"Failed to add user game",
-				errorStack(error),
-			);
+			this.logger.error("Failed to add user game", errorStack(error));
 			throw new InternalServerErrorException("Failed to add game");
 		}
 	}
@@ -148,11 +154,11 @@ export class UserGamesService {
 		userId: string,
 		gameId: string,
 		dto: UpdateUserGame,
-	): Promise<UserGameRow> {
+	): Promise<UserGameWithArt> {
 		try {
 			// Throwing rolls everything back, so a pin that fails leaves the old
 			// one in place
-			return await this.db.transaction(async (tx) => {
+			const game = await this.db.transaction(async (tx) => {
 				const isGame = and(
 					eq(userGames.userId, userId),
 					eq(userGames.id, gameId),
@@ -200,15 +206,13 @@ export class UserGamesService {
 
 				return updated;
 			});
+			return await this.withArt(game);
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
 			if (error instanceof GameRuleError) {
 				throw new BadRequestException(error.message);
 			}
-			this.logger.error(
-				`Failed to update game ${gameId}`,
-				errorStack(error),
-			);
+			this.logger.error(`Failed to update game ${gameId}`, errorStack(error));
 			throw new InternalServerErrorException("Failed to update game");
 		}
 	}
@@ -225,10 +229,7 @@ export class UserGamesService {
 			}
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
-			this.logger.error(
-				`Failed to remove game ${gameId}`,
-				errorStack(error),
-			);
+			this.logger.error(`Failed to remove game ${gameId}`, errorStack(error));
 			throw new InternalServerErrorException("Failed to remove game");
 		}
 	}

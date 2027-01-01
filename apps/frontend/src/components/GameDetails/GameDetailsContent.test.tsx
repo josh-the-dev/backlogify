@@ -17,6 +17,7 @@ const game: GameDetails = {
 	description: "<p>Los Santos is <strong>huge</strong>.</p>",
 	releaseDate: "2013-09-17",
 	coverUrl: null,
+	boxArtUrl: null,
 	genres: ["Action"],
 	platforms: ["PC"],
 };

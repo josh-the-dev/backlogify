@@ -17,6 +17,7 @@ import { DrizzleQueryError, eq, getTableColumns } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { DatabaseError } from "pg";
 import { assertAccountExists } from "../accounts/deleted-accounts";
+import { CoversService } from "../covers/covers.service";
 import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames, userProfiles } from "../database";
 import * as schema from "../database/schema";
@@ -25,7 +26,7 @@ type ProfileRow = typeof userProfiles.$inferSelect;
 type PublicGameRow = Omit<
 	typeof userGames.$inferSelect,
 	"userId" | "note" | "previousFinishedAt"
->;
+> & { boxArtUrl: string | null };
 
 // Every user_games column except the private ones, so the Clerk subject id,
 // notes and set-aside finish dates never leave the database on the public
@@ -45,7 +46,10 @@ const PG_UNIQUE_VIOLATION = "23505";
 export class ProfilesService {
 	private readonly logger = new Logger(ProfilesService.name);
 
-	constructor(@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>) {}
+	constructor(
+		@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>,
+		private readonly covers: CoversService,
+	) {}
 
 	async getMine(userId: string): Promise<ProfileRow | null> {
 		try {
@@ -57,10 +61,7 @@ export class ProfilesService {
 
 			return profile ?? null;
 		} catch (error) {
-			this.logger.error(
-				"Failed to fetch profile",
-				errorStack(error),
-			);
+			this.logger.error("Failed to fetch profile", errorStack(error));
 			throw new InternalServerErrorException("Failed to fetch profile");
 		}
 	}
@@ -98,10 +99,7 @@ export class ProfilesService {
 			) {
 				throw new ConflictException("That username is taken");
 			}
-			this.logger.error(
-				"Failed to save profile",
-				errorStack(error),
-			);
+			this.logger.error("Failed to save profile", errorStack(error));
 			throw new InternalServerErrorException("Failed to save profile");
 		}
 	}
@@ -131,13 +129,13 @@ export class ProfilesService {
 				.limit(limit)
 				.offset(offset);
 
-			return { username: profile.username, games };
+			return {
+				username: profile.username,
+				games: await this.covers.addToLibrary(games),
+			};
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
-			this.logger.error(
-				"Failed to fetch public backlog",
-				errorStack(error),
-			);
+			this.logger.error("Failed to fetch public backlog", errorStack(error));
 			throw new InternalServerErrorException("Failed to fetch public backlog");
 		}
 	}

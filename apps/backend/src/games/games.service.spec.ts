@@ -6,6 +6,8 @@ import {
 	ServiceUnavailableException,
 } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
+import { noBoxArt } from "../../test/no-box-art";
+import { CoversService } from "../covers/covers.service";
 import { RawgService } from "../rawg/rawg.service";
 import { GamesService } from "./games.service";
 
@@ -35,6 +37,7 @@ describe("GamesService", () => {
 			imports: [CacheModule.register()],
 			providers: [
 				GamesService,
+				{ provide: CoversService, useValue: noBoxArt },
 				{
 					provide: RawgService,
 					useValue: mockRawgService,
@@ -76,6 +79,7 @@ describe("GamesService", () => {
 					id: 1,
 					name: "The Witcher 3: Wild Hunt",
 					coverUrl: "https://example.com/witcher3.jpg",
+					boxArtUrl: null,
 					releaseDate: "2015-05-18",
 					metacritic: 92,
 				},
@@ -83,15 +87,14 @@ describe("GamesService", () => {
 					id: 2,
 					name: "The Witcher 2",
 					coverUrl: null,
+					boxArtUrl: null,
 					releaseDate: null,
 					metacritic: null,
 				},
 			]);
 
 			expect(mockRawgService.searchGames).toHaveBeenCalledWith(query, 1);
-			expect(loggerLogSpy).toHaveBeenCalledWith(
-				"Searching games (page 1)",
-			);
+			expect(loggerLogSpy).toHaveBeenCalledWith("Searching games (page 1)");
 		});
 
 		it("should forward the requested page to RawgService", async () => {
@@ -120,6 +123,7 @@ describe("GamesService", () => {
 					id: 3,
 					name: "Game A",
 					coverUrl: null,
+					boxArtUrl: null,
 					releaseDate: null,
 					metacritic: null,
 				},
@@ -127,6 +131,7 @@ describe("GamesService", () => {
 					id: 4,
 					name: "Game B",
 					coverUrl: null,
+					boxArtUrl: null,
 					releaseDate: null,
 					metacritic: null,
 				},
@@ -141,9 +146,7 @@ describe("GamesService", () => {
 			const result = await service.search(query);
 
 			expect(result).toEqual([]);
-			expect(loggerLogSpy).toHaveBeenCalledWith(
-				"Searching games (page 1)",
-			);
+			expect(loggerLogSpy).toHaveBeenCalledWith("Searching games (page 1)");
 		});
 
 		it("should log error and re-throw if rawgService.searchGames fails", async () => {
@@ -153,9 +156,7 @@ describe("GamesService", () => {
 
 			await expect(service.search(query)).rejects.toThrow(error);
 
-			expect(loggerLogSpy).toHaveBeenCalledWith(
-				"Searching games (page 1)",
-			);
+			expect(loggerLogSpy).toHaveBeenCalledWith("Searching games (page 1)");
 			expect(loggerErrorSpy).toHaveBeenCalledWith(
 				"Failed to search games",
 				error.stack,
@@ -186,6 +187,7 @@ describe("GamesService", () => {
 					id: 3328,
 					name: "The Witcher 3: Wild Hunt",
 					coverUrl: "https://example.com/witcher3.jpg",
+					boxArtUrl: null,
 					releaseDate: "2015-05-18",
 					metacritic: 92,
 				},
@@ -247,6 +249,7 @@ describe("GamesService", () => {
 				description: "<p>An epic open-world RPG</p>",
 				releaseDate: "2022-02-25",
 				coverUrl: "https://example.com/eldenring.jpg",
+				boxArtUrl: null,
 				genres: ["RPG", "Action"],
 				platforms: ["PC", "PlayStation 5"],
 			});
@@ -277,6 +280,7 @@ describe("GamesService", () => {
 				description: "",
 				releaseDate: null,
 				coverUrl: null,
+				boxArtUrl: null,
 				genres: [],
 				platforms: [],
 			});
@@ -349,6 +353,7 @@ describe("GamesService", () => {
 						id: 7,
 						name: "The Sequel",
 						coverUrl: "https://example.com/seq.jpg",
+						boxArtUrl: null,
 						releaseDate: "2024-01-01",
 						metacritic: 88,
 					},

@@ -9,7 +9,13 @@ vi.mock("./AddToBacklogButton", () => ({ AddToBacklogButton: () => null }));
 vi.mock("./GameDetails/GameExtras", () => ({ GameExtras: () => null }));
 vi.mock("./GameDetails/GameNote", () => ({ GameNote: () => null }));
 
-const base = { id: 1, name: "Hades", coverUrl: null, metacritic: null };
+const base = {
+	id: 1,
+	name: "Hades",
+	coverUrl: null,
+	boxArtUrl: null,
+	metacritic: null,
+};
 
 // 12 hours behind UTC to 14 ahead, and one that skips midnight when the
 // clocks change

@@ -2,6 +2,8 @@ import type { Mock } from "vitest";
 import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DRIZZLE } from "../database";
+import { noBoxArt } from "../../test/no-box-art";
+import { CoversService } from "../covers/covers.service";
 import { GamesService } from "../games/games.service";
 import { UserGamesService } from "./user-games.service";
 
@@ -29,6 +31,7 @@ describe("UserGamesService", () => {
 		const module: TestingModule = await Test.createTestingModule({
 			providers: [
 				UserGamesService,
+				{ provide: CoversService, useValue: noBoxArt },
 				{ provide: GamesService, useValue: {} },
 				{
 					provide: DRIZZLE,

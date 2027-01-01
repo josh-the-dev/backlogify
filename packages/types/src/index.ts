@@ -12,6 +12,12 @@ const isoDateTime = z.codec(z.date(), z.iso.datetime(), {
 });
 
 // Game types
+const boxArtUrlSchema = z.string().nullable().meta({
+	example: "https://images.igdb.com/igdb/image/upload/t_cover_big/co1rs4.jpg",
+	description:
+		"Portrait cover from IGDB, or null if there is only the landscape coverUrl",
+});
+
 export const gameSearchResultSchema = z
 	.object({
 		id: z.number().int().meta({ example: 3498 }),
@@ -20,6 +26,7 @@ export const gameSearchResultSchema = z
 			.string()
 			.nullable()
 			.meta({ example: "https://media.rawg.io/media/games/456/cover.jpg" }),
+		boxArtUrl: boxArtUrlSchema,
 		releaseDate: z.string().nullable().meta({ example: "2013-09-17" }),
 		metacritic: z.number().nullable().meta({ example: 92 }),
 	})
@@ -38,6 +45,7 @@ export const gameDetailsSchema = z
 			.string()
 			.nullable()
 			.meta({ example: "https://media.rawg.io/media/games/456/cover.jpg" }),
+		boxArtUrl: boxArtUrlSchema,
 		genres: z.array(z.string()).meta({ example: ["Action", "Adventure"] }),
 		platforms: z.array(z.string()).meta({ example: ["PC", "PlayStation 5"] }),
 	})
@@ -107,6 +115,7 @@ export const userGameSchema = z
 			.string()
 			.nullable()
 			.meta({ example: "https://media.rawg.io/media/games/456/cover.jpg" }),
+		boxArtUrl: boxArtUrlSchema,
 		status: gameStatusSchema,
 		addedAt: isoDateTime.meta({ example: "2024-01-15T10:30:00.000Z" }),
 		finishedAt: isoDateTime.nullable().meta({

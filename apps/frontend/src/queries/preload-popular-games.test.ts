@@ -16,6 +16,7 @@ const game = {
 	id: 1,
 	name: "Doom",
 	coverUrl: null,
+	boxArtUrl: null,
 	releaseDate: null,
 	metacritic: null,
 };
