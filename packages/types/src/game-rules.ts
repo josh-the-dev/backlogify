@@ -1,4 +1,5 @@
 import type { GameStatus, UpdateUserGame } from "./index.js";
+import { toPlatforms, type Platform } from "./platforms.js";
 
 /** The parts of a library entry that the rules below decide. */
 export interface GameProgress {
@@ -10,6 +11,8 @@ export interface GameProgress {
 	previousFinishedAt: string | null;
 	/** Only backlog and playing games can hold the Up next slot */
 	pinnedAt: string | null;
+	/** In the order of PLATFORMS. Kept whatever the status, for its owner only */
+	platforms: Platform[];
 }
 
 /** How every game starts out, before its first status is applied. */
@@ -19,6 +22,7 @@ export const NEW_GAME: Readonly<GameProgress> = {
 	finishedAt: null,
 	previousFinishedAt: null,
 	pinnedAt: null,
+	platforms: [],
 };
 
 /** A change the rules don't allow. The message is safe to show. */
@@ -65,6 +69,9 @@ export function applyGameUpdate(
 		status,
 		note: update.note === undefined ? game.note : update.note,
 		pinnedAt: pinnedAt(game, update, status, now),
+		platforms: update.platforms
+			? toPlatforms(update.platforms)
+			: game.platforms,
 		...finishDates(game, update, status, now),
 	};
 }

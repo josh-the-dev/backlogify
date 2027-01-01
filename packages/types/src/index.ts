@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PLATFORMS, platformSchema } from "./platforms.js";
 import { parseSteamProfile } from "./steam.js";
 
 // Zod schemas are the single source of truth for API shapes: the backend
@@ -144,6 +145,11 @@ export const userGameSchema = z
 		pinnedAt: isoDateTime
 			.nullable()
 			.meta({ example: "2026-06-12T18:00:00.000Z" }),
+		platforms: z.array(platformSchema).meta({
+			example: ["pc", "switch"],
+			description:
+				"What its owner has it on, which only they can see. Empty if they haven't said",
+		}),
 	})
 	.meta({ id: "UserGame" });
 export type UserGame = z.output<typeof userGameSchema>;
@@ -182,9 +188,35 @@ export const updateUserGameSchema = z
 			description:
 				"true pins this game as the single Up next slot (any other pinned game is unpinned); false clears the pin",
 		}),
+		platforms: z.array(platformSchema).max(PLATFORMS.length).optional().meta({
+			description: "Replaces the whole list. Empty clears it",
+		}),
 	})
 	.meta({ id: "UpdateUserGame" });
 export type UpdateUserGame = z.output<typeof updateUserGameSchema>;
+
+/** The most games one request to set a platform takes. Repeat it for more. */
+export const MAX_PLATFORM_GAMES = 1000;
+
+export const setPlatformSchema = z
+	.strictObject({
+		platform: platformSchema,
+		owned: z.boolean().meta({
+			description: "true adds the platform to the games, false takes it off",
+		}),
+		gameIds: z.array(z.uuid()).min(1).max(MAX_PLATFORM_GAMES),
+	})
+	.meta({ id: "SetPlatform" });
+export type SetPlatform = z.output<typeof setPlatformSchema>;
+
+export const setPlatformResultSchema = z
+	.object({
+		gameIds: z.array(z.uuid()).meta({
+			description: "The games that changed. The others already were that way",
+		}),
+	})
+	.meta({ id: "SetPlatformResult" });
+export type SetPlatformResult = z.output<typeof setPlatformResultSchema>;
 
 // "Pick for me" types
 
@@ -379,8 +411,8 @@ export const updateProfileSchema = z
 	.meta({ id: "UpdateProfile" });
 export type UpdateProfile = z.output<typeof updateProfileSchema>;
 
-// Deliberately omits userId (the Clerk subject id), note and
-// previousFinishedAt (private to their owner): none has any business on a
+// Deliberately omits userId (the Clerk subject id), note, previousFinishedAt
+// and platforms (private to their owner, and they say what someone owns): none has any business on a
 // public surface. The serializer strips them because the schema leaves them out.
 export const publicGameSchema = userGameSchema
 	.omit({
@@ -388,6 +420,7 @@ export const publicGameSchema = userGameSchema
 		note: true,
 		previousFinishedAt: true,
 		hoursToBeat: true,
+		platforms: true,
 	})
 	.meta({ id: "PublicGame" });
 export type PublicGame = z.output<typeof publicGameSchema>;
@@ -471,6 +504,7 @@ export const libraryExportSchema = z
 					previousFinishedAt: true,
 					note: true,
 					pinnedAt: true,
+					platforms: true,
 				})
 				.meta({ id: "ExportedGame" }),
 		),
@@ -479,6 +513,7 @@ export const libraryExportSchema = z
 export type LibraryExport = z.output<typeof libraryExportSchema>;
 
 export * from "./game-rules.js";
+export * from "./platforms.js";
 export * from "./steam.js";
 
 // API error type

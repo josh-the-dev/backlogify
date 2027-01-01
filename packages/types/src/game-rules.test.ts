@@ -40,6 +40,22 @@ describe("applyGameUpdate", () => {
 		expect(applyGameUpdate(noted, { note: null }, NOW)).toEqual(played);
 	});
 
+	it("saves each platform once, in order, and clears them", () => {
+		const owned = applyGameUpdate(
+			played,
+			{ platforms: ["switch", "pc", "switch"] },
+			NOW,
+		);
+
+		expect(owned).toEqual({ ...played, platforms: ["pc", "switch"] });
+		expect(applyGameUpdate(owned, { platforms: [] }, NOW)).toEqual(played);
+	});
+
+	it.each(GAME_STATUSES)("keeps platforms when moving to %s", (status) => {
+		const before = game({ platforms: ["ps5"] });
+		expect(applyGameUpdate(before, { status }, NOW).platforms).toEqual(["ps5"]);
+	});
+
 	describe("pin", () => {
 		it.each(["backlog", "playing"] as const)("pins a %s game", (status) => {
 			expect(
