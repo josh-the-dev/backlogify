@@ -1,6 +1,7 @@
 import type { AddUserGame, UserGame } from "@backlogify/types";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { canSetPlatforms } from "@/lib/platforms";
 import { NO_CHOICES } from "@/lib/steam-import";
 import { useSteamLibrary } from "../../queries/steam";
 import { useImportGames, useUserGames } from "../../queries/user-games";
@@ -59,6 +60,8 @@ export function SteamImport() {
 			</h1>
 			<p className="text-muted-foreground mt-1 text-sm">
 				See what you own, pick the games you care about, and add them in one go.
+				{canSetPlatforms(library ?? []) &&
+					" They're marked as on PC, which you can change later."}
 			</p>
 			<SteamProfileForm onSubmit={handleFind} isLoading={steam.isFetching} />
 			{problem && <SteamNotice problem={problem} />}

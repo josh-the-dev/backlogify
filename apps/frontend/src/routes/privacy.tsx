@@ -61,9 +61,9 @@ function PrivacyPage() {
 
 			<Section title="What is saved">
 				<p>
-					Your library: the games you add, with their status, dates and notes.
-					If you share your backlog or a year in review, your username and which
-					years you share too.
+					Your library: the games you add, with their status, dates, notes and
+					the platforms you say you have them on. If you share your backlog or a
+					year in review, your username and which years you share too.
 				</p>
 				<p>
 					Your account, including your email address, is handled by{" "}
@@ -86,15 +86,17 @@ function PrivacyPage() {
 					your playtime and the games you don&apos;t pick are not saved.
 				</p>
 				<p>
-					The games you add become part of your library, like any others. Steam
-					data is provided as is, without any warranty.
+					The games you add become part of your library, like any others, and
+					are marked as on PC. Steam data is provided as is, without any
+					warranty.
 				</p>
 			</Section>
 
 			<Section title="Who can see it">
 				<p>
 					Only you, unless you turn on sharing. Then anyone with your link can
-					see your games, their status and dates. Notes always stay private.
+					see your games, their status and dates. Notes and platforms always
+					stay private.
 				</p>
 				<p>
 					A year in review is shared on its own, one year at a time. Anyone with
@@ -127,9 +129,9 @@ function PrivacyPage() {
 				<p>
 					You can <ExportLink>export your library</ExportLink> at any time, as a
 					spreadsheet or as JSON. The file holds your games with their status,
-					dates and notes, and the JSON also has your username and what you
-					share. It is made when you ask for it, only for you, and we don&apos;t
-					keep a copy.
+					dates, platforms and notes, and the JSON also has your username and
+					what you share. It is made when you ask for it, only for you, and we
+					don&apos;t keep a copy.
 				</p>
 				<p>
 					Covers and times to beat are left out, as they belong to others. So
