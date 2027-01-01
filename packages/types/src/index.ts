@@ -178,6 +178,46 @@ export const updateUserGameSchema = z
 	.meta({ id: "UpdateUserGame" });
 export type UpdateUserGame = z.output<typeof updateUserGameSchema>;
 
+// "Pick for me" types
+
+export const MOODS = [
+	"story",
+	"relaxing",
+	"intense",
+	"explore",
+	"think",
+	"scary",
+	"funny",
+	"friends",
+] as const;
+export const moodSchema = z.enum(MOODS).meta({ example: "story" });
+export type Mood = z.output<typeof moodSchema>;
+
+export const backlogMoodsSchema = z
+	.object({
+		games: z
+			.record(
+				z.string(),
+				z.partialRecord(moodSchema, z.array(z.string()).min(1)),
+			)
+			.meta({
+				example: { "3498": { explore: ["open world"] } },
+				description:
+					"The moods each backlog game fits, by RAWG ID, and the tags that say so. Games that fit none have no moods",
+			}),
+		pending: z.number().int().meta({
+			example: 0,
+			description: "Backlog games nobody has looked up yet",
+		}),
+		sorting: z.boolean().meta({
+			example: false,
+			description:
+				"Whether games are being looked up now, so asking again soon may show more",
+		}),
+	})
+	.meta({ id: "BacklogMoods" });
+export type BacklogMoods = z.output<typeof backlogMoodsSchema>;
+
 export const paginationSchema = z.object({
 	limit: z.coerce.number().int().min(1).max(100).default(50),
 	offset: z.coerce.number().int().min(0).default(0),
