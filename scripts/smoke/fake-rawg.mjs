@@ -106,6 +106,11 @@ function answer({ pathname, searchParams }) {
 		return { id: NEWCOMER.id, name: NEWCOMER.name, released: "2020-03-04" };
 	}
 	const id = Number(pathname.split("/")[3]);
+	const piled = PILE.find((game) => pathname === `/api/games/${game.id}`);
+	if (piled) {
+		const cover = `https://media.rawg.io/media/games/${id}/cover.jpg`;
+		return { id, name: piled.name, background_image: cover };
+	}
 	if (isPlainGame(id)) {
 		if (pathname.endsWith("/screenshots")) {
 			return {
@@ -156,7 +161,21 @@ const ART_SLUG = `popular-${ART_GAME}`;
 
 // How long GAME takes, whose ID on IGDB is in pages.mjs
 export const GAME_ON_IGDB = 2;
-const TIMES = [{ game_id: GAME_ON_IGDB, normally: 32 * 60 * 60, count: 40 }];
+// The rest of the pile on the home page (lib/example-pile.ts), with GAME
+export const PILE = [
+	{ id: 4200, igdbId: 11, name: "Portal 2", hours: 10 },
+	{ id: 1004298, igdbId: 12, name: "007 First Light", hours: 17 },
+	{ id: 9767, igdbId: 13, name: "Hollow Knight", hours: 37 },
+	{ id: 10419, igdbId: 14, name: "Subnautica", hours: 51 },
+	{ id: 28, igdbId: 15, name: "Red Dead Redemption 2", hours: 90 },
+];
+const TIMES = [{ igdbId: GAME_ON_IGDB, hours: 32 }, ...PILE].map(
+	({ igdbId, hours }) => ({
+		game_id: igdbId,
+		normally: hours * 60 * 60,
+		count: 40,
+	}),
+);
 
 // Only has a picture of ART_GAME, so every other game keeps RAWG's
 function answerAsIgdb({ hostname, pathname }, body) {

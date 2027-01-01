@@ -10,6 +10,7 @@ import {
 	GAME_ON_IGDB,
 	MISSING_GAME,
 	OUTAGE_GAME,
+	PILE,
 	QUIET_GAME,
 	STEAM_GAMES,
 	steamSlug,
@@ -62,7 +63,9 @@ export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, n
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
 	.join(", ")};
 INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true);
-INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', ${GAME_ON_IGDB}, 'gta1');
+INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', ${GAME_ON_IGDB}, 'gta1'), ${PILE.map(
+	({ id, igdbId }) => `('${id}', ${igdbId}, 'pile${igdbId}')`,
+).join(", ")};
 ${sharedSql}
 ${steamSql}`;
 
@@ -248,6 +251,46 @@ export async function checkPages(web, get, expect) {
 	);
 	const logo = await get(types[1].logo.replace(SITE, web));
 	expect("logo type", logo.headers.get("content-type"), "image/png");
+
+	// The picture for shared links, and every icon a browser may ask for
+	const { html: front } = await page("/");
+	const shared = /<meta property="og:image" content="([^"]*)/.exec(front)?.[1];
+	const links = [...front.matchAll(/<link [^>]*rel="[^"]*icon"[^>]*>/g)].map(
+		([tag]) => /href="([^"]*)/.exec(tag)[1],
+	);
+	expect("icons", links.length, 3);
+	const manifest = await (await get(`${web}/manifest.json`)).json();
+	for (const [path, type, width] of [
+		[shared.replace(SITE, ""), "image/png", 1200],
+		...links.map((path) => [path, "image/"]),
+		...manifest.icons.map(({ src, type, sizes }) => [
+			src,
+			type,
+			Number.parseInt(sizes, 10),
+		]),
+		// Old addresses, still in use elsewhere
+		["/og-image.png", "image/png", 1200],
+		["/logo192.png", "image/png", 192],
+		["/logo512.png", "image/png", 512],
+		["/favicon.svg", "image/svg+xml"],
+	]) {
+		const file = await get(`${web}${path}`);
+		const actual = file.headers.get("content-type") ?? "";
+		expect(`${path} (${actual})`, actual.startsWith(type), true);
+		if (!width) continue;
+		const bytes = Buffer.from(await file.arrayBuffer());
+		expect(`${path} width`, bytes.readUInt32BE(16), width);
+	}
+
+	// The pile is there without JavaScript, and its times once they are found
+	for (const { name } of PILE) {
+		expect(`home page names ${name}`, front.includes(name), true);
+	}
+	for (let i = 0; ; i++) {
+		if ((await page("/")).html.includes("hours deep")) break;
+		if (i === 24) throw new Error("no times for the home page's pile");
+		await sleep(500);
+	}
 
 	// The name has a closing script tag in it, which must not end the block
 	const [data] = structuredData((await page(`/games/${GAME}`)).html);
