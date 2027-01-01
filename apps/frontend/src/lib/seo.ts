@@ -58,3 +58,17 @@ export function coverMeta(image: string | null) {
 		{ name: "twitter:image", content: image },
 	];
 }
+
+/** Social card tags for a picture we draw ourselves, at 1200 x 630. */
+export function cardMeta(image: string, description: string) {
+	return [
+		{ property: "og:image", content: image },
+		{ property: "og:image:type", content: "image/png" },
+		{ property: "og:image:width", content: "1200" },
+		{ property: "og:image:height", content: "630" },
+		{ property: "og:image:alt", content: description },
+		{ name: "twitter:card", content: "summary_large_image" },
+		{ name: "twitter:image", content: image },
+		{ name: "twitter:image:alt", content: description },
+	];
+}
