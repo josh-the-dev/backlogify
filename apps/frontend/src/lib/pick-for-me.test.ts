@@ -1,6 +1,7 @@
 import { MOODS, type UserGame } from "@backlogify/types";
 import { describe, expect, it } from "vitest";
 import {
+	fitsPlatform,
 	fitsTime,
 	getCandidates,
 	getMatches,
@@ -23,6 +24,7 @@ const game = (id: string, overrides: Partial<UserGame> = {}): UserGame => ({
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 	...overrides,
 });
 
@@ -89,4 +91,14 @@ describe("picking", () => {
 	it("has nothing to show without matches", () => {
 		expect(pickGame([], ["a"], first)).toBeNull();
 	});
+});
+
+it("leaves out games without the platform only when there is one", () => {
+	const onSwitch = game("a", { platforms: ["pc", "switch"] });
+	const unset = game("b");
+	const old = game("c", { platforms: undefined });
+	const games = [onSwitch, unset, old];
+
+	expect(games.filter((g) => fitsPlatform(g, null))).toEqual(games);
+	expect(games.filter((g) => fitsPlatform(g, "switch"))).toEqual([onSwitch]);
 });

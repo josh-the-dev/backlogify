@@ -7,28 +7,36 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import {
+	fitsPlatform,
 	fitsTime,
 	getCandidates,
 	getMatches,
 	getReasons,
 	MOOD_OPTIONS,
 	pickGame,
+	suggestChange,
 	TIME_OPTIONS,
 	type MoodChoice,
 	type TimeLimit,
 } from "@/lib/pick-for-me";
+import {
+	getPlatforms,
+	inSentence,
+	platformLabel,
+	platformsIn,
+} from "@/lib/platforms";
 import { formatHours } from "@/lib/time-to-beat";
-import { cn } from "@/lib/utils";
-import type { BacklogMoods, UserGame } from "@backlogify/types";
+import type { BacklogMoods, Platform, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
 import { Dices, Pin } from "lucide-react";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import {
 	isBeingAdded,
 	useBacklogMoods,
 	useUpdateUserGamePin,
 } from "../../queries/user-games";
+import { Choice, ChoiceGroup } from "../ChoiceGroup";
 import { GameCover } from "../GameSearch/GameCover";
 
 interface PickerProps {
@@ -68,6 +76,7 @@ export function PickForMeDialog({
 function Picker({ games, upNext, onDone }: PickerProps) {
 	const { data: moods, isError } = useBacklogMoods();
 	const updatePin = useUpdateUserGamePin();
+	const [platform, setPlatform] = useState<Platform | null>(null);
 	const [limit, setLimit] = useState<TimeLimit>(null);
 	const [choice, setChoice] = useState<MoodChoice | null>(null);
 	/** Every game shown so far, by ID. The last one is on screen. */
@@ -76,7 +85,11 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 	const actionsRef = useRef<HTMLDivElement>(null);
 
 	const backlog = getCandidates(games).filter((game) => !isBeingAdded(game));
-	const candidates = backlog.filter((game) => fitsTime(game, limit));
+	const platforms = platformsIn(backlog);
+	const unplaced = backlog.filter((g) => getPlatforms(g).length === 0).length;
+	const candidates = backlog.filter(
+		(game) => fitsPlatform(game, platform) && fitsTime(game, limit),
+	);
 	const untimed = backlog.filter((game) => game.hoursToBeat === null).length;
 	const matchesFor = (mood: MoodChoice) =>
 		getMatches(candidates, mood, moods?.games);
@@ -102,6 +115,10 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 		setLimit(newLimit);
 		if (pick && !fitsTime(pick, newLimit)) setHasPick(false);
 	};
+	const choosePlatform = (newPlatform: Platform | null) => {
+		setPlatform(newPlatform);
+		if (pick && !fitsPlatform(pick, newPlatform)) setHasPick(false);
+	};
 
 	const playNext = (game: UserGame) => {
 		updatePin.mutate({ gameId: game.id, pinned: true });
@@ -110,6 +127,26 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 
 	return (
 		<>
+			{/* Only what the backlog is on, so nothing until someone says */}
+			{platforms.length > 0 && (
+				<ChoiceGroup label="What are you playing on?">
+					<Choice
+						isActive={platform === null}
+						onClick={() => choosePlatform(null)}
+					>
+						Anything
+					</Choice>
+					{platforms.map((value) => (
+						<Choice
+							key={value}
+							isActive={platform === value}
+							onClick={() => choosePlatform(value)}
+						>
+							{platformLabel(value)}
+						</Choice>
+					))}
+				</ChoiceGroup>
+			)}
 			{/* Without any times there is nothing to choose from */}
 			{untimed < backlog.length && (
 				<ChoiceGroup label="How long have you got?">
@@ -139,6 +176,13 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 					Surprise me
 				</Choice>
 			</ChoiceGroup>
+			{platform && unplaced > 0 && (
+				<p className="text-muted-foreground text-xs">
+					{unplaced === 1
+						? "1 game has no platform set, so it's left out."
+						: `${unplaced} games have no platform set, so they're left out.`}
+				</p>
+			)}
 			{limit !== null && untimed > 0 && (
 				<p className="text-muted-foreground text-xs">
 					{untimed === 1
@@ -157,7 +201,10 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 					/>
 				)}
 				{choice && !pick && (
-					<NothingFits found={matches.length} hasLimit={limit !== null} />
+					<NothingFits
+						found={matches.length}
+						suggestion={suggestChange(platform, limit)}
+					/>
 				)}
 			</div>
 			{choice && pick && (
@@ -179,56 +226,6 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 				</Button>
 			)}
 		</>
-	);
-}
-
-function ChoiceGroup({
-	label,
-	children,
-}: {
-	label: string;
-	children: ReactNode;
-}) {
-	const id = useId();
-	return (
-		<div role="group" aria-labelledby={id}>
-			<p id={id} className="mb-2 text-sm font-medium">
-				{label}
-			</p>
-			<div className="flex flex-wrap gap-2">{children}</div>
-		</div>
-	);
-}
-
-function Choice({
-	isActive,
-	disabled,
-	onClick,
-	className,
-	children,
-}: {
-	isActive: boolean;
-	disabled?: boolean;
-	onClick: () => void;
-	className?: string;
-	children: ReactNode;
-}) {
-	return (
-		<Button
-			variant="outline"
-			size="sm"
-			aria-pressed={isActive}
-			disabled={disabled}
-			onClick={onClick}
-			className={cn(
-				"rounded-full",
-				className,
-				isActive &&
-					"border-primary dark:border-primary text-primary hover:text-primary",
-			)}
-		>
-			{children}
-		</Button>
 	);
 }
 
@@ -324,6 +321,9 @@ function Pick({
 					</Link>
 				</h3>
 				<div className="text-muted-foreground mt-1.5 space-y-1 text-sm">
+					{getPlatforms(game).length > 0 && (
+						<p>You have it on {inSentence(getPlatforms(game))}.</p>
+					)}
 					{game.hoursToBeat !== null && (
 						<p>{formatHours(game.hoursToBeat)}, with some extras.</p>
 					)}
@@ -347,10 +347,10 @@ function Pick({
 
 function NothingFits({
 	found,
-	hasLimit,
+	suggestion,
 }: {
 	found: number;
-	hasLimit: boolean;
+	suggestion: string;
 }) {
 	return (
 		<div className="border-border rounded-xl border border-dashed p-4 text-sm">
@@ -361,11 +361,7 @@ function NothingFits({
 			) : (
 				<>
 					<p className="font-medium">Nothing in your backlog fits that.</p>
-					<p className="text-muted-foreground mt-1">
-						{hasLimit
-							? "Try another mood, or any length."
-							: "Try another mood, or let us surprise you."}
-					</p>
+					<p className="text-muted-foreground mt-1">{suggestion}</p>
 				</>
 			)}
 		</div>

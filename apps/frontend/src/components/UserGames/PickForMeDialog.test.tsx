@@ -31,6 +31,7 @@ const hades: UserGame = {
 	previousFinishedAt: null,
 	note: null,
 	pinnedAt: null,
+	platforms: [],
 };
 const answer = (moods: BacklogMoods) =>
 	vi.mocked(getBacklogMoods).mockResolvedValueOnce(moods as never);

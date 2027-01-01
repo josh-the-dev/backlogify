@@ -1,4 +1,5 @@
-import type { BacklogMoods, Mood, UserGame } from "@backlogify/types";
+import type { BacklogMoods, Mood, Platform, UserGame } from "@backlogify/types";
+import { getPlatforms } from "./platforms";
 
 export type MoodChoice = Mood | "any";
 
@@ -36,6 +37,24 @@ export function getCandidates(games: UserGame[]): UserGame[] {
 export function fitsTime(game: UserGame, limit: TimeLimit): boolean {
 	if (limit === null) return true;
 	return game.hoursToBeat !== null && game.hoursToBeat <= limit;
+}
+
+/** With a platform, a game nobody said they have on it doesn't fit. */
+export function fitsPlatform(game: UserGame, platform: Platform | null) {
+	return platform === null || getPlatforms(game).includes(platform);
+}
+
+/** What to try when nothing fits. */
+export function suggestChange(
+	platform: Platform | null,
+	limit: TimeLimit,
+): string {
+	if (platform && limit !== null) {
+		return "Try another mood, any length, or playing on anything.";
+	}
+	if (platform) return "Try another mood, or playing on anything.";
+	if (limit !== null) return "Try another mood, or any length.";
+	return "Try another mood, or let us surprise you.";
 }
 
 /** The tags that put a game in a mood, or none if it doesn't fit. */
