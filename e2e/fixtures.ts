@@ -23,7 +23,9 @@ export { expect };
 
 /**
  * Opens a page and waits until React has taken it over. Before that, typing
- * and clicking do nothing.
+ * and clicking do nothing. Signed in, it also waits for Clerk, which renews the
+ * session. Tests all start with the same one, which lasts a minute, so a save
+ * before that is refused if it has just run out.
  */
 export async function open(page: Page, path: string) {
 	const response = await page.goto(path);
@@ -31,5 +33,11 @@ export async function open(page: Page, path: string) {
 		const header = document.querySelector("header");
 		return header && Object.keys(header).some((k) => k.startsWith("__react"));
 	});
+	const cookies = await page.context().cookies(page.url());
+	if (cookies.some(({ name, value }) => name === "__session" && value)) {
+		await page.waitForFunction(
+			() => (window as { Clerk?: { loaded?: boolean } }).Clerk?.loaded,
+		);
+	}
 	return response;
 }
