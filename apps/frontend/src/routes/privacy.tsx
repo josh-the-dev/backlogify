@@ -111,7 +111,7 @@ function PrivacyPage() {
 				<p>
 					You can remove any game from My Games. Deleting your account, under
 					Manage account in the menu behind your picture, deletes your library
-					and your public page with it. Your account's ID is kept a little
+					and your public page with it. Your account&apos;s ID is kept a little
 					longer, so nothing can be saved to it by accident.
 				</p>
 				<p>
