@@ -22,7 +22,7 @@ describe("getMoods", () => {
 		).toEqual(["explore", "funny", "think"]);
 	});
 
-	it.each(["horror", "fps", "difficult"])(
+	it.each(["horror", "fps", "nudity"])(
 		"doesn't call a game tagged %s relaxing",
 		(tag) => {
 			expect(moodsOf(["casual", "cute"])).toHaveProperty("relaxing");

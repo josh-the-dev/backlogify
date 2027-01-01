@@ -46,7 +46,8 @@ const RULES: Record<Mood, Rule> = {
 			"casual",
 		],
 		genres: ["casual", "family"],
-		// Players tag some shooters and fighting games "casual" or "cute"
+		// Players call some shooters, fighting games and adult games "casual" or
+		// "cute"
 		not: [
 			...SCARY,
 			"gore",
@@ -56,6 +57,8 @@ const RULES: Record<Mood, Rule> = {
 			"fps",
 			"fighting",
 			"pvp",
+			"nudity",
+			"sexual-content",
 		],
 	},
 	intense: {
