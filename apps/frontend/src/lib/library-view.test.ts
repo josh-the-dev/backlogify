@@ -1,11 +1,14 @@
 import type { UserGame } from "@backlogify/types";
 import { describe, expect, it } from "vitest";
 import {
+	describePlatform,
 	librarySearchSchema,
+	platformFilters,
 	searchLibrary,
 	toLibrarySearch,
 	toLibraryView,
 	whatNow,
+	type PlatformFilter,
 } from "./library-view";
 
 function game(name: string, overrides: Partial<UserGame> = {}): UserGame {
@@ -23,6 +26,7 @@ function game(name: string, overrides: Partial<UserGame> = {}): UserGame {
 		previousFinishedAt: null,
 		note: null,
 		pinnedAt: null,
+		platforms: [],
 		...overrides,
 	};
 }
@@ -36,6 +40,7 @@ describe("the URL", () => {
 			status: "backlog",
 			sort: "added",
 			view: "grid",
+			platform: "any",
 			q: "",
 		});
 	});
@@ -49,6 +54,7 @@ describe("the URL", () => {
 			status: "played",
 			sort: "finished",
 			view: "list",
+			platform: "switch-2",
 			q: "portal 2",
 		} as const;
 		expect(toLibraryView(toLibrarySearch(view))).toEqual(view);
@@ -59,6 +65,7 @@ describe("the URL", () => {
 			status: "wishlist",
 			sort: ["name"],
 			view: 3,
+			platform: "steam",
 			q: { a: 1 },
 			utm_source: "x",
 		});
@@ -172,5 +179,58 @@ describe("whatNow", () => {
 			playing: [],
 			suggestion: null,
 		});
+	});
+});
+
+describe("platforms", () => {
+	const games = [
+		game("Hades", { platforms: ["pc", "switch"] }),
+		game("Doom", { platforms: ["pc"], status: "played" }),
+		game("Okami"),
+	];
+	const list = (platform: PlatformFilter, q = "") =>
+		searchLibrary(games, { ...DEFAULTS, status: "all", platform, q });
+
+	it("lists games on one, with counts to match", () => {
+		expect(names(list("pc").games)).toEqual(["Hades", "Doom"]);
+		expect(list("pc").counts).toMatchObject({ all: 2, backlog: 1, played: 1 });
+		expect(names(list("switch", "had").games)).toEqual(["Hades"]);
+		expect(list("ps5").games).toEqual([]);
+	});
+
+	it("lists games without any", () => {
+		expect(names(list("none").games)).toEqual(["Okami"]);
+	});
+
+	it("offers only those in use, and the one a link asked for", () => {
+		expect(platformFilters(games, "any")).toEqual([
+			"any",
+			"pc",
+			"switch",
+			"none",
+		]);
+		expect(platformFilters(games, "ps5")).toContain("ps5");
+	});
+
+	it("offers nothing until a game has one", () => {
+		expect(platformFilters([game("Okami")], "any")).toEqual([]);
+		expect(platformFilters([game("Okami")], "none")).toEqual(["any", "none"]);
+	});
+
+	it("ignores the filter while the backend doesn't know platforms", () => {
+		const old = [game("Okami", { platforms: undefined })];
+		expect(platformFilters(old, "pc")).toEqual([]);
+		expect(
+			searchLibrary(old, { ...DEFAULTS, platform: "pc" }).games,
+		).toHaveLength(1);
+	});
+
+	it.each([
+		["any", ""],
+		["none", " without a platform"],
+		["switch", " on Nintendo Switch"],
+		["older", " on an older console"],
+	] as const)("describes %s", (platform, text) => {
+		expect(describePlatform(platform)).toBe(text);
 	});
 });

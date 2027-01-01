@@ -6,10 +6,11 @@ import {
 } from "@/constants/game-grid";
 import { STATUS_OPTIONS } from "@/constants/game-status";
 import { getLeavingGame } from "@/lib/cover-morph";
-import type {
-	LibraryResults,
-	LibraryView,
-	StatusFilterOption,
+import {
+	describePlatform,
+	type LibraryResults,
+	type LibraryView,
+	type StatusFilterOption,
 } from "@/lib/library-view";
 import { cn } from "@/lib/utils";
 import type { UserGame } from "@backlogify/types";
@@ -124,7 +125,7 @@ function LongList({
 }
 
 function NoGames({
-	view: { q, status },
+	view: { q, status, platform },
 	matches,
 	onShowAll,
 }: {
@@ -133,15 +134,16 @@ function NoGames({
 	onShowAll: () => void;
 }) {
 	const label = STATUS_OPTIONS.find((o) => o.value === status)?.label;
+	const isFiltered = q !== "" || platform !== "any";
+	const kind = `No ${label ? `${label.toLowerCase()} ` : ""}games${describePlatform(platform)}`;
+	const filteredCopy = q ? `${kind} match “${q}”.` : `${kind}.`;
 
 	return (
 		<div className="text-muted-foreground mt-12 flex flex-col items-center gap-4 text-center">
 			<p className="max-w-full break-words">
-				{q
-					? `No ${label ? `${label.toLowerCase()} ` : ""}games match “${q}”.`
-					: EMPTY_COPY[status]}
+				{isFiltered ? filteredCopy : EMPTY_COPY[status]}
 			</p>
-			{q && matches > 0 && (
+			{isFiltered && matches > 0 && (
 				<Button variant="outline" size="sm" onClick={onShowAll}>
 					Show {matches} in other lists
 				</Button>

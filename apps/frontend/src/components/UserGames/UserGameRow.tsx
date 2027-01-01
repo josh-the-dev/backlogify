@@ -1,3 +1,4 @@
+import { getPlatforms, shortNames } from "@/lib/platforms";
 import { getHoursLeft } from "@/lib/time-to-beat";
 import { cn } from "@/lib/utils";
 import type { UserGame } from "@backlogify/types";
@@ -23,6 +24,7 @@ export const UserGameRow = memo(function UserGameRow({
 	game: UserGame;
 }) {
 	const controls = useGameControls(game);
+	const platforms = shortNames(getPlatforms(game));
 
 	return (
 		<div className="border-border/60 flex items-center gap-3 border-b py-2">
@@ -53,12 +55,22 @@ export const UserGameRow = memo(function UserGameRow({
 							{game.name}
 						</Link>
 					</h3>
-					{game.note && (
+					{(platforms || game.note) && (
 						<p
-							className="text-muted-foreground truncate text-xs italic"
-							title={game.note}
+							className={cn(
+								"text-muted-foreground truncate text-xs",
+								!game.note && "max-sm:hidden",
+							)}
+							title={game.note ?? undefined}
 						>
-							{game.note}
+							{/* No room for it on phones, where the filter does the job */}
+							{platforms && (
+								<span className="max-sm:hidden">
+									{platforms}
+									{game.note && " · "}
+								</span>
+							)}
+							{game.note && <i>{game.note}</i>}
 						</p>
 					)}
 				</div>

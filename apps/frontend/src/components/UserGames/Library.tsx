@@ -4,8 +4,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { GAME_GRID_CLASSES } from "@/constants/game-grid";
 import { useCurrentMonth } from "@/lib/current-year";
 import { computeLibraryStats } from "@/lib/library-stats";
-import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
+import {
+	platformFilters,
+	searchLibrary,
+	whatNow,
+	type LibraryView,
+} from "@/lib/library-view";
 import { getCandidates } from "@/lib/pick-for-me";
+import { canSetPlatforms } from "@/lib/platforms";
 import { describeBacklogHours } from "@/lib/time-to-beat";
 import { yearToReview } from "@/lib/year-in-review";
 import type { UserGame } from "@backlogify/types";
@@ -187,7 +193,7 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				)}
 			</p>
 			{backlogHours && <p>{backlogHours}</p>}
-			<p className="flex gap-4">
+			<p className="flex flex-wrap gap-x-4 gap-y-0.5">
 				{played > 0 && (
 					<Link
 						to="/year-in-review/$year"
@@ -200,6 +206,11 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				<Link to="/export" className={STATS_LINK_CLASSES}>
 					Export
 				</Link>
+				{canSetPlatforms(games) && (
+					<Link to="/my-games/platforms" className={STATS_LINK_CLASSES}>
+						Set platforms
+					</Link>
+				)}
 			</p>
 		</>
 	);
@@ -220,7 +231,7 @@ function Games({
 	const pickForMe = hasChoice ? () => setIsPicking(true) : undefined;
 
 	const seeAllPlaying = () => {
-		onViewChange({ status: "playing", q: "" });
+		onViewChange({ status: "playing", platform: "any", q: "" });
 		// On phones the list is below the screen
 		listRef.current?.scrollIntoView();
 	};
@@ -265,7 +276,11 @@ function Games({
 					counts={results.counts}
 				/>
 			</div>
-			<LibraryToolbar view={view} onChange={onViewChange} />
+			<LibraryToolbar
+				view={view}
+				platforms={platformFilters(games, view.platform)}
+				onChange={onViewChange}
+			/>
 			<UserGameList
 				results={results}
 				view={view}

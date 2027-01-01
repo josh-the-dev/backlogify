@@ -10,7 +10,9 @@ import {
 	type LibraryLayout,
 	type LibrarySort,
 	type LibraryView,
+	type PlatformFilter,
 } from "@/lib/library-view";
+import { platformLabel } from "@/lib/platforms";
 import { cn } from "@/lib/utils";
 import { LayoutGrid, List } from "lucide-react";
 import { GameSearchForm } from "../GameSearch/GameSearchForm";
@@ -27,16 +29,26 @@ const LAYOUTS: { value: LibraryLayout; label: string; Icon: typeof List }[] = [
 	{ value: "list", label: "List view", Icon: List },
 ];
 
+function filterLabel(platform: PlatformFilter): string {
+	if (platform === "any") return "Any platform";
+	if (platform === "none") return "No platform yet";
+	return platformLabel(platform);
+}
+
 export function LibraryToolbar({
 	view,
+	platforms,
 	onChange,
 }: {
 	view: LibraryView;
+	/** Empty to leave the menu out */
+	platforms: PlatformFilter[];
 	onChange: (change: Partial<LibraryView>) => void;
 }) {
 	return (
 		<div className="mt-4 flex flex-wrap items-center gap-2">
-			<div className="w-full sm:mr-auto sm:w-80">
+			{/* On phones the menus get a row of their own, below the rest */}
+			<div className="min-w-0 grow basis-[calc(100%-5.5rem)] sm:mr-auto sm:w-80 sm:grow-0 sm:basis-auto">
 				<GameSearchForm
 					compact
 					defaultValue={view.q}
@@ -44,13 +56,38 @@ export function LibraryToolbar({
 					label="Search your games"
 				/>
 			</div>
+			{platforms.length > 0 && (
+				<Select
+					value={view.platform}
+					onValueChange={(platform: string) =>
+						onChange({ platform: platform as PlatformFilter })
+					}
+				>
+					<SelectTrigger
+						aria-label="Platform"
+						className="order-1 min-w-0 grow basis-[calc(50%-0.25rem)] sm:order-none sm:grow-0 sm:basis-auto"
+					>
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent align="end">
+						{platforms.map((platform) => (
+							<SelectItem key={platform} value={platform}>
+								{filterLabel(platform)}
+							</SelectItem>
+						))}
+					</SelectContent>
+				</Select>
+			)}
 			<Select
 				value={view.sort}
 				onValueChange={(sort: string) =>
 					onChange({ sort: sort as LibrarySort })
 				}
 			>
-				<SelectTrigger aria-label="Sort" className="flex-1 sm:flex-none">
+				<SelectTrigger
+					aria-label="Sort"
+					className="order-1 min-w-0 grow basis-[calc(50%-0.25rem)] sm:order-none sm:grow-0 sm:basis-auto"
+				>
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent align="end">

@@ -20,6 +20,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesIdRouteImport } from './routes/games/$id'
 import { Route as ImportSteamRouteImport } from './routes/import.steam'
+import { Route as MyGamesPlatformsRouteImport } from './routes/my-games_.platforms'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 import { Route as YearInReviewYearRouteImport } from './routes/year-in-review.$year'
 import { Route as UUsernameYearRouteImport } from './routes/u/$username_.$year'
@@ -81,6 +82,11 @@ const ImportSteamRoute = ImportSteamRouteImport.update({
   path: '/import/steam',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MyGamesPlatformsRoute = MyGamesPlatformsRouteImport.update({
+  id: '/my-games_/platforms',
+  path: '/my-games/platforms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
+  '/my-games/platforms': typeof MyGamesPlatformsRoute
   '/u/$username': typeof UUsernameRoute
   '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games/': typeof GamesIndexRoute
@@ -137,6 +144,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
+  '/my-games/platforms': typeof MyGamesPlatformsRoute
   '/u/$username': typeof UUsernameRoute
   '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games': typeof GamesIndexRoute
@@ -156,6 +164,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
+  '/my-games_/platforms': typeof MyGamesPlatformsRoute
   '/u/$username': typeof UUsernameRoute
   '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games/': typeof GamesIndexRoute
@@ -176,6 +185,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/games/$id'
     | '/import/steam'
+    | '/my-games/platforms'
     | '/u/$username'
     | '/year-in-review/$year'
     | '/games/'
@@ -194,6 +204,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/games/$id'
     | '/import/steam'
+    | '/my-games/platforms'
     | '/u/$username'
     | '/year-in-review/$year'
     | '/games'
@@ -212,6 +223,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/games/$id'
     | '/import/steam'
+    | '/my-games_/platforms'
     | '/u/$username'
     | '/year-in-review/$year'
     | '/games/'
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   GamesIdRoute: typeof GamesIdRoute
   ImportSteamRoute: typeof ImportSteamRoute
+  MyGamesPlatformsRoute: typeof MyGamesPlatformsRoute
   UUsernameRoute: typeof UUsernameRoute
   YearInReviewYearRoute: typeof YearInReviewYearRoute
   GamesIndexRoute: typeof GamesIndexRoute
@@ -318,6 +331,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ImportSteamRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/my-games_/platforms': {
+      id: '/my-games_/platforms'
+      path: '/my-games/platforms'
+      fullPath: '/my-games/platforms'
+      preLoaderRoute: typeof MyGamesPlatformsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -367,6 +387,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   GamesIdRoute: GamesIdRoute,
   ImportSteamRoute: ImportSteamRoute,
+  MyGamesPlatformsRoute: MyGamesPlatformsRoute,
   UUsernameRoute: UUsernameRoute,
   YearInReviewYearRoute: YearInReviewYearRoute,
   GamesIndexRoute: GamesIndexRoute,
