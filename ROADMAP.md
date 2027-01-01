@@ -59,8 +59,8 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 
 ## Phase 5: Features, in the order I'd build them
 1. [x] **Steam import.** Adding games by hand was the main barrier, and [Backloggd reportedly still lacks it](https://www.achriom.com/blog/best-backloggd-alternatives/). People paste their Steam profile link, pick games and add them in one go. Games are matched to RAWG through Wikidata, and left out when unsure: with a real library of 674, 521 matched and 152 were left out, many of them betas and demos. An import of any size costs few or no RAWG requests. Nothing about the profile is saved. It came with a privacy page, which Steam's terms require.
-2. **"Pick for me":** choose by mood and available time, then pin the result. It builds on your Up next idea.
-3. **Time to beat,** with total backlog hours, which [other trackers use as a selling point](https://nxto.app/blog/best-game-backlog-trackers). Needs a licensed data source.
+2. [x] **"Pick for me".** People choose one of eight moods, get a random game from their backlog that fits, and can pin it as Up next. Moods come from RAWG's tags, which cost 13 requests for a library of 500, once for everyone. In a trial, nearly every game from the Steam and Nintendo stores fitted a mood, but only about 7 in 10 from older consoles did, as those have few tags; "Surprise me" covers the rest. Available time waits for Time to beat: RAWG's playtime isn't the time to finish a game (7 hours for Hollow Knight, where IGDB says 37).
+3. **Time to beat,** with total backlog hours, which [other trackers use as a selling point](https://nxto.app/blog/best-game-backlog-trackers). Needs a licensed data source. IGDB has times for about half of 187 games tried, often from one or two people, and its free tier is non-commercial. Once there are times, add available time to "Pick for me".
 4. **CSV/JSON export,** then platform owned, a Paused status and replays.
 5. **Year in review:** a shareable card built from finish dates.
 
