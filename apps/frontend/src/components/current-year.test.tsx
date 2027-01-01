@@ -1,10 +1,16 @@
 import type { PublicGame } from "@backlogify/types";
-import { act, type ReactElement } from "react";
+import { act, type ReactElement, type ReactNode } from "react";
 import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Footer from "./Footer/Footer";
 import { LibraryStats } from "./UserGames/LibraryStats";
+
+// The footer links to a page, and nothing here navigates
+vi.mock("@tanstack/react-router", async (original) => ({
+	...(await original<object>()),
+	Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}));
 
 const finished = (id: string, finishedAt: string): PublicGame => ({
 	id,

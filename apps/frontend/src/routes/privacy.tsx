@@ -1,0 +1,125 @@
+import { createFileRoute } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import { canonicalLink, pageMeta } from "../lib/seo";
+
+const ISSUES_URL = "https://github.com/josh-the-dev/backlogify/issues";
+
+export const Route = createFileRoute("/privacy")({
+	head: () => ({
+		meta: pageMeta({
+			title: "Privacy",
+			description:
+				"What Backlogify saves about you, where it is kept, who else sees it, and how to delete it.",
+		}),
+		links: [canonicalLink("/privacy")],
+	}),
+	component: PrivacyPage,
+});
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+	return (
+		<section className="mt-8">
+			<h2 className="text-lg font-semibold">{title}</h2>
+			<div className="text-muted-foreground mt-2 space-y-3 leading-relaxed">
+				{children}
+			</div>
+		</section>
+	);
+}
+
+function ExternalLink({ href, children }: { href: string; children: string }) {
+	return (
+		<a
+			href={href}
+			target="_blank"
+			rel="noopener noreferrer"
+			className="text-primary underline underline-offset-4"
+		>
+			{children}
+		</a>
+	);
+}
+
+function PrivacyPage() {
+	return (
+		<div className="mx-auto w-full max-w-2xl px-6 py-10">
+			<h1 className="font-display text-3xl font-bold tracking-tight">
+				Privacy
+			</h1>
+			<p className="text-muted-foreground mt-3 leading-relaxed">
+				Backlogify keeps what it needs to remember your games. It has no ads and
+				no analytics, and your data isn&apos;t sold.
+			</p>
+
+			<Section title="What is saved">
+				<p>
+					Your library: the games you add, with their status, dates and notes.
+					If you share your backlog, your username too.
+				</p>
+				<p>
+					Your account, including your email address, is handled by{" "}
+					<ExternalLink href="https://clerk.com/legal/privacy">
+						Clerk
+					</ExternalLink>
+					, which also sets the cookies that keep you signed in.
+				</p>
+				<p>
+					The games you viewed recently are kept in your own browser, not on our
+					servers.
+				</p>
+			</Section>
+
+			<Section title="Importing from Steam">
+				<p>
+					When you ask for it, we use the profile link you give us to ask Steam
+					for the games on it, and which ones you played in the last two weeks.
+					We use that once, to show you the list. Your profile, your Steam ID,
+					your playtime and the games you don&apos;t pick are not saved.
+				</p>
+				<p>
+					The games you add become part of your library, like any others. Steam
+					data is provided as is, without any warranty.
+				</p>
+			</Section>
+
+			<Section title="Who can see it">
+				<p>
+					Only you, unless you turn on sharing. Then anyone with your link can
+					see your games, their status and dates. Notes always stay private.
+				</p>
+				<p>
+					Game pages show roughly how many people have a game, rounded down and
+					only once at least five do.
+				</p>
+				<p>
+					Covers load from RAWG and IGDB, so those sites see your IP address, as
+					any site does when your browser loads a picture from it.
+				</p>
+			</Section>
+
+			<Section title="Where it is kept">
+				<p>
+					Your library is stored in the Netherlands, on servers run by{" "}
+					<ExternalLink href="https://railway.com/legal/privacy">
+						Railway
+					</ExternalLink>
+					. Your IP address is used for a moment to stop abuse.
+				</p>
+			</Section>
+
+			<Section title="Deleting it">
+				<p>
+					You can remove any game from My Games. Deleting your account, under
+					Manage account in the menu behind your picture, deletes your library
+					and your public page with it. Your account's ID is kept a little
+					longer, so nothing can be saved to it by accident.
+				</p>
+				<p>
+					Questions? Ask on{" "}
+					<ExternalLink href={ISSUES_URL}>GitHub</ExternalLink>. That page is
+					public, so leave out anything private.
+				</p>
+			</Section>
+		</div>
+	);
+}

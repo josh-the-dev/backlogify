@@ -12,11 +12,13 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as MyGamesRouteImport } from './routes/my-games'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesIdRouteImport } from './routes/games/$id'
+import { Route as ImportSteamRouteImport } from './routes/import.steam'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
 
 const IndexRoute = IndexRouteImport.update({
@@ -32,6 +34,11 @@ const SplatRoute = SplatRouteImport.update({
 const MyGamesRoute = MyGamesRouteImport.update({
   id: '/my-games',
   path: '/my-games',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SignInRoute = SignInRouteImport.update({
@@ -59,6 +66,11 @@ const GamesIdRoute = GamesIdRouteImport.update({
   path: '/games/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ImportSteamRoute = ImportSteamRouteImport.update({
+  id: '/import/steam',
+  path: '/import/steam',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const UUsernameRoute = UUsernameRouteImport.update({
   id: '/u/$username',
   path: '/u/$username',
@@ -69,10 +81,12 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
+  '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
   '/games/': typeof GamesIndexRoute
 }
@@ -80,10 +94,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
+  '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
   '/games': typeof GamesIndexRoute
 }
@@ -92,10 +108,12 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/my-games': typeof MyGamesRoute
+  '/privacy': typeof PrivacyRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/games/$id': typeof GamesIdRoute
+  '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
   '/games/': typeof GamesIndexRoute
 }
@@ -105,10 +123,12 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/my-games'
+    | '/privacy'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
     | '/games/$id'
+    | '/import/steam'
     | '/u/$username'
     | '/games/'
   fileRoutesByTo: FileRoutesByTo
@@ -116,10 +136,12 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/my-games'
+    | '/privacy'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
     | '/games/$id'
+    | '/import/steam'
     | '/u/$username'
     | '/games'
   id:
@@ -127,10 +149,12 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/my-games'
+    | '/privacy'
     | '/sign-in'
     | '/sign-up'
     | '/sitemap.xml'
     | '/games/$id'
+    | '/import/steam'
     | '/u/$username'
     | '/games/'
   fileRoutesById: FileRoutesById
@@ -139,10 +163,12 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   MyGamesRoute: typeof MyGamesRoute
+  PrivacyRoute: typeof PrivacyRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   GamesIdRoute: typeof GamesIdRoute
+  ImportSteamRoute: typeof ImportSteamRoute
   UUsernameRoute: typeof UUsernameRoute
   GamesIndexRoute: typeof GamesIndexRoute
 }
@@ -168,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/my-games'
       fullPath: '/my-games'
       preLoaderRoute: typeof MyGamesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sign-in': {
@@ -205,6 +238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GamesIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/import/steam': {
+      id: '/import/steam'
+      path: '/import/steam'
+      fullPath: '/import/steam'
+      preLoaderRoute: typeof ImportSteamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/u/$username': {
       id: '/u/$username'
       path: '/u/$username'
@@ -219,10 +259,12 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   MyGamesRoute: MyGamesRoute,
+  PrivacyRoute: PrivacyRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   GamesIdRoute: GamesIdRoute,
+  ImportSteamRoute: ImportSteamRoute,
   UUsernameRoute: UUsernameRoute,
   GamesIndexRoute: GamesIndexRoute,
 }

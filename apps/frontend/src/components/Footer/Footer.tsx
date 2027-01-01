@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useCurrentYear } from "@/lib/current-year";
+import { Link } from "@tanstack/react-router";
 import { Coffee } from "lucide-react";
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -72,6 +73,12 @@ export default function Footer() {
 				<div className="flex flex-col items-center gap-1">
 					<p className="text-sm">&copy; {year} Joshua Grant</p>
 
+					<Link
+						to="/privacy"
+						className="hover:text-foreground text-xs underline transition"
+					>
+						Privacy
+					</Link>
 					<a
 						href="https://rawg.io"
 						target="_blank"

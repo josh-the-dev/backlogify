@@ -15,7 +15,12 @@ export const Route = createFileRoute("/sitemap.xml")({
 					return new Response("Sitemap unavailable", { status: 503 });
 				}
 
-				const paths = ["/", "/games", ...games.ids.map((id) => `/games/${id}`)];
+				const paths = [
+					"/",
+					"/games",
+					"/privacy",
+					...games.ids.map((id) => `/games/${id}`),
+				];
 				const urls = paths
 					.map((path) => `<url><loc>${SITE_URL}${path}</loc></url>`)
 					.join("\n");
