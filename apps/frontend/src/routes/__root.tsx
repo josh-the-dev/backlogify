@@ -18,7 +18,8 @@ import { SHARE_IMAGE } from "../lib/seo";
 import { SearchCommand } from "../components/SearchCommand";
 import Header from "../components/Header";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
-import appCss from "../styles.css?url";
+// Start adds the link, or puts the styles in the page (see server.ts)
+import "../styles.css";
 
 interface MyRouterContext {
 	queryClient: QueryClient;
@@ -54,10 +55,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{ name: "twitter:image", content: SHARE_IMAGE },
 		],
 		links: [
-			{
-				rel: "stylesheet",
-				href: appCss,
-			},
 			{
 				rel: "icon",
 				type: "image/svg+xml",

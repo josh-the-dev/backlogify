@@ -6,7 +6,12 @@ import { nitro } from "nitro/vite";
 
 const config = defineConfig({
 	resolve: { tsconfigPaths: true },
-	plugins: [tailwindcss(), tanstackStart(), nitro(), viteReact()],
+	plugins: [
+		tailwindcss(),
+		tanstackStart({ server: { build: { inlineCss: true } } }),
+		nitro(),
+		viteReact(),
+	],
 	optimizeDeps: {
 		include: ["@clerk/tanstack-react-start"],
 	},
