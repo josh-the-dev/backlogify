@@ -2,6 +2,7 @@ import { HttpException, HttpStatus, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type {
 	RawgGameDetails,
+	RawgRedirect,
 	RawgScreenshotsResponse,
 	RawgSearchResponse,
 	RawgStoresResponse,
@@ -121,6 +122,29 @@ export class RawgService {
 		return this.fetchFromRawg<RawgGameDetails>(
 			`/games/${id}`,
 			`get game details for ID "${id}"`,
+		);
+	}
+
+	/** Like getGameDetails, and follows a slug that has changed. */
+	async getGameBySlug(slug: string): Promise<RawgGameDetails> {
+		const ask = (name: string) =>
+			this.fetchFromRawg<RawgGameDetails | RawgRedirect>(
+				`/games/${encodeURIComponent(name)}`,
+				`get game by slug "${name}"`,
+			);
+		let game = await ask(slug);
+		if ("redirect" in game) game = await ask(game.slug);
+		if ("redirect" in game || !game.id || !game.name) {
+			throw new HttpException("Not found on RAWG", HttpStatus.NOT_FOUND);
+		}
+		return game;
+	}
+
+	/** Games sold on Steam, the most popular first, 40 to a page. */
+	async getSteamGames(page: number): Promise<RawgSearchResponse> {
+		return this.fetchFromRawg<RawgSearchResponse>(
+			`/games?stores=1&ordering=-added&page=${page}&page_size=40`,
+			`get Steam games (page ${page})`,
 		);
 	}
 

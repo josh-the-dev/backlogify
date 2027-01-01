@@ -8,6 +8,6 @@ import { WikidataService } from "./wikidata.service";
 @Module({
 	imports: [RawgModule],
 	providers: [CoverMatcher, CoversService, IgdbService, WikidataService],
-	exports: [CoversService],
+	exports: [CoversService, WikidataService],
 })
 export class CoversModule {}

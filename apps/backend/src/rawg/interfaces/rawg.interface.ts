@@ -31,6 +31,12 @@ export interface RawgStoresResponse {
 	results: RawgStoreLink[];
 }
 
+/** How RAWG answers for a slug it has since changed. */
+export interface RawgRedirect {
+	redirect: true;
+	slug: string;
+}
+
 export interface RawgGameDetails {
 	id: number;
 	slug?: string;
