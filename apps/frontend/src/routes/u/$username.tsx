@@ -23,6 +23,7 @@ export const Route = createFileRoute("/u/$username")({
 			publicBacklogQueryOptions(params.username),
 		);
 		if (!backlog) throw notFound();
+		// Social cards are landscape, like RAWG's pictures and unlike box art
 		const cover =
 			backlog.games.find((g) => g.pinnedAt)?.coverUrl ??
 			backlog.games[0]?.coverUrl ??

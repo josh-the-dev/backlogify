@@ -35,6 +35,7 @@ export function QuickAddButton({ game }: { game: GameSearchResult }) {
 			externalServiceId: game.id.toString(),
 			name: game.name,
 			coverUrl: game.coverUrl ?? undefined,
+			boxArtUrl: game.boxArtUrl ?? undefined,
 			status: "backlog",
 		});
 	};

@@ -164,6 +164,8 @@ test.describe("a game's cover", () => {
 	const LARGE = Array.from({ length: 289 }, (_, i) => ({
 		name: `Game ${i}`,
 		coverUrl: `https://media.rawg.io/media/games/${i}/cover.jpg`,
+		// Half of them, as in a real library
+		art: i % 2 === 0 ? `art${i}` : undefined,
 	}));
 
 	for (const view of ["grid", "list"]) {

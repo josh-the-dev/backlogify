@@ -13,12 +13,46 @@ const WIDTHS = {
 
 export type CoverSize = keyof typeof WIDTHS;
 
+export interface CoverSource {
+	src: string;
+	srcSet?: string;
+}
+
+/**
+ * Pictures to try in turn: IGDB's box art, then RAWG's small copy, then its
+ * original. Box art can vanish, and RAWG might not have a copy of every cover.
+ * Without a size, RAWG's original is the only copy of it used.
+ */
+export function coverChoices(
+	coverUrl: string | null,
+	boxArtUrl: string | null | undefined,
+	size?: CoverSize,
+): CoverSource[] {
+	const choices: CoverSource[] = [];
+	if (boxArtUrl) choices.push(boxArtSources(boxArtUrl, size));
+	if (coverUrl && size) choices.push(coverSources(coverUrl, size));
+	if (coverUrl) choices.push({ src: coverUrl });
+	return choices;
+}
+
+/* IGDB's sizes: cover_small is 90 x 128 at most, cover_big 264 x 374, and _2x
+   doubles either. The backend sends cover_big. */
+function boxArtSources(boxArtUrl: string, size?: CoverSize): CoverSource {
+	const src =
+		size === "thumb"
+			? boxArtUrl.replace("/t_cover_big/", "/t_cover_small/")
+			: boxArtUrl;
+	const sharp = src.replace(/\/t_(cover_small|cover_big)\//, "/t_$1_2x/");
+	// Both, as React preloads only what is in srcSet
+	return { src, srcSet: `${src} 1x, ${sharp} 2x` };
+}
+
 /**
  * The same cover at a size fit for where it's shown. Originals can be several
  * megabytes, which adds up in a library of hundreds. Covers from anywhere else
  * are left alone.
  */
-export function coverSources(coverUrl: string, size: CoverSize) {
+export function coverSources(coverUrl: string, size: CoverSize): CoverSource {
 	const path = coverUrl.startsWith(RAWG_MEDIA)
 		? coverUrl.slice(RAWG_MEDIA.length)
 		: "";

@@ -183,10 +183,14 @@ function withUpdate(
 class GameDatabaseError extends Error {}
 
 /**
- * The name and cover only show the game until it is saved. The backend looks
+ * The name and covers only show the game until it is saved. The backend looks
  * them up itself, so they are never sent.
  */
-type NewGame = AddUserGame & { name: string; coverUrl?: string };
+type NewGame = AddUserGame & {
+	name: string;
+	coverUrl?: string;
+	boxArtUrl?: string;
+};
 
 const tempId = (game: NewGame) => `${TEMP_ID_PREFIX}${game.externalServiceId}`;
 
@@ -211,6 +215,7 @@ export function useAddUserGame() {
 					externalServiceId: game.externalServiceId,
 					name: game.name,
 					coverUrl: game.coverUrl ?? null,
+					boxArtUrl: game.boxArtUrl ?? null,
 					addedAt: now.toISOString(),
 					...applyGameUpdate(NEW_GAME, { status: game.status }, now),
 				},

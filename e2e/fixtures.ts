@@ -2,8 +2,9 @@ import { test as base, expect, type Page } from "@playwright/test";
 
 export const test = base.extend({
 	context: async ({ context }, use) => {
-		// The fake RAWG's covers don't exist, so don't ask the real one for them
+		// The fake covers don't exist, so don't ask the real sites for them
 		await context.route("https://media.rawg.io/**", (route) => route.abort());
+		await context.route("https://images.igdb.com/**", (route) => route.abort());
 		await use(context);
 	},
 });

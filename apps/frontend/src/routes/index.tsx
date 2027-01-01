@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { GameCover } from "../components/GameSearch/GameCover";
 import { canonicalLink, SITE_URL, structuredData } from "../lib/seo";
 import {
 	popularGamesQueryOptions,
@@ -50,7 +51,9 @@ function CoverMarquee() {
 	// The cache is shared with the search page, which can load more pages;
 	// pin the marquee to page one so its length and speed stay stable
 	const popularQuery = useInfiniteQuery(popularGamesQueryOptions());
-	const covers = (popularQuery.data?.pages[0] ?? []).filter((g) => g.coverUrl);
+	const covers = (popularQuery.data?.pages[0] ?? []).filter(
+		(g) => g.boxArtUrl || g.coverUrl,
+	);
 
 	if (popularQuery.isLoading) {
 		return (
@@ -79,12 +82,11 @@ function CoverMarquee() {
 						aria-hidden={i >= covers.length || undefined}
 						className="w-28 shrink-0 sm:w-36"
 					>
-						<img
-							data-cover="tile"
-							src={game.coverUrl ?? undefined}
-							alt={game.name}
-							loading="lazy"
-							className="border-border/60 aspect-[3/4] w-full rounded-md border object-cover transition-opacity duration-200 hover:opacity-75"
+						<GameCover
+							name={game.name}
+							coverUrl={game.coverUrl}
+							boxArtUrl={game.boxArtUrl}
+							className="border-border/60 aspect-[3/4] w-full rounded-md border transition-opacity duration-200 hover:opacity-75"
 						/>
 					</Link>
 				))}

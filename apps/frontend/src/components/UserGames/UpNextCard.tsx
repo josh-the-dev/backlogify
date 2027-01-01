@@ -40,6 +40,7 @@ function Slot({
 					<GameCover
 						name={game.name}
 						coverUrl={game.coverUrl}
+						boxArtUrl={game.boxArtUrl}
 						size="tile"
 						className="aspect-[3/4] w-24 rounded-lg border border-white/10 shadow-lg transition-transform duration-300 motion-safe:hover:scale-[1.03] sm:w-32"
 					/>

@@ -204,6 +204,9 @@ async function startServers() {
 			...dbEnv,
 			PORT: API_PORT,
 			RAWG_API_KEY: "fake",
+			// Never the real keys, which the backend would read from its .env
+			IGDB_CLIENT_ID: "fake",
+			IGDB_CLIENT_SECRET: "fake",
 			CLERK_WEBHOOK_SIGNING_SECRET: `whsec_${WEBHOOK_SECRET}`,
 		});
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {

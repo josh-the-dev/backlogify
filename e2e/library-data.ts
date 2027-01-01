@@ -12,6 +12,8 @@ export interface TestGame {
 	finishedAt?: string;
 	pinned?: boolean;
 	coverUrl?: string;
+	/** Its box art's image ID on IGDB */
+	art?: string;
 }
 
 /** Replaces the signed-in user's library, in the throwaway test database. */
@@ -38,6 +40,21 @@ export async function fillLibrary(games: TestGame[]) {
 	await client.connect();
 	try {
 		await client.query("DELETE FROM user_games WHERE user_id = $1", [userId]);
+		// Only these games: others belong to tests running alongside
+		await client.query(
+			"DELETE FROM game_covers WHERE external_service_id ~ '^5[0-9]{3}$'",
+		);
+		await client.query(
+			`INSERT INTO game_covers (external_service_id, igdb_id, image_id)
+			SELECT * FROM json_to_recordset($1) AS art (id text, igdb int, image text)`,
+			[
+				JSON.stringify(
+					games.flatMap(({ art }, i) =>
+						art ? { id: String(5000 + i), igdb: i + 1, image: art } : [],
+					),
+				),
+			],
+		);
 		await client.query(
 			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at)
 			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at

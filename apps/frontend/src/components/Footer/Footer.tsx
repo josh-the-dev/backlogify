@@ -80,6 +80,14 @@ export default function Footer() {
 					>
 						Powered by <span className="font-semibold underline">RAWG</span>
 					</a>
+					<a
+						href="https://www.igdb.com"
+						target="_blank"
+						rel="noopener noreferrer"
+						className="hover:text-foreground text-xs transition"
+					>
+						Covers from <span className="font-semibold underline">IGDB</span>
+					</a>
 				</div>
 			</div>
 		</footer>

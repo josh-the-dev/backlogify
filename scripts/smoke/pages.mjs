@@ -1,7 +1,15 @@
 // What a crawler gets from the production build
 import { createHmac } from "node:crypto";
 import http from "node:http";
-import { GAME, MISSING_GAME, OUTAGE_GAME, QUIET_GAME } from "./fake-rawg.mjs";
+import { setTimeout as sleep } from "node:timers/promises";
+import {
+	ART_GAME,
+	ART_IMAGE,
+	GAME,
+	MISSING_GAME,
+	OUTAGE_GAME,
+	QUIET_GAME,
+} from "./fake-rawg.mjs";
 
 const GOOGLEBOT =
 	"Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
@@ -39,6 +47,7 @@ export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, n
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
 	.join(", ")};
 INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true);
+INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', 2, 'gta1');
 ${sharedSql}`;
 
 // fetch won't send a custom Host header
@@ -232,6 +241,19 @@ export async function checkPages(web, get, expect) {
 		breadcrumbs.itemListElement.map(({ name }) => name).join(" > "),
 		"Games > Grand Theft </script> Auto",
 	);
+
+	// Box art is found in the background, so it isn't there the first time. Cards
+	// on social sites are landscape, so they keep RAWG's picture.
+	for (let i = 0; ; i++) {
+		if ((await page("/")).html.includes(ART_IMAGE)) break;
+		if (i === 20) throw new Error(`no box art for game ${ART_GAME}`);
+		await sleep(250);
+	}
+	const withArt = (await page(`/games/${GAME}`)).html;
+	expect("box art on the page", withArt.includes("t_cover_big/gta1"), true);
+	const card = /<meta property="og:image" content="([^"]*)/.exec(withArt)?.[1];
+	expect("card image", card, "https://media.rawg.io/media/games/gta.jpg");
+	expect("structured data image", game.image, card);
 
 	// A number in the URL is parsed as one, but is still a search
 	const numeric = await get(`${web}/games?query=2048`, { redirect: "follow" });

@@ -29,6 +29,7 @@ function PlayingGame({
 				<GameCover
 					name=""
 					coverUrl={game.coverUrl}
+					boxArtUrl={game.boxArtUrl}
 					size="thumb"
 					className="h-14 w-10.5 rounded border border-white/10 text-[0.625rem]"
 				/>

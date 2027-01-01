@@ -33,6 +33,7 @@ interface AddToBacklogButtonProps {
 	externalServiceId: string;
 	name: string;
 	coverUrl?: string | null;
+	boxArtUrl?: string | null;
 	size?: "sm" | "md";
 }
 
@@ -40,6 +41,7 @@ export function AddToBacklogButton({
 	externalServiceId,
 	name,
 	coverUrl,
+	boxArtUrl,
 	size = "md",
 }: AddToBacklogButtonProps) {
 	const addGame = useAddUserGame();
@@ -60,6 +62,7 @@ export function AddToBacklogButton({
 			externalServiceId,
 			name,
 			coverUrl: coverUrl ?? undefined,
+			boxArtUrl: boxArtUrl ?? undefined,
 			status: "backlog",
 		});
 	};

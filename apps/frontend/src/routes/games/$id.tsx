@@ -47,6 +47,7 @@ export const Route = createFileRoute("/games/$id")({
 			id: game.id,
 			name: game.name,
 			coverUrl: game.coverUrl,
+			boxArtUrl: game.boxArtUrl,
 			releaseDate: game.releaseDate,
 			metacritic: null,
 		});
@@ -54,6 +55,7 @@ export const Route = createFileRoute("/games/$id")({
 			id: game.id,
 			title: game.name,
 			description: toMetaDescription(game.description),
+			// Social cards are landscape, like RAWG's pictures and unlike box art
 			image: game.coverUrl,
 			releaseDate: game.releaseDate,
 			genres: game.genres,

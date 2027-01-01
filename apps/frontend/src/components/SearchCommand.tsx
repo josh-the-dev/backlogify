@@ -171,6 +171,7 @@ function GameResult({
 			<GameCover
 				name={game.name}
 				coverUrl={game.coverUrl}
+				boxArtUrl={game.boxArtUrl}
 				className="h-12 w-9 shrink-0 rounded"
 			/>
 			<span className="truncate">{game.name}</span>

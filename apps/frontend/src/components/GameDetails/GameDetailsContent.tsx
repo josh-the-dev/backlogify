@@ -36,6 +36,7 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 					key={game.id}
 					name={game.name}
 					coverUrl={game.coverUrl}
+					boxArtUrl={game.boxArtUrl}
 					size="page"
 					className="aspect-[3/4] w-40 shrink-0 rounded-xl border border-white/10 bg-cover bg-center shadow-2xl sm:w-52"
 				/>
@@ -51,6 +52,7 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 							externalServiceId={game.id.toString()}
 							name={game.name}
 							coverUrl={game.coverUrl}
+							boxArtUrl={game.boxArtUrl}
 						/>
 						<Show when="signed-in">
 							<PlayNextButton externalServiceId={game.id.toString()} />
