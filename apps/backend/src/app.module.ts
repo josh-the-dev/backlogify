@@ -16,6 +16,7 @@ import { DatabaseModule } from "./database";
 import { GamesModule } from "./games/games.module";
 import { HealthModule } from "./health/health.module";
 import { ProfilesModule } from "./profiles/profiles.module";
+import { SteamModule } from "./steam/steam.module";
 import { UserGamesModule } from "./user-games/user-games.module";
 
 const envSchema = z.object({
@@ -28,6 +29,8 @@ const envSchema = z.object({
 	// For box art. Without both, games keep RAWG's pictures.
 	IGDB_CLIENT_ID: z.string().optional(),
 	IGDB_CLIENT_SECRET: z.string().optional(),
+	// For Steam import. Without it there is none.
+	STEAM_API_KEY: z.string().optional(),
 	API_KEY: z.string(),
 	FRONTEND_URL: z.string().default("http://localhost:3000"),
 	PORT: z.coerce.number().default(3001),
@@ -52,6 +55,7 @@ const envSchema = z.object({
 		GamesModule,
 		HealthModule,
 		ProfilesModule,
+		SteamModule,
 		UserGamesModule,
 	],
 	providers: [
