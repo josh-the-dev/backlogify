@@ -11,6 +11,7 @@ import {
 	boolean,
 	check,
 	integer,
+	primaryKey,
 } from "drizzle-orm/pg-core";
 
 export const gameStatusEnum = pgEnum("game_status", [
@@ -101,3 +102,29 @@ export const gameCovers = pgTable("game_covers", {
 	checkedAt: timestamp("checked_at").notNull().defaultNow(),
 });
 export type MatchedBy = "wikidata" | "steam" | "name";
+
+// Wikidata's links from Steam games to RAWG ones, with what RAWG says about
+// each, so an import rarely has to ask either. Whether a link can be trusted
+// is decided when it is used (see steam-matching.ts). It says nothing about
+// who has a game.
+export const steamGames = pgTable(
+	"steam_games",
+	{
+		steamAppId: integer("steam_app_id").notNull(),
+		rawgSlug: varchar("rawg_slug", { length: 255 }).notNull(),
+		// When Wikidata says it came out, on any platform
+		years: integer("years").array().notNull(),
+		// These four are null until RAWG has been asked, and the first three stay
+		// null if it has no such game
+		rawgId: varchar("rawg_id", { length: 255 }),
+		name: varchar("name", { length: 500 }),
+		coverUrl: text("cover_url"),
+		checkedAt: timestamp("checked_at"),
+		// YYYY-MM-DD, if RAWG knows
+		released: varchar("released", { length: 10 }),
+	},
+	(table) => [
+		primaryKey({ columns: [table.steamAppId, table.rawgSlug] }),
+		index("steam_games_rawg_id_idx").on(table.rawgId),
+	],
+);

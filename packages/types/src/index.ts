@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { parseSteamProfile } from "./steam.js";
 
 // Zod schemas are the single source of truth for API shapes: the backend
 // validates requests and serializes responses with them (and Swagger is
@@ -183,6 +184,79 @@ export const paginationSchema = z.object({
 });
 export type Pagination = z.output<typeof paginationSchema>;
 
+// Steam import types
+
+/** The most games one import request takes. Repeat it for more. */
+export const MAX_IMPORT = 1000;
+
+export const importGamesSchema = z
+	.object({ games: z.array(addUserGameSchema).min(1).max(MAX_IMPORT) })
+	.meta({ id: "ImportGames" });
+export type ImportGames = z.output<typeof importGamesSchema>;
+
+export const importResultSchema = z
+	.object({
+		added: z.number().int().meta({ example: 42 }),
+		alreadyOwned: z.number().int().meta({
+			example: 3,
+			description: "Already in the library, and left unchanged",
+		}),
+		unknown: z.number().int().meta({
+			example: 0,
+			description: "Not games this import offers, so not added",
+		}),
+	})
+	.meta({ id: "ImportResult" });
+export type ImportResult = z.output<typeof importResultSchema>;
+
+export const steamStatusSchema = z
+	.object({ enabled: z.boolean().meta({ example: true }) })
+	.meta({ id: "SteamStatus" });
+export type SteamStatus = z.output<typeof steamStatusSchema>;
+
+export const steamProfileSchema = z
+	.object({
+		profile: z
+			.string()
+			.max(200)
+			.refine((text) => parseSteamProfile(text) !== null, {
+				message: "Not a Steam profile",
+			})
+			.meta({ example: "https://steamcommunity.com/id/gabelogannewell" }),
+	})
+	.meta({ id: "SteamProfile" });
+
+export const steamGameSchema = z
+	.object({
+		steamName: z.string().meta({ example: "Portal 2" }),
+		playedRecently: z.boolean().meta({
+			example: false,
+			description: "Whether it was played in the last two weeks",
+		}),
+		game: gameSearchResultSchema
+			.omit({ metacritic: true })
+			.meta({ id: "SteamGameMatch" }),
+	})
+	.meta({ id: "SteamGame" });
+export type SteamGame = z.output<typeof steamGameSchema>;
+
+export const steamLibrarySchema = z
+	.object({
+		status: z.enum(["found", "private", "no-profile"]).meta({
+			description:
+				"private means Steam shared no games, usually because of the profile's privacy settings",
+		}),
+		games: z.array(steamGameSchema),
+		pending: z.array(z.string()).meta({
+			description: "Steam names of games still being matched",
+		}),
+		unmatched: z.array(z.string()).meta({
+			description: "Steam names of games left out, as no match was certain",
+		}),
+	})
+	.meta({ id: "SteamLibrary" });
+export type SteamLibrary = z.output<typeof steamLibrarySchema>;
+
 // Public sharing types
 
 // 3-30 chars, starts and ends alphanumeric, allows - and _ in the middle.
@@ -274,6 +348,7 @@ export const publicBacklogSchema = z
 export type PublicBacklog = z.output<typeof publicBacklogSchema>;
 
 export * from "./game-rules.js";
+export * from "./steam.js";
 
 // API error type
 export interface ApiError {
