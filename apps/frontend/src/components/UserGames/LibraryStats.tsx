@@ -1,5 +1,6 @@
 import type { PublicGame } from "@backlogify/types";
 import { formatDistanceToNowStrict } from "date-fns";
+import { useCurrentYear } from "../../lib/current-year";
 import { computeLibraryStats } from "../../lib/library-stats";
 
 function StatTile({
@@ -25,10 +26,10 @@ function StatTile({
 /** Stats strip under the My Games header. Renders nothing for an empty
  *  library; the page's empty state covers that. */
 export function LibraryStats({ games }: { games: PublicGame[] }) {
+	const year = useCurrentYear();
 	if (games.length === 0) return null;
 
-	const stats = computeLibraryStats(games);
-	const year = new Date().getFullYear();
+	const stats = computeLibraryStats(games, year);
 
 	return (
 		<dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">

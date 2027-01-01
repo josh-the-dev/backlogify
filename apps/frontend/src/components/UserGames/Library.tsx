@@ -2,6 +2,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GAME_GRID_CLASSES } from "@/constants/game-grid";
+import { useCurrentYear } from "@/lib/current-year";
 import { computeLibraryStats } from "@/lib/library-stats";
 import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
 import type { UserGame } from "@backlogify/types";
@@ -131,8 +132,9 @@ function Actions() {
 }
 
 function StatsLine({ games }: { games: UserGame[] }) {
+	const year = useCurrentYear();
 	const { total, played, completionRate, finishedThisYear } =
-		computeLibraryStats(games);
+		computeLibraryStats(games, year);
 	const strong = (value: number) => (
 		<span className="text-foreground font-semibold">{value}</span>
 	);
@@ -147,7 +149,7 @@ function StatsLine({ games }: { games: UserGame[] }) {
 			)}
 			{finishedThisYear > 0 && (
 				<>
-					, {strong(finishedThisYear)} of them in {new Date().getFullYear()}
+					, {strong(finishedThisYear)} of them in {year}
 				</>
 			)}
 		</>

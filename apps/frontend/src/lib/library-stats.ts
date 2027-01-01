@@ -12,12 +12,13 @@ export interface LibraryStats {
 
 /**
  * Aggregates the library for the stats strip on My Games. Dates arrive as
- * ISO strings. A finish date is a calendar day, so its year is read as
- * written instead of being converted to local time.
+ * ISO strings, and the year is the visitor's (useCurrentYear). A finish date
+ * is a calendar day, so its year is read as written instead of being converted
+ * to local time.
  */
 export function computeLibraryStats(
 	games: PublicGame[],
-	now: Date = new Date(),
+	year: number,
 ): LibraryStats {
 	const total = games.length;
 	const played = games.filter((g) => g.status === "played").length;
@@ -26,7 +27,7 @@ export function computeLibraryStats(
 		(g) =>
 			g.status === "played" &&
 			g.finishedAt &&
-			finishDay(g.finishedAt).startsWith(`${now.getFullYear()}-`),
+			finishDay(g.finishedAt).startsWith(`${year}-`),
 	).length;
 
 	let oldestBacklog: LibraryStats["oldestBacklog"] = null;

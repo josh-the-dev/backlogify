@@ -2,7 +2,7 @@ import type { PublicGame } from "@backlogify/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computeLibraryStats } from "./library-stats";
 
-const NOW = new Date("2026-06-12T12:00:00.000Z");
+const YEAR = 2026;
 
 function game(overrides: Partial<PublicGame>): PublicGame {
 	return {
@@ -22,7 +22,7 @@ describe("computeLibraryStats", () => {
 	afterEach(() => vi.unstubAllEnvs());
 
 	it("returns zeros and no oldest entry for an empty library", () => {
-		const stats = computeLibraryStats([], NOW);
+		const stats = computeLibraryStats([], YEAR);
 
 		expect(stats).toEqual({
 			total: 0,
@@ -40,7 +40,7 @@ describe("computeLibraryStats", () => {
 				game({ status: "backlog" }),
 				game({ status: "abandoned" }),
 			],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.total).toBe(3);
@@ -61,7 +61,7 @@ describe("computeLibraryStats", () => {
 				}),
 				game({ status: "backlog", finishedAt: null }),
 			],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.finishedThisYear).toBe(1);
@@ -80,7 +80,7 @@ describe("computeLibraryStats", () => {
 					finished("2026-01-01T00:00:00.000Z"),
 					finished("2026-12-31T00:00:00.000Z"),
 				],
-				NOW,
+				YEAR,
 			);
 
 			expect(stats.finishedThisYear).toBe(2);
@@ -90,7 +90,7 @@ describe("computeLibraryStats", () => {
 	it("ignores a finish date on a game that isn't played", () => {
 		const stats = computeLibraryStats(
 			[game({ status: "playing", finishedAt: "2026-02-10T00:00:00.000Z" })],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.finishedThisYear).toBe(0);
@@ -113,7 +113,7 @@ describe("computeLibraryStats", () => {
 					addedAt: "2024-01-01T00:00:00.000Z",
 				}),
 			],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.oldestBacklog?.name).toBe("Oldest Backlog");
@@ -123,7 +123,7 @@ describe("computeLibraryStats", () => {
 	it("returns no oldest entry when nothing is in the backlog", () => {
 		const stats = computeLibraryStats(
 			[game({ status: "playing" }), game({ status: "played" })],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.oldestBacklog).toBeNull();
@@ -141,7 +141,7 @@ describe("computeLibraryStats", () => {
 					addedAt: "2024-11-02T00:00:00.000Z",
 				}),
 			],
-			NOW,
+			YEAR,
 		);
 
 		expect(stats.finishedThisYear).toBe(1);

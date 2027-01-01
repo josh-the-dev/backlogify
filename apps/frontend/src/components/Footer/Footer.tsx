@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { useCurrentYear } from "@/lib/current-year";
 import { Coffee } from "lucide-react";
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -28,8 +29,10 @@ function LinkedInIcon({ className }: { className?: string }) {
 }
 
 export default function Footer() {
+	const year = useCurrentYear();
+
 	return (
-		<footer className="w-full border-t border-border bg-background py-6 text-muted-foreground">
+		<footer className="border-border bg-background text-muted-foreground w-full border-t py-6">
 			<div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4">
 				<div className="flex items-center gap-3">
 					<Button variant="outline" size="sm" asChild className="gap-2">
@@ -67,15 +70,13 @@ export default function Footer() {
 				</div>
 
 				<div className="flex flex-col items-center gap-1">
-					<p className="text-sm">
-						&copy; {new Date().getFullYear()} Joshua Grant
-					</p>
+					<p className="text-sm">&copy; {year} Joshua Grant</p>
 
 					<a
 						href="https://rawg.io"
 						target="_blank"
 						rel="noopener noreferrer"
-						className="text-xs transition hover:text-foreground"
+						className="hover:text-foreground text-xs transition"
 					>
 						Powered by <span className="font-semibold underline">RAWG</span>
 					</a>
