@@ -20,6 +20,10 @@ import { Route as GamesIndexRouteImport } from './routes/games/index'
 import { Route as GamesIdRouteImport } from './routes/games/$id'
 import { Route as ImportSteamRouteImport } from './routes/import.steam'
 import { Route as UUsernameRouteImport } from './routes/u/$username'
+import { Route as YearInReviewYearRouteImport } from './routes/year-in-review.$year'
+import { Route as UUsernameYearRouteImport } from './routes/u/$username_.$year'
+import { Route as YearInReviewYearCardDotpngRouteImport } from './routes/year-in-review.$year_.card[.]png'
+import { Route as UUsernameYearCardDotpngRouteImport } from './routes/u/$username_.$year_.card[.]png'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +80,27 @@ const UUsernameRoute = UUsernameRouteImport.update({
   path: '/u/$username',
   getParentRoute: () => rootRouteImport,
 } as any)
+const YearInReviewYearRoute = YearInReviewYearRouteImport.update({
+  id: '/year-in-review/$year',
+  path: '/year-in-review/$year',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UUsernameYearRoute = UUsernameYearRouteImport.update({
+  id: '/u/$username_/$year',
+  path: '/u/$username/$year',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const YearInReviewYearCardDotpngRoute =
+  YearInReviewYearCardDotpngRouteImport.update({
+    id: '/year-in-review/$year_/card.png',
+    path: '/year-in-review/$year/card.png',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const UUsernameYearCardDotpngRoute = UUsernameYearCardDotpngRouteImport.update({
+  id: '/u/$username_/$year_/card.png',
+  path: '/u/$username/$year/card.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -88,7 +113,11 @@ export interface FileRoutesByFullPath {
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
+  '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games/': typeof GamesIndexRoute
+  '/u/$username/$year': typeof UUsernameYearRoute
+  '/year-in-review/$year/card.png': typeof YearInReviewYearCardDotpngRoute
+  '/u/$username/$year/card.png': typeof UUsernameYearCardDotpngRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -101,7 +130,11 @@ export interface FileRoutesByTo {
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
+  '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games': typeof GamesIndexRoute
+  '/u/$username/$year': typeof UUsernameYearRoute
+  '/year-in-review/$year/card.png': typeof YearInReviewYearCardDotpngRoute
+  '/u/$username/$year/card.png': typeof UUsernameYearCardDotpngRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -115,7 +148,11 @@ export interface FileRoutesById {
   '/games/$id': typeof GamesIdRoute
   '/import/steam': typeof ImportSteamRoute
   '/u/$username': typeof UUsernameRoute
+  '/year-in-review/$year': typeof YearInReviewYearRoute
   '/games/': typeof GamesIndexRoute
+  '/u/$username_/$year': typeof UUsernameYearRoute
+  '/year-in-review/$year_/card.png': typeof YearInReviewYearCardDotpngRoute
+  '/u/$username_/$year_/card.png': typeof UUsernameYearCardDotpngRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -130,7 +167,11 @@ export interface FileRouteTypes {
     | '/games/$id'
     | '/import/steam'
     | '/u/$username'
+    | '/year-in-review/$year'
     | '/games/'
+    | '/u/$username/$year'
+    | '/year-in-review/$year/card.png'
+    | '/u/$username/$year/card.png'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -143,7 +184,11 @@ export interface FileRouteTypes {
     | '/games/$id'
     | '/import/steam'
     | '/u/$username'
+    | '/year-in-review/$year'
     | '/games'
+    | '/u/$username/$year'
+    | '/year-in-review/$year/card.png'
+    | '/u/$username/$year/card.png'
   id:
     | '__root__'
     | '/'
@@ -156,7 +201,11 @@ export interface FileRouteTypes {
     | '/games/$id'
     | '/import/steam'
     | '/u/$username'
+    | '/year-in-review/$year'
     | '/games/'
+    | '/u/$username_/$year'
+    | '/year-in-review/$year_/card.png'
+    | '/u/$username_/$year_/card.png'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -170,7 +219,11 @@ export interface RootRouteChildren {
   GamesIdRoute: typeof GamesIdRoute
   ImportSteamRoute: typeof ImportSteamRoute
   UUsernameRoute: typeof UUsernameRoute
+  YearInReviewYearRoute: typeof YearInReviewYearRoute
   GamesIndexRoute: typeof GamesIndexRoute
+  UUsernameYearRoute: typeof UUsernameYearRoute
+  YearInReviewYearCardDotpngRoute: typeof YearInReviewYearCardDotpngRoute
+  UUsernameYearCardDotpngRoute: typeof UUsernameYearCardDotpngRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,6 +305,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof UUsernameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/year-in-review/$year': {
+      id: '/year-in-review/$year'
+      path: '/year-in-review/$year'
+      fullPath: '/year-in-review/$year'
+      preLoaderRoute: typeof YearInReviewYearRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$username_/$year': {
+      id: '/u/$username_/$year'
+      path: '/u/$username/$year'
+      fullPath: '/u/$username/$year'
+      preLoaderRoute: typeof UUsernameYearRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/year-in-review/$year_/card.png': {
+      id: '/year-in-review/$year_/card.png'
+      path: '/year-in-review/$year/card.png'
+      fullPath: '/year-in-review/$year/card.png'
+      preLoaderRoute: typeof YearInReviewYearCardDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$username_/$year_/card.png': {
+      id: '/u/$username_/$year_/card.png'
+      path: '/u/$username/$year/card.png'
+      fullPath: '/u/$username/$year/card.png'
+      preLoaderRoute: typeof UUsernameYearCardDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -266,7 +347,11 @@ const rootRouteChildren: RootRouteChildren = {
   GamesIdRoute: GamesIdRoute,
   ImportSteamRoute: ImportSteamRoute,
   UUsernameRoute: UUsernameRoute,
+  YearInReviewYearRoute: YearInReviewYearRoute,
   GamesIndexRoute: GamesIndexRoute,
+  UUsernameYearRoute: UUsernameYearRoute,
+  YearInReviewYearCardDotpngRoute: YearInReviewYearCardDotpngRoute,
+  UUsernameYearCardDotpngRoute: UUsernameYearCardDotpngRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

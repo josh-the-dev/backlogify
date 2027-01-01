@@ -54,7 +54,8 @@ function PrivacyPage() {
 			<Section title="What is saved">
 				<p>
 					Your library: the games you add, with their status, dates and notes.
-					If you share your backlog, your username too.
+					If you share your backlog or a year in review, your username and which
+					years you share too.
 				</p>
 				<p>
 					Your account, including your email address, is handled by{" "}
@@ -88,6 +89,13 @@ function PrivacyPage() {
 					see your games, their status and dates. Notes always stay private.
 				</p>
 				<p>
+					A year in review is shared on its own, one year at a time. Anyone with
+					its link can see your username and the games you finished that year,
+					with their dates, even if your backlog is private. Turning it off
+					takes the page and its picture down straight away, but not copies
+					people or chat apps already made.
+				</p>
+				<p>
 					Game pages show roughly how many people have a game, rounded down and
 					only once at least five do.
 				</p>
@@ -111,7 +119,7 @@ function PrivacyPage() {
 				<p>
 					You can remove any game from My Games. Deleting your account, under
 					Manage account in the menu behind your picture, deletes your library
-					and your public page with it. Your account&apos;s ID is kept a little
+					and your public pages with it. Your account&apos;s ID is kept a little
 					longer, so nothing can be saved to it by accident.
 				</p>
 				<p>
