@@ -44,7 +44,7 @@ export function GameNote({ externalServiceId }: { externalServiceId: string }) {
 				id="game-note"
 				value={value}
 				onChange={(e) => setDraft(e.target.value)}
-				placeholder="Where you left off, what you thought, why it's still on the list..."
+				placeholder="Where you left off, what you thought, why it's still on the list…"
 				rows={3}
 				maxLength={500}
 				className="mt-2"

@@ -51,6 +51,20 @@ test("offers a way in, and a way to look around", async ({ page }) => {
 test.describe("on a narrow phone", () => {
 	test.use({ viewport: { width: 360, height: 780 } });
 
+	test("keeps the example's name in whole words", async ({ page }) => {
+		await open(page, "/");
+		const name = page
+			.getByRole("region", { name: "Up next" })
+			.getByRole("heading", { name: "Hollow Knight" });
+		// Two words, so more than two lines would mean one was split
+		const lines = await name.evaluate(
+			(node) =>
+				node.getBoundingClientRect().height /
+				Number.parseFloat(getComputedStyle(node).lineHeight),
+		);
+		expect(Math.round(lines)).toBeLessThanOrEqual(2);
+	});
+
 	for (const path of [
 		"/",
 		"/games",

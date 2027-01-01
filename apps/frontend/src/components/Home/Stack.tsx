@@ -138,8 +138,8 @@ function ExampleLibrary({ details }: { details: ExamplePile }) {
 	if (!upNext || games.length < 3) return null;
 
 	return (
-		<figure className="mt-3 md:col-span-2 md:mt-0">
-			<div className="bg-background grid items-center gap-4 rounded-lg p-3 sm:p-5 md:grid-cols-2 md:gap-6">
+		<figure className="mt-3 max-md:-mx-3 md:col-span-2 md:mt-0">
+			<div className="bg-background grid items-center gap-4 rounded-lg p-2 sm:p-5 md:grid-cols-2 md:gap-6">
 				<UpNextCard game={upNext} />
 				<ul className="grid grid-cols-3 gap-3 sm:gap-4">
 					{games.map((game) => (
@@ -149,7 +149,7 @@ function ExampleLibrary({ details }: { details: ExamplePile }) {
 					))}
 				</ul>
 			</div>
-			<figcaption className="text-muted-foreground mt-2 text-sm">
+			<figcaption className="text-muted-foreground mt-2 text-sm max-md:px-3">
 				An example. Yours starts empty.
 			</figcaption>
 		</figure>

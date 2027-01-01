@@ -76,7 +76,7 @@ export function GameSearchForm({
 				value={searchTerm}
 				onChange={(e) => handleChange(e.target.value)}
 				className={compact ? "px-9" : "h-12 rounded-xl pr-10 pl-11 text-base"}
-				placeholder={`${label}${compact ? "" : "..."}`}
+				placeholder={`${label}${compact ? "" : "…"}`}
 				aria-label={label}
 				autoFocus={!compact}
 			/>
