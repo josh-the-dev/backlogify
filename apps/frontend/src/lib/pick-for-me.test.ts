@@ -1,6 +1,7 @@
 import { MOODS, type UserGame } from "@backlogify/types";
 import { describe, expect, it } from "vitest";
 import {
+	fitsTime,
 	getCandidates,
 	getMatches,
 	getReasons,
@@ -54,6 +55,16 @@ describe("matching", () => {
 		expect(getMatches([a, b], "any")).toEqual([a, b]);
 		expect(getMatches([a, b], "scary")).toEqual([]);
 	});
+});
+
+it("leaves out games without a time only when there is a limit", () => {
+	const unknown = game("unknown");
+	const short = game("short", { hoursToBeat: 0 });
+	const exact = game("exact", { hoursToBeat: 10 });
+	const long = game("long", { hoursToBeat: 11 });
+	const games = [unknown, short, exact, long];
+	expect(games.filter((g) => fitsTime(g, null))).toEqual(games);
+	expect(games.filter((g) => fitsTime(g, 10))).toEqual([short, exact]);
 });
 
 describe("picking", () => {

@@ -90,6 +90,23 @@ test("sorts games it hasn't seen while you wait", async ({ page }) => {
 	await expect(dialog(page)).not.toContainText("sorting");
 });
 
+test("keeps to the time there is", async ({ page }) => {
+	await fillLibrary([
+		{ name: "Firewatch", tags: ["story-rich"], hours: 5 },
+		{ name: "Disco Elysium", tags: ["story-rich"], hours: 41 },
+		{ name: "Her Story", tags: ["story-rich"] },
+	]);
+	await open(page, "/my-games");
+	await openPicker(page);
+	await expect(button(page, /^A good story/)).toHaveText("A good story3");
+	await button(page, "Up to 10h").click();
+	await expect(button(page, /^A good story/)).toHaveText("A good story1");
+	await expect(dialog(page)).toContainText("1 game has no known time");
+	await button(page, /^A good story/).click();
+	await expect(pick(page)).toHaveText("Firewatch");
+	await expect(dialog(page)).toContainText("About 5 hours, with some extras.");
+});
+
 test("isn't offered without a choice", async ({ page }) => {
 	await fillLibrary([{ name: "Celeste" }, { name: "Doom", status: "playing" }]);
 	await open(page, "/my-games");
@@ -103,11 +120,12 @@ test.describe("on a phone", () => {
 	test.use({ viewport: { width: 360, height: 640 } });
 
 	test("fits the screen", async ({ page }) => {
-		await fillLibrary(SORTED);
+		await fillLibrary(SORTED.map((game) => ({ ...game, hours: 5 })));
 		await open(page, "/my-games");
 		await openPicker(page);
+		await button(page, "Up to 10h").click();
 		await button(page, /^A good story/).click();
-		await button(page, "Play it next").scrollIntoViewIfNeeded();
+		// Without having to scroll to it
 		await expect(button(page, "Play it next")).toBeInViewport({ ratio: 1 });
 		const sideways = await page.evaluate(
 			() => document.documentElement.scrollWidth - window.innerWidth,

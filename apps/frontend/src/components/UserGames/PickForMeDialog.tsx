@@ -7,19 +7,23 @@ import {
 	DialogTitle,
 } from "@/components/ui/dialog";
 import {
+	fitsTime,
 	getCandidates,
 	getMatches,
 	getReasons,
 	MOOD_OPTIONS,
 	pickGame,
+	TIME_OPTIONS,
 	type MoodChoice,
+	type TimeLimit,
 } from "@/lib/pick-for-me";
+import { formatHours } from "@/lib/time-to-beat";
 import { cn } from "@/lib/utils";
 import type { BacklogMoods, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
 import { Dices, Pin } from "lucide-react";
-import { useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import {
 	isBeingAdded,
 	useBacklogMoods,
@@ -36,7 +40,7 @@ interface PickerProps {
 const countGames = (count: number) =>
 	`${count} ${count === 1 ? "game" : "games"}`;
 
-/** Finds a game in the backlog to suit a mood, and pins it as Up next. */
+/** Finds a backlog game to suit a mood and a free evening, and pins it. */
 export function PickForMeDialog({
 	open,
 	onOpenChange,
@@ -51,7 +55,7 @@ export function PickForMeDialog({
 				<DialogHeader>
 					<DialogTitle>Pick for me</DialogTitle>
 					<DialogDescription>
-						What are you in the mood for? We&apos;ll find it in your backlog.
+						We&apos;ll find something in your backlog that suits you.
 					</DialogDescription>
 				</DialogHeader>
 				{/* Only there while open, so it starts afresh each time */}
@@ -64,12 +68,16 @@ export function PickForMeDialog({
 function Picker({ games, upNext, onDone }: PickerProps) {
 	const { data: moods, isError } = useBacklogMoods();
 	const updatePin = useUpdateUserGamePin();
+	const [limit, setLimit] = useState<TimeLimit>(null);
 	const [choice, setChoice] = useState<MoodChoice | null>(null);
 	/** Every game shown so far, by ID. The last one is on screen. */
 	const [shown, setShown] = useState<string[]>([]);
 	const [hasPick, setHasPick] = useState(false);
+	const actionsRef = useRef<HTMLDivElement>(null);
 
-	const candidates = getCandidates(games).filter((game) => !isBeingAdded(game));
+	const backlog = getCandidates(games).filter((game) => !isBeingAdded(game));
+	const candidates = backlog.filter((game) => fitsTime(game, limit));
+	const untimed = backlog.filter((game) => game.hoursToBeat === null).length;
 	const matchesFor = (mood: MoodChoice) =>
 		getMatches(candidates, mood, moods?.games);
 	const matches = choice ? matchesFor(choice) : [];
@@ -80,7 +88,19 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 		const game = pickGame(matchesFor(mood), shown);
 		setChoice(mood);
 		setHasPick(game !== null);
-		if (game) setShown([...shown, game.id]);
+		if (!game) return;
+		setShown([...shown, game.id]);
+		// On phones the game is below the choices, out of sight
+		requestAnimationFrame(() =>
+			actionsRef.current?.scrollIntoView({ block: "nearest" }),
+		);
+	};
+
+	// The game on screen stays if it still fits. If not, it goes, and the next
+	// one waits to be asked for.
+	const chooseLimit = (newLimit: TimeLimit) => {
+		setLimit(newLimit);
+		if (pick && !fitsTime(pick, newLimit)) setHasPick(false);
 	};
 
 	const playNext = (game: UserGame) => {
@@ -90,7 +110,21 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 
 	return (
 		<>
-			<div role="group" aria-label="Mood" className="flex flex-wrap gap-2">
+			{/* Without any times there is nothing to choose from */}
+			{untimed < backlog.length && (
+				<ChoiceGroup label="How long have you got?">
+					{TIME_OPTIONS.map(({ value, label }) => (
+						<Choice
+							key={label}
+							isActive={limit === value}
+							onClick={() => chooseLimit(value)}
+						>
+							{label}
+						</Choice>
+					))}
+				</ChoiceGroup>
+			)}
+			<ChoiceGroup label="What are you in the mood for?">
 				{MOOD_OPTIONS.map(({ value, label }) => (
 					<MoodButton
 						key={value}
@@ -100,21 +134,18 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 						onClick={() => choose(value)}
 					/>
 				))}
-				<Button
-					variant="outline"
-					size="sm"
-					aria-pressed={choice === "any"}
-					onClick={() => choose("any")}
-					className={cn(
-						"rounded-full",
-						choice === "any" &&
-							"border-primary dark:border-primary text-primary hover:text-primary",
-					)}
-				>
+				<Choice isActive={choice === "any"} onClick={() => choose("any")}>
 					<Dices className="size-4" />
 					Surprise me
-				</Button>
-			</div>
+				</Choice>
+			</ChoiceGroup>
+			{limit !== null && untimed > 0 && (
+				<p className="text-muted-foreground text-xs">
+					{untimed === 1
+						? "1 game has no known time, so it's left out."
+						: `${untimed} games have no known time, so they're left out.`}
+				</p>
+			)}
 			<SortingNote moods={moods} isError={isError} />
 			<div aria-live="polite">
 				{choice && pick && (
@@ -125,10 +156,12 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 						replaces={upNext === pick ? null : upNext}
 					/>
 				)}
-				{choice && !pick && <NothingFits found={matches.length} />}
+				{choice && !pick && (
+					<NothingFits found={matches.length} hasLimit={limit !== null} />
+				)}
 			</div>
 			{choice && pick && (
-				<div className="flex flex-wrap gap-2">
+				<div ref={actionsRef} className="flex flex-wrap gap-2">
 					<Button onClick={() => playNext(pick)}>
 						<Pin className="size-4" />
 						Play it next
@@ -149,6 +182,56 @@ function Picker({ games, upNext, onDone }: PickerProps) {
 	);
 }
 
+function ChoiceGroup({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	const id = useId();
+	return (
+		<div role="group" aria-labelledby={id}>
+			<p id={id} className="mb-2 text-sm font-medium">
+				{label}
+			</p>
+			<div className="flex flex-wrap gap-2">{children}</div>
+		</div>
+	);
+}
+
+function Choice({
+	isActive,
+	disabled,
+	onClick,
+	className,
+	children,
+}: {
+	isActive: boolean;
+	disabled?: boolean;
+	onClick: () => void;
+	className?: string;
+	children: ReactNode;
+}) {
+	return (
+		<Button
+			variant="outline"
+			size="sm"
+			aria-pressed={isActive}
+			disabled={disabled}
+			onClick={onClick}
+			className={cn(
+				"rounded-full",
+				className,
+				isActive &&
+					"border-primary dark:border-primary text-primary hover:text-primary",
+			)}
+		>
+			{children}
+		</Button>
+	);
+}
+
 function MoodButton({
 	label,
 	count,
@@ -162,24 +245,17 @@ function MoodButton({
 	onClick: () => void;
 }) {
 	return (
-		<Button
-			variant="outline"
-			size="sm"
-			aria-pressed={isActive}
+		<Choice
+			isActive={isActive}
 			disabled={count === undefined}
 			onClick={onClick}
-			className={cn(
-				"rounded-full",
-				count === 0 && "text-muted-foreground",
-				isActive &&
-					"border-primary dark:border-primary text-primary hover:text-primary",
-			)}
+			className={count === 0 ? "text-muted-foreground" : undefined}
 		>
 			{label}
 			<span className="text-muted-foreground text-xs tabular-nums">
 				{count}
 			</span>
-		</Button>
+		</Choice>
 	);
 }
 
@@ -248,6 +324,9 @@ function Pick({
 					</Link>
 				</h3>
 				<div className="text-muted-foreground mt-1.5 space-y-1 text-sm">
+					{game.hoursToBeat !== null && (
+						<p>{formatHours(game.hoursToBeat)}, with some extras.</p>
+					)}
 					{reasons.length > 0 && <p>Tagged on RAWG: {reasons.join(", ")}.</p>}
 					<p>
 						{isNew
@@ -266,16 +345,26 @@ function Pick({
 	);
 }
 
-function NothingFits({ found }: { found: number }) {
+function NothingFits({
+	found,
+	hasLimit,
+}: {
+	found: number;
+	hasLimit: boolean;
+}) {
 	return (
 		<div className="border-border rounded-xl border border-dashed p-4 text-sm">
 			{found > 0 ? (
-				<p className="font-medium">Found {countGames(found)} for that mood.</p>
+				<p className="font-medium">
+					{countGames(found)} {found === 1 ? "fits" : "fit"}.
+				</p>
 			) : (
 				<>
 					<p className="font-medium">Nothing in your backlog fits that.</p>
 					<p className="text-muted-foreground mt-1">
-						Try another mood, or let us surprise you.
+						{hasLimit
+							? "Try another mood, or any length."
+							: "Try another mood, or let us surprise you."}
 					</p>
 				</>
 			)}

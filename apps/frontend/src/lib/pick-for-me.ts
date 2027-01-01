@@ -14,11 +14,28 @@ export const MOOD_OPTIONS: { value: Mood; label: string }[] = [
 	{ value: "friends", label: "Play with friends" },
 ];
 
+/** The most hours a game may take, or null for any length */
+export type TimeLimit = number | null;
+
+/** In the order they are offered */
+export const TIME_OPTIONS: { value: TimeLimit; label: string }[] = [
+	{ value: null, label: "Any length" },
+	{ value: 10, label: "Up to 10h" },
+	{ value: 25, label: "Up to 25h" },
+	{ value: 50, label: "Up to 50h" },
+];
+
 type Moods = BacklogMoods["games"];
 
 /** The backlog, without the game that is already up next. */
 export function getCandidates(games: UserGame[]): UserGame[] {
 	return games.filter((game) => game.status === "backlog" && !game.pinnedAt);
+}
+
+/** With a limit, a game whose time nobody knows doesn't fit. */
+export function fitsTime(game: UserGame, limit: TimeLimit): boolean {
+	if (limit === null) return true;
+	return game.hoursToBeat !== null && game.hoursToBeat <= limit;
 }
 
 /** The tags that put a game in a mood, or none if it doesn't fit. */
