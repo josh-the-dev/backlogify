@@ -151,6 +151,29 @@ export async function checkPages(web, get, expect) {
 	await expectPage("/u/nobody-here", 404, "No public backlog here");
 	await expectPage(`/games/${OUTAGE_GAME}`, 500, "Try again");
 
+	// Signed out, pages are compressed with their styles inside, which halves the
+	// wait for the headline. A page with a session must never be compressed.
+	for (const [who, cookie, encoding, linked] of [
+		["signed-out", "__client_uat=0", "gzip", false],
+		["signed-in", "__client_uat=0; __session=x", null, true],
+	]) {
+		const response = await get(`${web}/privacy`, {
+			headers: { cookie, "accept-encoding": "gzip" },
+		});
+		const html = await response.text();
+		expect(
+			`${who} page encoding`,
+			response.headers.get("content-encoding"),
+			encoding,
+		);
+		expect(
+			`${who} page links to its styles`,
+			html.includes('rel="stylesheet"'),
+			linked,
+		);
+		expect(`${who} page has styles inside`, html.includes("<style"), !linked);
+	}
+
 	// Counts are in the HTML, except any that could point to someone
 	const counted = await expectPage(
 		`/games/${GAME}`,
