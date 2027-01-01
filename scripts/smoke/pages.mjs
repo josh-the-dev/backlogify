@@ -203,6 +203,7 @@ export async function checkPages(web, get, expect) {
 		["/games", true],
 		["/privacy", true],
 		["/import/steam", false],
+		["/export", false],
 		[`/games/${GAME}`, true],
 		[`/games/${QUIET_GAME}`, false],
 	]) {
@@ -323,6 +324,15 @@ export async function checkPages(web, get, expect) {
 	expect("signed-out year in review", mine.status, 307);
 	const myCard = await get(`${web}/year-in-review/2026/card.png`);
 	expect("signed-out card", myCard.status, 404);
+
+	// So does an export, which comes back to the page after signing in
+	const exporting = await requestAs("backlogify.app", `${web}/export`);
+	expect("signed-out export", exporting.statusCode, 307);
+	expect(
+		"signed-out export target",
+		exporting.headers.location,
+		"/sign-in?redirect=%2Fexport",
+	);
 
 	// A number in the URL is parsed as one, but is still a search
 	const numeric = await get(`${web}/games?query=2048`, { redirect: "follow" });

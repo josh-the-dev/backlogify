@@ -11,6 +11,7 @@ export interface TestGame {
 	days?: number;
 	finishedAt?: string;
 	pinned?: boolean;
+	note?: string;
 	coverUrl?: string;
 	/** Its box art's image ID on IGDB */
 	art?: string;
@@ -38,6 +39,7 @@ export async function fillLibrary(games: TestGame[]) {
 		added_at: new Date(Date.now() - (game.days ?? i) * 86_400_000),
 		finished_at: game.finishedAt ?? null,
 		pinned_at: game.pinned ? new Date() : null,
+		note: game.note ?? null,
 	}));
 
 	const client = new Client({ connectionString });
@@ -94,8 +96,8 @@ export async function fillLibrary(games: TestGame[]) {
 			],
 		);
 		await client.query(
-			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at)
-			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at
+			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note)
+			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note
 			FROM json_populate_recordset(NULL::user_games, $2)`,
 			[userId, JSON.stringify(rows)],
 		);
