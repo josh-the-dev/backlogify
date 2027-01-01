@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { AlertCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DeadEnd } from "./DeadEnd";
 
 interface Props {
 	children: ReactNode;
@@ -24,22 +24,15 @@ export class ErrorBoundary extends Component<Props, State> {
 	render() {
 		if (this.state.error) {
 			return (
-				<div className="flex flex-1 items-center justify-center p-8">
-					<div className="w-full max-w-md">
-						<Alert variant="destructive">
-							<AlertCircle className="h-4 w-4" />
-							<AlertTitle>Something went wrong</AlertTitle>
-							<AlertDescription className="mt-2 space-y-3">
-								<p>An unexpected error occurred. Try refreshing the page.</p>
-								<button
-									onClick={() => window.location.reload()}
-									className="rounded bg-destructive-foreground px-3 py-1.5 text-sm font-medium text-destructive hover:opacity-90"
-								>
-									Refresh page
-								</button>
-							</AlertDescription>
-						</Alert>
-					</div>
+				<div role="alert">
+					<DeadEnd
+						title="That's on us"
+						message="Your saved games are safe. Refresh to carry on."
+					>
+						<Button onClick={() => window.location.reload()}>
+							Refresh page
+						</Button>
+					</DeadEnd>
 				</div>
 			);
 		}

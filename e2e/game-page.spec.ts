@@ -15,12 +15,12 @@ test("shows a game", async ({ page }) => {
 
 test("asks signed-out visitors to sign in before adding", async ({ page }) => {
 	await open(page, `/games/${GAME}`);
-	await page.getByRole("button", { name: "Add to Backlog" }).click();
+	await page.getByRole("button", { name: "Add to backlog" }).click();
 	await expect(page.getByRole("dialog")).toContainText("Sign in");
 });
 
 for (const [path, title, link, target] of [
-	["/no-such-page", "404", "Go home", "/"],
+	["/no-such-page", "Nothing at this address", "Go home", "/"],
 	[`/games/${MISSING_GAME}`, "Game not found", "Browse games", "/games"],
 ]) {
 	test(`${path} is a 404 with a way on`, async ({ page }) => {
