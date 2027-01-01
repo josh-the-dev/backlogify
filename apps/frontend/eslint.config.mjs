@@ -22,6 +22,7 @@ export default tseslint.config(
 		},
 		rules: {
 			...reactHooksPlugin.configs.recommended.rules,
+			'no-nested-ternary': 'error',
 			'@typescript-eslint/no-explicit-any': 'warn',
 			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
 		},
