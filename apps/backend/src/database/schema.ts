@@ -1,3 +1,4 @@
+import type { Platform } from "@backlogify/types";
 import { asc, sql } from "drizzle-orm";
 import {
 	bigint,
@@ -42,6 +43,14 @@ export const userGames = pgTable(
 		note: text("note"),
 		// "Up next" slot: at most one game per user carries a timestamp here
 		pinnedAt: timestamp("pinned_at"),
+		// What its owner has it on, in the order of PLATFORMS. Empty if they
+		// haven't said, which is never guessed. Private to its owner. No check
+		// constraint, so a new console needs no migration.
+		platforms: text("platforms")
+			.array()
+			.$type<Platform[]>()
+			.notNull()
+			.default([]),
 	},
 	(table) => [
 		index("user_games_user_id_idx").on(table.userId),
