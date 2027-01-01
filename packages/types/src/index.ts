@@ -447,6 +447,37 @@ export const sharedYearsSchema = z
 	.meta({ id: "SharedYears" });
 export type SharedYears = z.output<typeof sharedYearsSchema>;
 
+// Library export types
+
+/**
+ * Everything someone has put in, for their own export. What the files look
+ * like is up to the frontend (src/lib/library-export.ts). Never add anything
+ * from IGDB: its data can't be passed on.
+ */
+export const libraryExportSchema = z
+	.object({
+		profile: userProfileSchema.nullable().meta({
+			description: "Null if they never claimed a username",
+		}),
+		sharedYears: z.array(z.number().int()).meta({ example: [2026] }),
+		games: z.array(
+			userGameSchema
+				.pick({
+					externalServiceId: true,
+					name: true,
+					status: true,
+					addedAt: true,
+					finishedAt: true,
+					previousFinishedAt: true,
+					note: true,
+					pinnedAt: true,
+				})
+				.meta({ id: "ExportedGame" }),
+		),
+	})
+	.meta({ id: "LibraryExport" });
+export type LibraryExport = z.output<typeof libraryExportSchema>;
+
 export * from "./game-rules.js";
 export * from "./steam.js";
 
