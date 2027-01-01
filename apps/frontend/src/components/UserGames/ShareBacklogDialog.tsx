@@ -1,4 +1,3 @@
-import { RESERVED_USERNAMES, USERNAME_PATTERN } from "@backlogify/types";
 import { Button } from "@/components/ui/button";
 import {
 	Dialog,
@@ -8,15 +7,15 @@ import {
 	DialogHeader,
 	DialogTitle,
 } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 import {
 	useProfile,
 	useUpdateProfile,
 	UsernameTakenError,
 } from "../../queries/profiles";
+import { CopyLink } from "../CopyLink";
+import { isUsernameValid, UsernameField } from "../UsernameField";
 
 interface ShareBacklogDialogProps {
 	open: boolean;
@@ -38,7 +37,6 @@ export function ShareBacklogDialog({
 		isPublic: boolean;
 	} | null>(null);
 	const [taken, setTaken] = useState(false);
-	const [copied, setCopied] = useState(false);
 
 	const profile = profileQuery.data;
 	const username = draft?.username ?? profile?.username ?? "";
@@ -48,15 +46,10 @@ export function ShareBacklogDialog({
 		if (!next) {
 			setDraft(null);
 			setTaken(false);
-			setCopied(false);
 		}
 		onOpenChange(next);
 	};
 
-	// Same rules the backend enforces, for instant feedback
-	const isReserved = RESERVED_USERNAMES.has(username);
-	const isValid = USERNAME_PATTERN.test(username) && !isReserved;
-	const showError = username.length > 0 && !isValid;
 	// The saved, currently-public link is what visitors can actually reach.
 	const liveUrl =
 		profile?.isPublic && profile.username
@@ -76,13 +69,6 @@ export function ShareBacklogDialog({
 		);
 	};
 
-	const handleCopy = async () => {
-		if (!liveUrl) return;
-		await navigator.clipboard.writeText(liveUrl);
-		setCopied(true);
-		setTimeout(() => setCopied(false), 2000);
-	};
-
 	return (
 		<Dialog open={open} onOpenChange={setOpen}>
 			<DialogContent>
@@ -95,45 +81,15 @@ export function ShareBacklogDialog({
 				</DialogHeader>
 
 				<div className="space-y-4">
-					<div className="space-y-1.5">
-						<label htmlFor="share-username" className="text-sm font-medium">
-							Username
-						</label>
-						<div className="flex items-center gap-2">
-							<span className="text-muted-foreground text-sm">/u/</span>
-							<Input
-								id="share-username"
-								value={username}
-								onChange={(e) => {
-									setTaken(false);
-									setDraft({
-										username: e.target.value.toLowerCase().trim(),
-										isPublic,
-									});
-								}}
-								placeholder="your-name"
-								maxLength={30}
-								aria-invalid={showError || taken}
-								autoComplete="off"
-							/>
-						</div>
-						{showError &&
-							(isReserved ? (
-								<p className="text-destructive text-xs">
-									That username isn&apos;t available. Try another.
-								</p>
-							) : (
-								<p className="text-destructive text-xs">
-									3-30 characters: letters, numbers, hyphens or underscores,
-									starting and ending with a letter or number.
-								</p>
-							))}
-						{taken && (
-							<p className="text-destructive text-xs">
-								That username is taken. Try another.
-							</p>
-						)}
-					</div>
+					<UsernameField
+						id="share-username"
+						username={username}
+						onChange={(next) => {
+							setTaken(false);
+							setDraft({ username: next, isPublic });
+						}}
+						isTaken={taken}
+					/>
 
 					<div className="border-border flex items-center justify-between rounded-lg border p-3">
 						<div className="pr-4">
@@ -149,27 +105,7 @@ export function ShareBacklogDialog({
 						/>
 					</div>
 
-					{liveUrl && (
-						<div className="space-y-1.5">
-							<p className="text-sm font-medium">Your link</p>
-							<div className="flex items-center gap-2">
-								<Input readOnly value={liveUrl} className="text-xs" />
-								<Button
-									type="button"
-									variant="outline"
-									size="icon"
-									onClick={handleCopy}
-									aria-label="Copy link"
-								>
-									{copied ? (
-										<Check className="size-4" />
-									) : (
-										<Copy className="size-4" />
-									)}
-								</Button>
-							</div>
-						</div>
-					)}
+					{liveUrl && <CopyLink url={liveUrl} />}
 				</div>
 
 				<DialogFooter>
@@ -178,7 +114,7 @@ export function ShareBacklogDialog({
 					</Button>
 					<Button
 						onClick={handleSave}
-						disabled={!isValid || updateProfile.isPending}
+						disabled={!isUsernameValid(username) || updateProfile.isPending}
 					>
 						{updateProfile.isPending ? "Saving…" : "Save"}
 					</Button>
