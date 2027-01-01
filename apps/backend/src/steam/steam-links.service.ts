@@ -23,6 +23,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const RETRY_MS = 30 * DAY_MS;
 // After a failure, so an outage isn't met with more requests
 const PAUSE_MS = 5 * 60 * 1000;
+// One failure may be about one game. This many in a row is an outage.
+const MAX_FAILURES = 3;
 // At most 7,500 of the 20,000 requests RAWG allows a month, for the whole site
 const MAX_LOOKUPS_A_DAY = 250;
 const MAX_REMEMBERED = 50_000;
@@ -47,6 +49,8 @@ export class SteamLinksService implements BeforeApplicationShutdown {
 	/** Steam games Wikidata has no link for, and when it said so */
 	private readonly unlinked = new Map<number, number>();
 	private readonly waiting = new Set<string>();
+	/** Slugs RAWG failed on, which go last so they can't hold up the rest */
+	private readonly failed = new Set<string>();
 	private working: Promise<void> | null = null;
 	private stopped = false;
 	private pausedUntil = 0;
@@ -149,7 +153,9 @@ export class SteamLinksService implements BeforeApplicationShutdown {
 
 	private lookUpDue(links: SteamLink[]): void {
 		if (this.stopped || Date.now() < this.pausedUntil) return;
-		for (const { rawgSlug } of links.filter(isDue)) this.waiting.add(rawgSlug);
+		const due = links.filter(isDue).map(({ rawgSlug }) => rawgSlug);
+		const fresh = due.filter((slug) => !this.failed.has(slug));
+		for (const slug of [...fresh, ...due]) this.waiting.add(slug);
 		if (this.waiting.size === 0) return;
 		this.working ??= this.work().finally(() => {
 			this.working = null;
@@ -160,21 +166,21 @@ export class SteamLinksService implements BeforeApplicationShutdown {
 	private async work(): Promise<void> {
 		// Lets the request that asked go first
 		await new Promise((resolve) => setImmediate(resolve));
-		try {
-			for (const slug of this.waiting) {
-				if (!this.hasLookupsLeft()) {
-					this.logger.warn("Asked RAWG about enough Steam games for today");
-					break;
-				}
-				this.lookupsToday++;
-				await this.lookUp(slug);
-				this.waiting.delete(slug);
+		let failures = 0;
+		for (const slug of this.waiting) {
+			if (!this.hasLookupsLeft()) {
+				this.logger.warn("Asked RAWG about enough Steam games for today");
+				break;
 			}
-		} catch (error) {
-			this.logger.warn(
-				`Steam game lookup failed, pausing: ${errorStack(error)}`,
-			);
-			this.pausedUntil = Date.now() + PAUSE_MS;
+			this.lookupsToday++;
+			const succeeded = await this.tryLookUp(slug);
+			this.waiting.delete(slug);
+			failures = succeeded ? 0 : failures + 1;
+			if (failures === MAX_FAILURES) {
+				this.logger.warn("Too many failed, pausing Steam game lookups");
+				this.pausedUntil = Date.now() + PAUSE_MS;
+				break;
+			}
 		}
 		// Whoever imports next asks again about any that are left
 		this.waiting.clear();
@@ -186,6 +192,18 @@ export class SteamLinksService implements BeforeApplicationShutdown {
 			this.lookupsToday = 0;
 		}
 		return this.lookupsToday < MAX_LOOKUPS_A_DAY;
+	}
+
+	private async tryLookUp(slug: string): Promise<boolean> {
+		try {
+			await this.lookUp(slug);
+			this.failed.delete(slug);
+			return true;
+		} catch (error) {
+			this.failed.add(slug);
+			this.logger.warn(`Steam game lookup failed: ${errorStack(error)}`);
+			return false;
+		}
 	}
 
 	private async lookUp(slug: string): Promise<void> {

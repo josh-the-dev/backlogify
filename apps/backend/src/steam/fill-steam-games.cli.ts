@@ -4,7 +4,8 @@
 // backend's environment is set, after a build:
 //   node dist/steam/fill-steam-games.cli.js
 // Add --save to fetch and save everything, for about 205 of the 20,000
-// requests RAWG allows a month, or --pages=10 for fewer of each. Safe to repeat: it brings games up to date.
+// requests RAWG allows a month, or --pages=10 for fewer of each. Safe to
+// repeat: it brings games up to date.
 import { Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { sql } from "drizzle-orm";
@@ -42,6 +43,13 @@ async function main() {
 		return game ? { ...link, ...toRawgFacts(game) } : [];
 	});
 	console.log(`${rows.length} Steam games with a RAWG game`);
+	// A Steam game's other links are saved too, to be looked up when someone
+	// has it. Without them, a wrong link would pass for its only one.
+	const saved = new Set(rows.map(({ steamAppId }) => steamAppId));
+	const others = links.filter(
+		({ steamAppId, rawgSlug }) => saved.has(steamAppId) && !games.has(rawgSlug),
+	);
+	console.log(`${others.length} other links for the same Steam games`);
 	for (const { steamAppId, name } of rows.slice(0, 5)) {
 		console.log(`  ${steamAppId} ${name}`);
 	}
@@ -54,6 +62,10 @@ async function main() {
 	try {
 		const db = drizzle(pool, { schema });
 		const { steamGames } = schema;
+		// First, so nobody's import sees a game without its other links
+		if (others.length > 0) {
+			await db.insert(steamGames).values(others).onConflictDoNothing();
+		}
 		for (let i = 0; i < rows.length; i += BATCH) {
 			await db
 				.insert(steamGames)

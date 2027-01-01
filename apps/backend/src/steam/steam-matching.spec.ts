@@ -5,7 +5,8 @@ const link = (
 	released: string | null,
 	years: number[],
 	rawgId: string | null = name,
-): RawgLink => ({ rawgId, name, released, years });
+	checkedAt: Date | null = new Date(),
+): RawgLink => ({ rawgId, name, released, years, checkedAt });
 
 // From a trial with a real library
 describe("chooseRawgGame", () => {
@@ -44,8 +45,20 @@ describe("chooseRawgGame", () => {
 		expect(chooseRawgGame("HELLDIVERS™ 2", twins)).toBeNull();
 	});
 
+	it("ignores a game RAWG doesn't have, but stays strict", () => {
+		const gone = link("", null, [2020], null);
+		const right = link("Hades", "2020-09-17", [2020]);
+		const sameYear = link("Hades Demo", "2020-09-17", [2020]);
+		expect(chooseRawgGame("Hades", [gone, right])).toBe(right);
+		expect(chooseRawgGame("Hades", [gone, sameYear])).toBeNull();
+		expect(chooseRawgGame("Hades", [gone])).toBeNull();
+	});
+
 	it("has nothing to choose before RAWG has answered", () => {
-		expect(chooseRawgGame("Hades", [link("", null, [2020], null)])).toBeNull();
+		const unknown = link("", null, [2020], null, null);
+		const right = link("Hades", "2020-09-17", [2020]);
+		expect(chooseRawgGame("Hades", [unknown])).toBeNull();
+		expect(chooseRawgGame("Hades", [unknown, right])).toBeNull();
 		expect(chooseRawgGame("Hades", [])).toBeNull();
 	});
 });

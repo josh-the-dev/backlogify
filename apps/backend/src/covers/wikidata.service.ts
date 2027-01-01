@@ -108,6 +108,8 @@ function toRawgLinks(
 				steamAppId > 0 &&
 				steamAppId < 2 ** 31 &&
 				/^[\w-]{1,255}$/.test(rawgSlug) &&
+				// RAWG would take it for the ID of another game
+				!/^\d+$/.test(rawgSlug) &&
 				years.every(Number.isInteger),
 		);
 }

@@ -3,6 +3,8 @@ import { comparableName } from "../covers/cover-matching";
 /** A link from a Steam game to one on RAWG, and what RAWG says about it. */
 export interface RawgLink {
 	rawgId: string | null;
+	/** When RAWG was asked about it. Without a RAWG ID, it has no such game. */
+	checkedAt: Date | null;
 	name: string | null;
 	/** YYYY-MM-DD */
 	released: string | null;
@@ -50,9 +52,11 @@ export function chooseRawgGame<T extends RawgLink>(
 	links: T[],
 ): T | null {
 	// Nobody can tell yet if it is the right one of several
-	if (links.some(({ rawgId }) => !rawgId)) return null;
-	const games = [...new Map(links.map((link) => [link.rawgId, link])).values()];
-	const agrees = games.length === 1 ? isLikely : isCertain;
+	if (links.some(({ rawgId, checkedAt }) => !rawgId && !checkedAt)) return null;
+	const byId = new Map(links.map((link) => [link.rawgId, link]));
+	// Games RAWG doesn't have still count as other candidates
+	const agrees = byId.size === 1 ? isLikely : isCertain;
+	const games = [...byId.values()].filter(({ rawgId }) => rawgId);
 	const chosen = games.filter((game) => agrees(steamName, game));
 	return chosen.length === 1 ? chosen[0] : null;
 }

@@ -41,6 +41,7 @@ describe("WikidataService.findRawgLinks", () => {
 			{ app: "620", rawg: "../../users/current" },
 			{ app: "99999999999", rawg: "too-big" },
 			{ app: "abc", rawg: "no-number" },
+			{ app: "630", rawg: "2048" },
 		]);
 		expect(await wikidata.findRawgLinks([620])).toEqual([]);
 	});

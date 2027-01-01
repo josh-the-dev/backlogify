@@ -253,25 +253,55 @@ describe("Steam import (e2e)", () => {
 			expect(wikidata.findRawgLinks).toHaveBeenCalledTimes(1);
 		});
 
-		it("stops asking RAWG after a failure, and after 250 games in a day", async () => {
+		it("stops asking RAWG after 3 failures, and after 250 games in a day", async () => {
 			steam.getOwnedGames.mockResolvedValue(
 				MANY.map((id) => owned(id, `Game ${id}`)),
 			);
 			wikidata.findRawgLinks.mockResolvedValue(MANY.map(link));
-			rawg.getGameBySlug.mockRejectedValueOnce(
-				new ServiceUnavailableException(),
-			);
+			for (let i = 0; i < 3; i++) {
+				rawg.getGameBySlug.mockRejectedValueOnce(
+					new ServiceUnavailableException(),
+				);
+			}
 			await preview();
 			await idle();
 			await preview();
 			await idle();
-			expect(rawg.getGameBySlug).toHaveBeenCalledTimes(1);
+			expect(rawg.getGameBySlug).toHaveBeenCalledTimes(3);
 
 			const now = Date.now();
 			const clock = vi.spyOn(Date, "now").mockReturnValue(now + 6 * 60_000);
 			expect((await preview()).pending).toHaveLength(300);
 			await idle();
 			expect(rawg.getGameBySlug).toHaveBeenCalledTimes(250);
+			clock.mockRestore();
+		});
+
+		it("looks up the rest when RAWG keeps failing on some games", async () => {
+			const broken = MANY.slice(0, 4);
+			const apps = [...broken, NEW_GAME];
+			steam.getOwnedGames.mockResolvedValue(
+				apps.map((id) => owned(id, `Game ${id}`)),
+			);
+			wikidata.findRawgLinks.mockResolvedValue(apps.map(link));
+			rawg.getGameBySlug.mockImplementation(async (slug: string) => {
+				if (slug !== `e2e-steam-${NEW_GAME}`) {
+					throw new ServiceUnavailableException();
+				}
+				return {
+					id: NEW_GAME + 1000,
+					name: `Game ${NEW_GAME}`,
+					released: "2021-01-01",
+				};
+			});
+			const now = Date.now();
+			const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+			await preview();
+			await idle();
+			clock.mockReturnValue(now + 6 * 60_000);
+			await preview();
+			await idle();
+			expect((await preview()).games).toHaveLength(1);
 			clock.mockRestore();
 		});
 
@@ -419,6 +449,24 @@ describe("Steam import (e2e)", () => {
 			expect(rawg.getGameDetails).not.toHaveBeenCalled();
 			expect(rawg.getStores).not.toHaveBeenCalled();
 		}, 20_000);
+
+		it("finds box art for everyone when imports overlap", async () => {
+			const covers = app.get(CoversService);
+			const ids = MANY.map((id) => String(id + 1000));
+			const only = [HADES, NEW_GAME, GONE].map((id) => String(id + 1000));
+			// Opposite orders, which can deadlock if they are saved as they come
+			for (const id of only) {
+				covers.requestForNewEntries([...ids, id]);
+				covers.requestForNewEntries([id, ...ids].reverse());
+			}
+			await vi.waitFor(async () => {
+				const rows = await db
+					.select()
+					.from(gameCovers)
+					.where(inArray(gameCovers.externalServiceId, [...ids, ...only]));
+				expect(rows).toHaveLength(ids.length + only.length);
+			});
+		});
 
 		it.each([
 			["no games", []],
