@@ -1,17 +1,16 @@
-import { Button } from "@/components/ui/button";
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
 import { getLeavingGame } from "@/lib/cover-morph";
 import { cn } from "@/lib/utils";
-import type { PublicGame, UserGame } from "@backlogify/types";
+import type { PublicGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
-import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
-import { Dices, Pin, PinOff } from "lucide-react";
-import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { GameCover } from "../GameSearch/GameCover";
-import { StatusSelect, useGameControls } from "./GameControls";
 
-function Slot({
+// The home page shows this too, so it must not import Motion or the controls
+// in MyUpNextCard.tsx, which would make that page much slower to open.
+
+/** The frame around whatever is, or could be, up next. */
+export function UpNextSlot({
 	game,
 	className,
 	children,
@@ -23,12 +22,14 @@ function Slot({
 	const [leavingGame] = useState(getLeavingGame);
 
 	return (
-		<motion.section
-			initial={leavingGame ? false : { opacity: 0, y: 12 }}
-			animate={{ opacity: 1, y: 0 }}
-			transition={{ type: "spring", stiffness: 300, damping: 26 }}
+		<section
 			aria-label="Up next"
-			className={cn("relative overflow-hidden rounded-xl border", className)}
+			className={cn(
+				"relative overflow-hidden rounded-xl border",
+				!leavingGame &&
+					"animate-in fade-in slide-in-from-bottom-3 duration-300",
+				className,
+			)}
 		>
 			<div className="flex gap-4 p-4 sm:gap-6">
 				<Link
@@ -50,7 +51,7 @@ function Slot({
 					{children}
 				</div>
 			</div>
-		</motion.section>
+		</section>
 	);
 }
 
@@ -74,7 +75,7 @@ export function UpNextCard({
 	className?: string;
 }) {
 	return (
-		<Slot
+		<UpNextSlot
 			game={game}
 			className={cn(
 				"border-primary/40 from-primary/10 via-card to-card bg-gradient-to-r",
@@ -117,85 +118,6 @@ export function UpNextCard({
 			)}
 			{actions}
 			{unpin}
-		</Slot>
-	);
-}
-
-function PickForMeButton({ onClick }: { onClick: () => void }) {
-	return (
-		<Button variant="outline" size="sm" onClick={onClick}>
-			<Dices className="size-4" />
-			Pick for me
-		</Button>
-	);
-}
-
-interface PickProps {
-	game: UserGame;
-	/** Left out if there is no other game to pick */
-	onPickForMe?: () => void;
-}
-
-/** The pinned game on My Games, with what its owner can do to it. */
-export function MyUpNextCard({ game, onPickForMe }: PickProps) {
-	const controls = useGameControls(game);
-
-	return (
-		<UpNextCard
-			game={game}
-			note={game.note}
-			status={<StatusSelect controls={controls} className="mt-1 text-sm" />}
-			actions={
-				onPickForMe && (
-					<div className="mt-3">
-						<PickForMeButton onClick={onPickForMe} />
-					</div>
-				)
-			}
-			unpin={
-				<button
-					type="button"
-					onClick={() =>
-						controls.updatePin.mutate({ gameId: game.id, pinned: false })
-					}
-					disabled={controls.isBusy}
-					aria-label={`Unpin ${game.name} from Up next`}
-					title="Unpin from Up next"
-					className="text-muted-foreground hover:bg-accent hover:text-foreground absolute top-3 right-3 flex size-8 items-center justify-center rounded-md transition-colors disabled:pointer-events-none"
-				>
-					<PinOff className="size-4" />
-				</button>
-			}
-		/>
-	);
-}
-
-/** Fills the empty Up next slot with the backlog game that has waited longest. */
-export function UpNextSuggestion({ game, onPickForMe }: PickProps) {
-	const { updatePin, isBusy } = useGameControls(game);
-	const isNew = differenceInDays(new Date(), game.addedAt) < 1;
-
-	return (
-		<Slot game={game} className="border-border border-dashed">
-			<h2 className="font-display mt-1.5 text-2xl font-bold tracking-tight">
-				Nothing picked yet
-			</h2>
-			<p className="text-muted-foreground mt-1.5 text-sm break-words">
-				{isNew
-					? `How about ${game.name}?`
-					: `${game.name} has waited longest: ${formatDistanceToNowStrict(game.addedAt)}.`}
-			</p>
-			<div className="mt-3 flex flex-wrap gap-2">
-				<Button
-					size="sm"
-					onClick={() => updatePin.mutate({ gameId: game.id, pinned: true })}
-					disabled={isBusy}
-				>
-					<Pin className="size-4" />
-					Play it next
-				</Button>
-				{onPickForMe && <PickForMeButton onClick={onPickForMe} />}
-			</div>
-		</Slot>
+		</UpNextSlot>
 	);
 }

@@ -1,12 +1,25 @@
 import { GameCover } from "@/components/GameSearch/GameCover";
 import { PublicGameCard } from "@/components/PublicBacklog/PublicGameCard";
 import { UpNextCard } from "@/components/UserGames/UpNextCard";
-import { toExampleGame, type ExamplePile } from "@/lib/example-pile";
+import {
+	FIRST_PICK,
+	toExampleGame,
+	type ExamplePile,
+} from "@/lib/example-pile";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 /** One case in the stack: a claim, and what backs it up. */
-function Case({ title, children }: { title: string; children: ReactNode }) {
+function Case({
+	title,
+	example,
+	children,
+}: {
+	title: string;
+	/** Across the whole case, below the rest */
+	example?: ReactNode;
+	children: ReactNode;
+}) {
 	return (
 		<section className="stack-case bg-secondary grid gap-3 rounded px-5 py-7 md:grid-cols-[5fr_6fr] md:gap-12 md:px-9 md:py-10">
 			<h2 className="text-[1.75rem] leading-[1.08] font-bold tracking-tight text-balance md:text-4xl">
@@ -15,6 +28,7 @@ function Case({ title, children }: { title: string; children: ReactNode }) {
 			<div className="text-foreground/85 min-w-0 md:text-[1.0625rem]">
 				{children}
 			</div>
+			{example}
 		</section>
 	);
 }
@@ -55,12 +69,14 @@ export function Stack({
 					The real one, from the person who makes this.
 				</p>
 			</Case>
-			<Case title="Then it stays out of the way.">
+			<Case
+				title="Then it stays out of the way."
+				example={<ExampleLibrary details={details} />}
+			>
 				<p>
 					No star ratings, no feed, no homework. Private until you share it, and
 					your list downloads as a spreadsheet if you ever want to leave.
 				</p>
-				<ExampleLibrary details={details} />
 			</Case>
 			<section className="stack-case stack-case-out bg-primary text-primary-foreground flex flex-wrap items-center justify-between gap-x-12 gap-y-6 rounded px-5 py-9 md:px-9 md:py-16">
 				<h2 className="max-w-[12em] text-[2.375rem] leading-none font-bold tracking-[-0.035em] text-balance md:text-[3.5rem]">
@@ -113,19 +129,19 @@ function SteamCase({ details }: { details: ExamplePile }) {
 
 /** What My Games looks like, if there are covers to show. */
 function ExampleLibrary({ details }: { details: ExamplePile }) {
-	const upNext = toExampleGame(details, "28", "backlog");
+	const upNext = toExampleGame(details, FIRST_PICK, "backlog");
 	const games = [
-		toExampleGame(details, "9767", "playing"),
-		toExampleGame(details, "10419", "backlog"),
+		toExampleGame(details, "10419", "playing"),
+		toExampleGame(details, "28", "backlog"),
 		toExampleGame(details, "4200", "played"),
 	].filter((game) => game !== null);
 	if (!upNext || games.length < 3) return null;
 
 	return (
-		<figure className="mt-6">
-			<div className="bg-background rounded-lg p-3 sm:p-4">
+		<figure className="mt-3 md:col-span-2 md:mt-0">
+			<div className="bg-background grid items-center gap-4 rounded-lg p-3 sm:p-5 md:grid-cols-2 md:gap-6">
 				<UpNextCard game={upNext} />
-				<ul className="mt-4 grid grid-cols-3 gap-3 sm:gap-4">
+				<ul className="grid grid-cols-3 gap-3 sm:gap-4">
 					{games.map((game) => (
 						<li key={game.id} className="min-w-0">
 							<PublicGameCard game={game} />

@@ -37,7 +37,7 @@ import { PickForMeDialog } from "./PickForMeDialog";
 import { ShareBacklogDialog } from "./ShareBacklogDialog";
 import { YearBanner } from "../YearInReview/YearBanner";
 import { StatusFilter } from "./StatusFilter";
-import { MyUpNextCard, UpNextSuggestion } from "./UpNextCard";
+import { MyUpNextCard, UpNextSuggestion } from "./MyUpNextCard";
 import { UserGameList } from "./UserGameList";
 
 interface LibraryProps {
@@ -160,7 +160,7 @@ function Actions({ games }: { games: UserGame[] }) {
 			</Button>
 			<Button variant="outline" size="sm" asChild>
 				<Link to="/games">
-					<Plus className="size-4" />
+					<Plus className="size-4 max-sm:hidden" />
 					Add games
 				</Link>
 			</Button>
@@ -202,7 +202,7 @@ function SteamImportButton() {
 	return (
 		<Button variant="outline" size="sm" asChild>
 			<Link to="/import/steam">
-				<Download className="size-4" />
+				<Download className="size-4 max-sm:hidden" />
 				Import from Steam
 			</Link>
 		</Button>

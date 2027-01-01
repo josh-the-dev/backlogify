@@ -11,9 +11,13 @@ export function MoreMenu({ children }: { children: ReactNode }) {
 
 	return (
 		<div className="sm:hidden">
-			<Button variant="outline" size="sm" popoverTarget={id}>
+			<Button
+				variant="outline"
+				size="icon-sm"
+				popoverTarget={id}
+				aria-label="More"
+			>
 				<Ellipsis className="size-4" />
-				More
 			</Button>
 			<div
 				id={id}
