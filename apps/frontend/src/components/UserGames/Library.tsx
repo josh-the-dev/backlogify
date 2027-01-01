@@ -2,11 +2,12 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GAME_GRID_CLASSES } from "@/constants/game-grid";
-import { useCurrentYear } from "@/lib/current-year";
+import { useCurrentMonth } from "@/lib/current-year";
 import { computeLibraryStats } from "@/lib/library-stats";
 import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
 import { getCandidates } from "@/lib/pick-for-me";
 import { describeBacklogHours } from "@/lib/time-to-beat";
+import { yearToReview } from "@/lib/year-in-review";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ import { CurrentlyPlaying } from "./CurrentlyPlaying";
 import { LibraryToolbar } from "./LibraryToolbar";
 import { PickForMeDialog } from "./PickForMeDialog";
 import { ShareBacklogDialog } from "./ShareBacklogDialog";
+import { YearBanner } from "../YearInReview/YearBanner";
 import { StatusFilter } from "./StatusFilter";
 import { MyUpNextCard, UpNextSuggestion } from "./UpNextCard";
 import { UserGameList } from "./UserGameList";
@@ -85,6 +87,7 @@ export function Library({ view, onViewChange }: LibraryProps) {
 
 	return (
 		<Page subtitle={<StatsLine games={games} />} actions={<Actions />}>
+			<YearBanner games={games} />
 			<Games games={games} view={view} onViewChange={onViewChange} />
 		</Page>
 	);
@@ -156,7 +159,8 @@ function SteamImportButton() {
 }
 
 function StatsLine({ games }: { games: UserGame[] }) {
-	const year = useCurrentYear();
+	const today = useCurrentMonth();
+	const { year } = today;
 	const { total, played, completionRate, finishedThisYear } =
 		computeLibraryStats(games, year);
 	const backlogHours = describeBacklogHours(games);
@@ -180,6 +184,17 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				)}
 			</p>
 			{backlogHours && <p>{backlogHours}</p>}
+			{played > 0 && (
+				<p>
+					<Link
+						to="/year-in-review/$year"
+						params={{ year: String(yearToReview(today)) }}
+						className="hover:text-foreground underline underline-offset-4 transition-colors"
+					>
+						Year in review
+					</Link>
+				</p>
+			)}
 		</>
 	);
 }
