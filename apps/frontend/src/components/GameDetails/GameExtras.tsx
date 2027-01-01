@@ -1,18 +1,9 @@
 import type { GameSearchResult, StoreLink } from "@backlogify/types";
-import {
-	Dialog,
-	DialogContent,
-	DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-	ChevronLeft,
-	ChevronRight,
-	ExternalLink,
-	ZoomIn,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, ExternalLink, ZoomIn } from "lucide-react";
 import { useRef, useState } from "react";
 import { gameExtrasQueryOptions } from "../../queries/games";
 import { GameCard } from "../GameSearch/GameCard";
@@ -54,7 +45,7 @@ function Screenshots({ screenshots }: { screenshots: string[] }) {
 	function scrollByViewport(direction: 1 | -1) {
 		const el = scrollRef.current;
 		if (!el) return;
-		el.scrollBy({ left: direction * el.clientWidth * 0.8, behavior: "smooth" });
+		el.scrollBy({ left: direction * el.clientWidth * 0.8 });
 	}
 
 	return (
@@ -63,7 +54,7 @@ function Screenshots({ screenshots }: { screenshots: string[] }) {
 			<div className="group relative">
 				<div
 					ref={scrollRef}
-					className="scrollbar-thin -mx-6 flex snap-x scroll-px-6 gap-3 overflow-x-auto px-6 pb-2"
+					className="-mx-6 flex snap-x scroll-px-6 scrollbar-thin gap-3 overflow-x-auto px-6 pb-2 motion-safe:scroll-smooth"
 				>
 					{screenshots.map((src, i) => (
 						<button
@@ -76,7 +67,7 @@ function Screenshots({ screenshots }: { screenshots: string[] }) {
 								src={src}
 								alt={`Screenshot ${i + 1}`}
 								loading="lazy"
-								className="h-full w-auto object-cover transition duration-300 group-hover/shot:scale-105"
+								className="h-full w-auto object-cover transition duration-300 motion-safe:group-hover/shot:scale-105"
 							/>
 							<span className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity group-hover/shot:opacity-100">
 								<ZoomIn className="size-6 text-white drop-shadow" />
@@ -87,12 +78,12 @@ function Screenshots({ screenshots }: { screenshots: string[] }) {
 				<CarouselArrow
 					direction="left"
 					onClick={() => scrollByViewport(-1)}
-					className="top-[calc(50%-0.5rem)] left-1 hidden can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 sm:flex"
+					className="can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 top-[calc(50%-0.5rem)] left-1 hidden sm:flex"
 				/>
 				<CarouselArrow
 					direction="right"
 					onClick={() => scrollByViewport(1)}
-					className="top-[calc(50%-0.5rem)] right-1 hidden can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 sm:flex"
+					className="can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 top-[calc(50%-0.5rem)] right-1 hidden sm:flex"
 				/>
 			</div>
 

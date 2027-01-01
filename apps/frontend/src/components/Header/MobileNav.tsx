@@ -34,7 +34,7 @@ export function MobileNav() {
 				<DialogOverlay className="backdrop-blur-sm" />
 				<Content
 					aria-describedby={undefined}
-					className="bg-background border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right fixed top-0 right-0 z-50 flex h-full w-72 flex-col border-l shadow-2xl duration-300 ease-in-out"
+					className="bg-background border-border data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right motion-reduce:data-[state=open]:fade-in-0 motion-reduce:data-[state=closed]:fade-out-0 fixed top-0 right-0 z-50 flex h-full w-72 flex-col border-l shadow-2xl duration-300 ease-in-out"
 				>
 					<DialogTitle className="sr-only">Menu</DialogTitle>
 

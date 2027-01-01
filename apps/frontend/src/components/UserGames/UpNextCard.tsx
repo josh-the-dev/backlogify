@@ -38,7 +38,7 @@ function Slot({
 						name={game.name}
 						coverUrl={game.coverUrl}
 						size="tile"
-						className="aspect-[3/4] w-24 rounded-lg border border-white/10 shadow-lg transition-transform duration-300 hover:scale-[1.03] sm:w-32"
+						className="aspect-[3/4] w-24 rounded-lg border border-white/10 shadow-lg transition-transform duration-300 motion-safe:hover:scale-[1.03] sm:w-32"
 					/>
 				</Link>
 				<div className="min-w-0 flex-1 self-center py-1">

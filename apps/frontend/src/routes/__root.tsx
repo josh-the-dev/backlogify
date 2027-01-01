@@ -11,7 +11,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { Fragment } from "react";
+import { MotionConfig } from "motion/react";
 import { SITE_URL } from "../lib/seo";
 import { SearchCommand } from "../components/SearchCommand";
 import Header from "../components/Header";
@@ -79,7 +79,7 @@ function RootComponent() {
 	// Starts afresh for each account, so half-written notes, open dialogs and
 	// messages don't carry over to the next person
 	return (
-		<Fragment key={userId ?? "signed-out"}>
+		<MotionConfig key={userId ?? "signed-out"} reducedMotion="user">
 			<div className="flex flex-1 flex-col">
 				<Header />
 				<ErrorBoundary>
@@ -90,7 +90,7 @@ function RootComponent() {
 			<Footer />
 			<SearchCommand />
 			<Toaster richColors position="bottom-right" />
-		</Fragment>
+		</MotionConfig>
 	);
 }
 

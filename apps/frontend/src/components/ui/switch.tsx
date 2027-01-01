@@ -35,7 +35,7 @@ function Switch({
 		>
 			<span
 				className={cn(
-					"bg-background pointer-events-none block size-4 rounded-full shadow-sm transition-transform",
+					"bg-background pointer-events-none block size-4 rounded-full shadow-sm motion-safe:transition-transform",
 					checked ? "translate-x-4" : "translate-x-0.5",
 				)}
 			/>

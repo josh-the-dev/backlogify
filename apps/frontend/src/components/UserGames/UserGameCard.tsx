@@ -34,7 +34,7 @@ export const UserGameCard = memo(function UserGameCard({
 						name={game.name}
 						coverUrl={game.coverUrl}
 						size="tile"
-						className="aspect-[3/4] w-full transition-transform duration-300 group-hover:scale-[1.04]"
+						className="aspect-[3/4] w-full transition-transform duration-300 motion-safe:group-hover:scale-[1.04]"
 					/>
 				</Link>
 				<PinButton
