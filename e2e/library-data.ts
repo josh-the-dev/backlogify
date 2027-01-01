@@ -43,7 +43,9 @@ export async function fillLibrary(games: TestGame[]) {
 	const client = new Client({ connectionString });
 	await client.connect();
 	try {
-		await client.query("DELETE FROM user_games WHERE user_id = $1", [userId]);
+		for (const table of ["user_games", "user_profiles", "shared_years"]) {
+			await client.query(`DELETE FROM ${table} WHERE user_id = $1`, [userId]);
+		}
 		// Only these games: others belong to tests running alongside
 		await client.query(
 			"DELETE FROM game_covers WHERE external_service_id ~ '^5[0-9]{3}$'",

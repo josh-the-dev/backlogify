@@ -35,8 +35,8 @@ const entries = [
 	...[0, 1, 2, 3].map((i) => [i, QUIET_GAME, "backlog"]),
 ];
 
-// A shared backlog for the browser tests, and one kept private. Their games
-// are ones nobody else has, so the counts above stay as they are.
+// A shared backlog for the browser tests, and a private one whose owner shares
+// only their 2026. Their games are ones nobody else has, so the counts above stay as they are.
 export const PUBLIC_USER = "shelf";
 export const PRIVATE_USER = "hermit";
 export const PRIVATE_NOTE = "Borrowed from a friend";
@@ -44,9 +44,12 @@ const sharedSql = `INSERT INTO user_games (user_id, external_service_id, name, s
 ('smoke-shelf', '1001', 'Popular 1-1', 'playing', NULL, NULL, NULL),
 ('smoke-shelf', '1002', 'Popular 1-2', 'backlog', NULL, now(), '${PRIVATE_NOTE}'),
 ('smoke-shelf', '1003', 'Popular 1-3', 'played', '2026-03-05', NULL, NULL),
-('smoke-hermit', '1004', 'Popular 1-4', 'backlog', NULL, NULL, NULL);
+('smoke-hermit', '1004', 'Popular 1-4', 'backlog', NULL, NULL, NULL),
+('smoke-hermit', '1006', 'Popular 1-6', 'played', '2026-12-31', NULL, '${PRIVATE_NOTE}'),
+('smoke-hermit', '1007', 'Popular 1-7', 'played', '2027-01-01', NULL, NULL);
 INSERT INTO user_profiles (user_id, username, is_public) VALUES
-('smoke-shelf', '${PUBLIC_USER}', true), ('smoke-hermit', '${PRIVATE_USER}', false);`;
+('smoke-shelf', '${PUBLIC_USER}', true), ('smoke-hermit', '${PRIVATE_USER}', false);
+INSERT INTO shared_years (user_id, year) VALUES ('smoke-hermit', 2026);`;
 
 // As fill-steam-games.cli.ts leaves them
 const steamRows = [...STEAM_GAMES.slice(0, 2), ...BIG_LIBRARY].map(
@@ -280,6 +283,46 @@ export async function checkPages(web, get, expect) {
 	}
 	const untimed = (await page(`/games/${QUIET_GAME}`)).html;
 	expect("quiet game has a time", untimed.includes("Time to beat"), false);
+
+	// A shared year has a page and a card of its own, apart from the backlog
+	const year = `/u/${PRIVATE_USER}/2026`;
+	const html = await expectPage(year, 200, "Popular 1-6", "One game finished");
+	for (const secret of ["Popular 1-4", "Popular 1-7", PRIVATE_NOTE]) {
+		expect(`${year} shows ${secret}`, html.includes(secret), false);
+	}
+	expect(`${year} indexed`, html.includes('content="noindex"'), true);
+	const preview = /<meta property="og:image" content="([^"]*)/.exec(html)?.[1];
+	expect(
+		"year card address",
+		preview?.startsWith(`${SITE}${year}/card.png?v=`),
+		true,
+	);
+	expect(
+		"year card kind",
+		/<meta name="twitter:card" content="([^"]*)/.exec(html)?.[1],
+		"summary_large_image",
+	);
+	const picture = await get(preview.replace(SITE, web));
+	expect("year card status", picture.status, 200);
+	expect("year card type", picture.headers.get("content-type"), "image/png");
+	expect("year card caching", picture.headers.get("cache-control"), "no-store");
+	const png = Buffer.from(await picture.arrayBuffer());
+	expect("year card width", png.readUInt32BE(16), 1200);
+	for (const path of [
+		`/u/${PRIVATE_USER}/2027`,
+		`/u/${PUBLIC_USER}/2026`,
+		"/u/nobody-here/2026",
+		`/u/${PRIVATE_USER}/soon`,
+	]) {
+		await expectPage(path, 404, "No year in review here");
+		const card = await get(`${web}${path}/card.png`);
+		expect(`${path} card`, card.status, 404);
+	}
+	// The owner's own page and card need a session
+	const mine = await get(`${web}/year-in-review/2026`);
+	expect("signed-out year in review", mine.status, 307);
+	const myCard = await get(`${web}/year-in-review/2026/card.png`);
+	expect("signed-out card", myCard.status, 404);
 
 	// A number in the URL is parsed as one, but is still a search
 	const numeric = await get(`${web}/games?query=2048`, { redirect: "follow" });
