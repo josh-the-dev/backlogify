@@ -68,12 +68,14 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 8. [ ] **Replays.** Finishing a game more than once, with a date for each.
 
 ## Phase 6: Brand refresh (sharpen it, don't restart)
-Next up, ahead of Paused and Replays (decided 1 January 2027), and before the search pages in Phase 3b, which will be many people's first look at the site. Choose Paused's colour here too, so adding it later doesn't reopen the palette. Charcoal, ember and Bricolage stay, as in Phase 4.
-- [ ] **One logo.** The icon (a list with its last line in orange) is in the browser tab and on the share image, but the header only has the name with an orange dot, and the icon's orange isn't the site's ember. Decide whether to keep or redraw it, then use one version everywhere, including phone home screens.
-- [ ] **The home page.** It still sells search, save and finish, and mentions none of Steam import, "Pick for me", time to beat or Year in review. Show what sets the site apart, with the real product rather than only covers.
-- [ ] **The share image,** redrawn to match. It lists the statuses, so the new one shouldn't, or Paused will date it.
-- [ ] **One voice,** built on "Every game you swore you'd get to": page titles, empty screens, errors and share cards.
-- [ ] **A consistency pass** over the pages added since Phase 4: Steam import, Export, Set platforms, Year in review and Privacy.
+Done ahead of Paused and Replays, and before the search pages in Phase 3b, which will be many people's first look at the site. Charcoal, ember and Bricolage stay, as in Phase 4.
+- [x] **One logo:** a small pile of cases with one pulled out, in `apps/frontend/brand/mark.svg`. Every icon is drawn from it, and the React logo left over from the template is gone from the old favicon and app icon.
+- [x] **The home page** is a pile of games that picks one for you, then Steam import, "Pick for me", Year in review and a small My Games, with one still row of popular covers.
+- [x] **The share image,** redrawn to match, with no statuses for Paused to date.
+- [x] **One voice:** page titles, empty screens, errors and messages say what happened, then what to do next.
+- [x] **A consistency pass:** every page shares one frame and header, pages reached from My Games lead back to it, and missing and broken pages share one layout.
+- [x] **Paused's colour:** pale yellow, `oklch(0.88 0.11 95)`. Nothing uses it until Paused is built.
+- [ ] **A pile view in My Games,** next to grid and list, with longer games thicker, so the home page's idea carries into the app.
 
 ## Decisions for you
 - **RAWG or IGDB?** Decided: IGDB for covers and times to beat, RAWG for everything else. RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66).
