@@ -58,7 +58,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 - [x] (confirmed) **Motion and access:** a game's cover now grows from its tile into its page and shrinks back, and people who prefer less motion get fades instead of movement everywhere. The mobile menu keeps keyboard focus inside and can't be reached when closed, and touch screens of any size show the buttons that otherwise wait for hover.
 
 ## Phase 5: Features, in the order I'd build them
-1. **Steam import.** Adding games by hand is the main barrier, and [Backloggd reportedly still lacks it](https://www.achriom.com/blog/best-backloggd-alternatives/).
+1. [x] **Steam import.** Adding games by hand was the main barrier, and [Backloggd reportedly still lacks it](https://www.achriom.com/blog/best-backloggd-alternatives/). People paste their Steam profile link, pick games and add them in one go. Games are matched to RAWG through Wikidata, and left out when unsure: with a real library of 674, 521 matched and 152 were left out, many of them betas and demos. An import of any size costs few or no RAWG requests. Nothing about the profile is saved. It came with a privacy page, which Steam's terms require.
 2. **"Pick for me":** choose by mood and available time, then pin the result. It builds on your Up next idea.
 3. **Time to beat,** with total backlog hours, which [other trackers use as a selling point](https://nxto.app/blog/best-game-backlog-trackers). Needs a licensed data source.
 4. **CSV/JSON export,** then platform owned, a Paused status and replays.
