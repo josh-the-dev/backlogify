@@ -9,12 +9,16 @@ import { ShareBacklogDialog } from "../components/UserGames/ShareBacklogDialog";
 import { getMyProfile } from "../server/profiles";
 import { addUserGame, listUserGames } from "../server/user-games";
 
-const auth = vi.hoisted(() => ({ userId: null as string | null }));
+const auth = vi.hoisted(() => ({
+	userId: null as string | null,
+	isLoading: false,
+}));
 
 vi.mock("@clerk/tanstack-react-start", () => ({
 	useAuth: () => ({ isLoaded: true, userId: auth.userId }),
 	useClerk: () => ({
 		get user() {
+			if (auth.isLoading) return undefined;
 			return auth.userId ? { id: auth.userId } : null;
 		},
 	}),
@@ -56,6 +60,7 @@ describe("switching account", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		auth.isLoading = false;
 		libraries = { [ADA]: [hades(ADA)], [BOB]: [] };
 		// Answers for whoever is signed in, as the session cookie does
 		vi.mocked(listUserGames).mockImplementation((async () =>
@@ -136,6 +141,19 @@ describe("switching account", () => {
 		expect(toast.error).not.toHaveBeenCalled();
 		become(ADA);
 		await waitFor(() => expect(addButton()).not.toBeNull());
+	});
+
+	// The page knows who is signed in before Clerk's own script has loaded
+	it("says when an add fails while Clerk is still loading", async () => {
+		libraries = { [ADA]: [] };
+		vi.mocked(addUserGame).mockRejectedValue(new Error("down"));
+		auth.isLoading = true;
+		open(ADA);
+		await waitFor(() => expect(addButton()).not.toBeNull());
+
+		act(() => addButton()?.click());
+
+		await waitFor(() => expect(toast.error).toHaveBeenCalled());
 	});
 
 	it("hides the last person's username", async () => {

@@ -117,7 +117,9 @@ function useUserGamesMutation<TVariables, TData>({
 	const { queryKey } = userGamesQueryOptions(userId);
 
 	// Messages name games, so they aren't for the next person to use the page
-	const isStillHere = () => clerk.user?.id === userId;
+	const isStillHere = () =>
+		// Undefined until Clerk has loaded, and nobody can switch before that
+		clerk.user === undefined || clerk.user?.id === userId;
 
 	return useMutation({
 		mutationKey: queryKey,
