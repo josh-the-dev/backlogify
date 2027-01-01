@@ -12,6 +12,8 @@ import {
 } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { MotionConfig } from "motion/react";
+import { BRAND } from "../lib/brand-colors";
+import { clerkAppearance } from "../lib/clerk-appearance";
 import { SITE_URL } from "../lib/seo";
 import { SearchCommand } from "../components/SearchCommand";
 import Header from "../components/Header";
@@ -22,9 +24,9 @@ interface MyRouterContext {
 	queryClient: QueryClient;
 }
 
-const SITE_TITLE = "Backlogify - every game you swore you'd get to";
+const SITE_TITLE = "Backlogify: every game you swore you'd get to";
 const SITE_DESCRIPTION =
-	"Track your game backlog. Search half a million titles, queue up the ones you mean to play, and keep track of what you actually finish.";
+	"Track your game backlog. Import it from Steam or search half a million titles, see how long it would take, and let it pick what to play next.";
 // Social crawlers (LinkedIn, Slack, WhatsApp) need an absolute image URL.
 const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
@@ -40,6 +42,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				name: "viewport",
 				content: "width=device-width, initial-scale=1",
 			},
+			{ name: "theme-color", content: BRAND.background },
 			{ title: SITE_TITLE },
 			{ name: "description", content: SITE_DESCRIPTION },
 			{ property: "og:site_name", content: "Backlogify" },
@@ -60,7 +63,16 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{
 				rel: "icon",
 				type: "image/svg+xml",
-				href: "/favicon.svg",
+				href: "/icon.svg",
+			},
+			{
+				rel: "icon",
+				sizes: "48x48",
+				href: "/favicon.ico",
+			},
+			{
+				rel: "apple-touch-icon",
+				href: "/apple-touch-icon.png",
 			},
 			{
 				rel: "manifest",
@@ -96,7 +108,7 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<ClerkProvider>
+		<ClerkProvider appearance={clerkAppearance}>
 			<html lang="en">
 				<head>
 					<HeadContent />

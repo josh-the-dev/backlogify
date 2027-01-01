@@ -20,7 +20,7 @@ export const Route = createFileRoute("/")({
 					"@type": "Organization",
 					name: "Backlogify",
 					url: `${SITE_URL}/`,
-					logo: `${SITE_URL}/logo512.png`,
+					logo: `${SITE_URL}/icon-512.png`,
 				},
 			),
 		],

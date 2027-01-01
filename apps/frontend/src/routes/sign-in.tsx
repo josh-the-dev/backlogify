@@ -18,7 +18,7 @@ export const Route = createFileRoute("/sign-in")({
 			...pageMeta({
 				title: "Sign in",
 				description:
-					"Sign in to Backlogify and pick up your game backlog where you left off.",
+					"Sign in to Backlogify. Your backlog hasn't gone anywhere.",
 			}),
 			NOINDEX,
 		],
