@@ -87,12 +87,12 @@ function Screenshots({ screenshots }: { screenshots: string[] }) {
 				<CarouselArrow
 					direction="left"
 					onClick={() => scrollByViewport(-1)}
-					className="top-[calc(50%-0.5rem)] left-1 hidden opacity-0 group-hover:opacity-100 sm:flex"
+					className="top-[calc(50%-0.5rem)] left-1 hidden can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 sm:flex"
 				/>
 				<CarouselArrow
 					direction="right"
 					onClick={() => scrollByViewport(1)}
-					className="top-[calc(50%-0.5rem)] right-1 hidden opacity-0 group-hover:opacity-100 sm:flex"
+					className="top-[calc(50%-0.5rem)] right-1 hidden can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 sm:flex"
 				/>
 			</div>
 

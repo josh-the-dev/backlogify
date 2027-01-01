@@ -46,7 +46,7 @@ export function QuickAddButton({ game }: { game: GameSearchResult }) {
 			disabled={addGame.isPending}
 			aria-label={`Add ${game.name} to backlog`}
 			title="Add to backlog"
-			className="hover:bg-primary hover:text-primary-foreground absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-md bg-black/60 text-white/90 opacity-100 backdrop-blur-sm transition-all focus-visible:opacity-100 disabled:pointer-events-none sm:opacity-0 sm:group-hover:opacity-100"
+			className="hover:bg-primary hover:text-primary-foreground can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100 absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-md bg-black/60 text-white/90 backdrop-blur-sm transition-all disabled:pointer-events-none"
 		>
 			<Plus className="size-4" />
 		</button>

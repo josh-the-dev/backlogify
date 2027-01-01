@@ -114,7 +114,7 @@ export function PinButton({ controls, className }: ControlProps) {
 			className={cn(
 				"flex items-center justify-center rounded-md transition-all disabled:pointer-events-none",
 				className,
-				isPinned && "bg-primary text-primary-foreground sm:opacity-100",
+				isPinned && "bg-primary text-primary-foreground can-hover:opacity-100",
 			)}
 		>
 			<Pin className="size-3.5" />

@@ -11,7 +11,7 @@ import {
 } from "./GameControls";
 
 const OVERLAY_BUTTON =
-	"absolute top-1.5 size-7 bg-black/60 text-white/80 opacity-100 backdrop-blur-sm focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100";
+	"absolute top-1.5 size-7 bg-black/60 text-white/80 backdrop-blur-sm can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:focus-visible:opacity-100";
 
 /** A game in the grid view of My Games. */
 export const UserGameCard = memo(function UserGameCard({

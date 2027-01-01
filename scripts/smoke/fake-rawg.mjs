@@ -4,6 +4,8 @@ const realFetch = globalThis.fetch;
 
 export const GAME = 3498;
 export const QUIET_GAME = 1000;
+// The games in fillLibrary (e2e/library-data.ts)
+const isLibraryGame = (id) => id >= 5000 && id < 6000;
 export const MISSING_GAME = 404404;
 export const OUTAGE_GAME = 503503;
 export const OUTAGE_SEARCH = "outage";
@@ -38,6 +40,28 @@ function search(query, page) {
 }
 
 function answer({ pathname, searchParams }) {
+	const id = Number(pathname.split("/")[3]);
+	if (isLibraryGame(id)) {
+		if (pathname.endsWith("/screenshots")) {
+			return {
+				results: [1, 2, 3, 4, 5, 6].map((i) => ({
+					id: i,
+					image: `https://media.rawg.io/media/screenshots/${i}/shot.jpg`,
+				})),
+			};
+		}
+		if (pathname.endsWith("/game-series")) {
+			const next = id + 1;
+			return { results: [{ id: next, name: `Library game ${next}` }] };
+		}
+		if (pathname !== `/api/games/${id}`) return 404;
+		return {
+			id,
+			name: `Library game ${id}`,
+			description: "On the shelf.",
+			background_image: `https://media.rawg.io/media/games/${id}/cover.jpg`,
+		};
+	}
 	switch (pathname) {
 		case "/api/games":
 			return searchParams.has("search")

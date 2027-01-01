@@ -3,6 +3,10 @@
 @import "@fontsource-variable/figtree";
 @import "@fontsource-variable/bricolage-grotesque";
 
+/* Whether the main pointer can hover. Touch screens can't, whatever their size,
+   so hide things until hover only with this, never by screen width. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
 body {
 	@apply m-0;
 	font-family: "Figtree Variable", sans-serif;
