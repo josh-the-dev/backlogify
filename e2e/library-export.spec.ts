@@ -95,7 +95,12 @@ test("saves nothing if the answer fails or is cut off", async ({ page }) => {
 			body: body.slice(0, Math.floor(body.length * 0.7)),
 		});
 	});
+	// The last message is still there at first, so wait for the new answer
+	const cutOff = page.waitForResponse((response) =>
+		isExport(new URL(response.url())),
+	);
 	await page.getByRole("button", { name: "Try again" }).click();
+	await (await cutOff).finished();
 	await expect(page.getByRole("button", { name: "Preparing…" })).toHaveCount(0);
 	await expect(failed).toBeVisible();
 	expect(downloads).toBe(0);

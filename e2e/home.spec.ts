@@ -1,11 +1,16 @@
+import type { Page } from "@playwright/test";
 import { expect, open, test } from "./fixtures";
 
-test("the pile picks a game that fits, by keyboard", async ({ page }) => {
-	// Its times are looked up in the background, after the first visit
+/** Opens the page with its games' times, which the first visit only asks for. */
+async function openWithTimes(page: Page) {
 	await expect(async () => {
 		await open(page, "/");
 		await expect(page.getByText("hours deep")).toBeVisible({ timeout: 1000 });
 	}).toPass();
+}
+
+test("the pile picks a game that fits, by keyboard", async ({ page }) => {
+	await openWithTimes(page);
 	const cases = page.getByRole("list", { name: "An example pile of games" });
 	await expect(cases.getByRole("listitem")).toHaveCount(6);
 	await expect(page.getByText("Hollow Knight. About 37 hours")).toBeVisible();
@@ -52,7 +57,7 @@ test.describe("on a narrow phone", () => {
 	test.use({ viewport: { width: 360, height: 780 } });
 
 	test("keeps the example's name in whole words", async ({ page }) => {
-		await open(page, "/");
+		await openWithTimes(page);
 		const name = page
 			.getByRole("region", { name: "Up next" })
 			.getByRole("heading", { name: "Hollow Knight" });
