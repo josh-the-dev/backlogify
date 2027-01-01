@@ -201,6 +201,19 @@ code {
 	animation: 220ms ease-out both vt-slide-in;
 }
 
+/* A game's cover moving between its tile and its page (lib/cover-morph.ts) */
+::view-transition-group(game-cover) {
+	overflow: clip;
+	border-radius: var(--radius-xl);
+	animation-duration: 320ms;
+	animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
+}
+::view-transition-old(game-cover),
+::view-transition-new(game-cover) {
+	height: 100%;
+	object-fit: cover;
+}
+
 /* ─── Homepage cover marquee ───────────────────────────── */
 @keyframes marquee {
 	from {

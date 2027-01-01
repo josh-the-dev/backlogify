@@ -1,12 +1,13 @@
 import { Button } from "@/components/ui/button";
 import { STATUS_DOT_CLASSES, STATUS_OPTIONS } from "@/constants/game-status";
+import { getLeavingGame } from "@/lib/cover-morph";
 import { cn } from "@/lib/utils";
 import type { PublicGame, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
 import { Pin, PinOff } from "lucide-react";
 import { motion } from "motion/react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { GameCover } from "../GameSearch/GameCover";
 import { StatusSelect, useGameControls } from "./GameControls";
 
@@ -19,9 +20,11 @@ function Slot({
 	className: string;
 	children: ReactNode;
 }) {
+	const [leavingGame] = useState(getLeavingGame);
+
 	return (
 		<motion.section
-			initial={{ opacity: 0, y: 12 }}
+			initial={leavingGame ? false : { opacity: 0, y: 12 }}
 			animate={{ opacity: 1, y: 0 }}
 			transition={{ type: "spring", stiffness: 300, damping: 26 }}
 			aria-label="Up next"

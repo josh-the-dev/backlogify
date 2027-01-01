@@ -7,6 +7,8 @@ const WIDTHS = {
 	tile: [420, 640],
 	/** List rows, about 40 x 56 */
 	thumb: [200, 200],
+	/** The game's own page, up to 208 x 277 */
+	page: [640, 1280],
 } as const;
 
 export type CoverSize = keyof typeof WIDTHS;

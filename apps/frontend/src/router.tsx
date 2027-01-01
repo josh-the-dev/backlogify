@@ -2,6 +2,8 @@ import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import * as TanstackQuery from "./integrations/tanstack-query/root-provider";
 
+import { setupCoverMorph } from "./lib/cover-morph";
+
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
 
@@ -29,6 +31,8 @@ export const getRouter = () => {
 		router,
 		queryClient: rqContext.queryClient,
 	});
+
+	setupCoverMorph(router);
 
 	return router;
 };

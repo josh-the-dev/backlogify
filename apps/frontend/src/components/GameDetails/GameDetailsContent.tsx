@@ -32,9 +32,12 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 		<div className="mx-auto w-full max-w-5xl px-6 pt-12 pb-16 sm:pt-24">
 			<div className="flex flex-col gap-8 sm:flex-row sm:items-end">
 				<GameCover
+					// A new picture, rather than the last game's until it loads
+					key={game.id}
 					name={game.name}
 					coverUrl={game.coverUrl}
-					className="aspect-[3/4] w-40 shrink-0 rounded-xl border border-white/10 shadow-2xl sm:w-52"
+					size="page"
+					className="aspect-[3/4] w-40 shrink-0 rounded-xl border border-white/10 bg-cover bg-center shadow-2xl sm:w-52"
 				/>
 				<div className="min-w-0 flex-1 pb-1">
 					<h1 className="font-display text-4xl font-bold tracking-tight sm:text-5xl">

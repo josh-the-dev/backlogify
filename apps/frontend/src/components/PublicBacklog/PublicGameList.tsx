@@ -4,8 +4,10 @@ import {
 	tileVariants,
 } from "@/constants/game-grid";
 import { STATUS_ORDER } from "@/constants/game-status";
+import { getLeavingGame } from "@/lib/cover-morph";
 import type { GameStatus, PublicGame } from "@backlogify/types";
 import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
 import { PublicGameCard } from "./PublicGameCard";
 
 interface PublicGameListProps {
@@ -14,6 +16,7 @@ interface PublicGameListProps {
 }
 
 export function PublicGameList({ games, statusFilter }: PublicGameListProps) {
+	const [leavingGame] = useState(getLeavingGame);
 	const filteredGames =
 		statusFilter === "all"
 			? [...games].sort(
@@ -32,7 +35,7 @@ export function PublicGameList({ games, statusFilter }: PublicGameListProps) {
 	return (
 		<motion.ul
 			variants={gridVariants}
-			initial="hidden"
+			initial={leavingGame ? false : "hidden"}
 			animate="show"
 			className={`mt-6 ${GAME_GRID_CLASSES}`}
 		>

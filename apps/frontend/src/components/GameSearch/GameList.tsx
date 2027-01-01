@@ -7,9 +7,11 @@ import {
 	gridVariants,
 	tileVariants,
 } from "@/constants/game-grid";
+import { getLeavingGame } from "@/lib/cover-morph";
 import { cn } from "@/lib/utils";
 import { AlertCircle, RotateCw } from "lucide-react";
 import { motion } from "motion/react";
+import { useState } from "react";
 import { Link, useHydrated } from "@tanstack/react-router";
 import { GameCard } from "./GameCard";
 
@@ -42,6 +44,7 @@ export function GameList({
 	onRetry,
 }: GameListProps) {
 	const hydrated = useHydrated();
+	const [leavingGame] = useState(getLeavingGame);
 
 	if (isLoading) {
 		return (
@@ -89,8 +92,9 @@ export function GameList({
 		<motion.ul
 			variants={gridVariants}
 			// Server-rendered games show at once, without waiting for the
-			// JavaScript that would fade them in
-			initial={hydrated ? "hidden" : false}
+			// JavaScript that would fade them in. So do those a cover is
+			// shrinking back into.
+			initial={hydrated && !leavingGame ? "hidden" : false}
 			animate="show"
 			className={cn(
 				"mt-6 transition-opacity duration-200",

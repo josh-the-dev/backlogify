@@ -80,6 +80,7 @@ function CoverMarquee() {
 						className="w-28 shrink-0 sm:w-36"
 					>
 						<img
+							data-cover="tile"
 							src={game.coverUrl ?? undefined}
 							alt={game.name}
 							loading="lazy"

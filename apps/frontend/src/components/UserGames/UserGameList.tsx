@@ -5,6 +5,7 @@ import {
 	tileVariants,
 } from "@/constants/game-grid";
 import { STATUS_OPTIONS } from "@/constants/game-status";
+import { getLeavingGame } from "@/lib/cover-morph";
 import type {
 	LibraryResults,
 	LibraryView,
@@ -13,7 +14,7 @@ import type {
 import { cn } from "@/lib/utils";
 import type { UserGame } from "@backlogify/types";
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue } from "react";
+import { useDeferredValue, useState } from "react";
 import { UserGameCard } from "./UserGameCard";
 import { UserGameRow } from "./UserGameRow";
 
@@ -39,6 +40,7 @@ interface UserGameListProps {
 
 export function UserGameList({ results, view, onShowAll }: UserGameListProps) {
 	const { games, counts } = results;
+	const [leavingGame] = useState(getLeavingGame);
 
 	if (games.length === 0) {
 		return <NoGames view={view} matches={counts.all} onShowAll={onShowAll} />;
@@ -64,7 +66,7 @@ export function UserGameList({ results, view, onShowAll }: UserGameListProps) {
 			// Switching view replaces every game, so let them arrive together
 			key={view.view}
 			variants={gridVariants}
-			initial="hidden"
+			initial={leavingGame ? false : "hidden"}
 			animate="show"
 			className={className}
 		>
@@ -90,6 +92,7 @@ function LongList({
 	className: string;
 }) {
 	const isFilled = useDeferredValue(true, false);
+	const [leavingGame] = useState(getLeavingGame);
 	const Game = isGrid ? UserGameCard : UserGameRow;
 
 	return (
@@ -102,13 +105,18 @@ function LongList({
 					// game's place until it is filled in, so Back can scroll to it.
 					// Even a pixel off adds up over hundreds of rows.
 					className={cn(
-						"-mx-2 px-2 [content-visibility:auto]",
+						"-mx-2 px-2",
+						// A cover can't shrink into a tile that isn't drawn
+						game.externalServiceId !== leavingGame &&
+							"[content-visibility:auto]",
 						isGrid
 							? "min-h-48 [contain-intrinsic-size:auto_13rem] sm:min-h-64 sm:[contain-intrinsic-size:auto_18rem]"
 							: "min-h-17.25 [contain-intrinsic-size:auto_4.3125rem]",
 					)}
 				>
-					{(isFilled || i < SHOWN_AT_ONCE) && <Game game={game} />}
+					{(isFilled ||
+						i < SHOWN_AT_ONCE ||
+						game.externalServiceId === leavingGame) && <Game game={game} />}
 				</li>
 			))}
 		</ul>
