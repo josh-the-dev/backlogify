@@ -12,6 +12,7 @@ import { Content } from "@radix-ui/react-dialog";
 import { Link } from "@tanstack/react-router";
 import { Home, Library, Menu, Search, X } from "lucide-react";
 import { useState } from "react";
+import { Logo } from "../Logo";
 
 /** The menu button on small screens, and the drawer it opens. */
 export function MobileNav() {
@@ -40,12 +41,8 @@ export function MobileNav() {
 
 					{/* Header */}
 					<div className="border-border flex items-center justify-between border-b p-4">
-						<Link
-							to="/"
-							className="font-display text-lg font-bold tracking-tight"
-							onClick={close}
-						>
-							Backlogify<span className="text-primary">.</span>
+						<Link to="/" onClick={close}>
+							<Logo />
 						</Link>
 						<DialogClose asChild>
 							<Button variant="ghost" size="icon" aria-label="Close menu">
@@ -60,7 +57,7 @@ export function MobileNav() {
 						<MobileNavLink
 							to="/games"
 							icon={Search}
-							label="Search Games"
+							label="Search"
 							onClick={close}
 						/>
 						<Show when="signed-in">
@@ -79,7 +76,7 @@ export function MobileNav() {
 							<SignInButton mode="modal">
 								{/* Two open dialogs would fight over the focus */}
 								<Button className="w-full" onClick={close}>
-									Sign In
+									Sign in
 								</Button>
 							</SignInButton>
 						</div>

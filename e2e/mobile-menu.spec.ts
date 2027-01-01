@@ -64,7 +64,7 @@ test("Back returns to the same place after leaving through it", async ({
 test("hands over to the sign-in dialog", async ({ page }) => {
 	await open(page, "/games");
 	await menuButton(page).click();
-	await menu(page).getByRole("button", { name: "Sign In" }).click();
+	await menu(page).getByRole("button", { name: "Sign in" }).click();
 	await expect(menu(page)).toHaveCount(0);
 
 	const email = page.getByRole("textbox", { name: "Email address" });

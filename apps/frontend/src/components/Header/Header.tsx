@@ -3,18 +3,22 @@ import { Show, SignInButton, UserButton } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
 import { Download, Share2 } from "lucide-react";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { ShareBacklogDialog } from "../UserGames/ShareBacklogDialog";
+import { Logo } from "../Logo";
 import { MobileNav } from "./MobileNav";
+import { useIsMyGamesPage } from "./my-games-pages";
 
 export default function Header() {
 	const [shareOpen, setShareOpen] = useState(false);
+	const isMyGamesPage = useIsMyGamesPage();
 
 	return (
 		<header className="border-border bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-40 border-b backdrop-blur">
-			<div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+			<div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
 				{/* Logo */}
-				<Link to="/" className="font-display text-lg font-bold tracking-tight">
-					Backlogify<span className="text-primary">.</span>
+				<Link to="/">
+					<Logo />
 				</Link>
 
 				{/* Right side - Navigation + Auth */}
@@ -32,7 +36,10 @@ export default function Header() {
 							<Button
 								variant="ghost"
 								asChild
-								className="text-muted-foreground data-[status=active]:bg-accent/60 data-[status=active]:text-foreground"
+								className={cn(
+									"text-muted-foreground data-[status=active]:bg-accent/60 data-[status=active]:text-foreground",
+									isMyGamesPage && "bg-accent/60 text-foreground",
+								)}
 							>
 								<Link to="/my-games">My Games</Link>
 							</Button>
@@ -43,7 +50,7 @@ export default function Header() {
 					<Show when="signed-out">
 						<SignInButton mode="modal">
 							<Button size="sm" className="hidden md:flex">
-								Sign In
+								Sign in
 							</Button>
 						</SignInButton>
 					</Show>
