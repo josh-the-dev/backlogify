@@ -27,8 +27,10 @@ import {
 
 /* Backend caps limit at 100 per request */
 const PAGE_LIMIT = 100;
-/* Hard stop (5000 games) so a misbehaving backend can never loop forever */
+/* Hard stop so a misbehaving backend can never loop forever */
 const MAX_PAGES = 50;
+/** As many games as My Games can show */
+export const MAX_LIBRARY = MAX_PAGES * PAGE_LIMIT;
 
 /** Clerk's user ID: null when signed out, undefined while it loads */
 type MaybeUserId = string | null | undefined;

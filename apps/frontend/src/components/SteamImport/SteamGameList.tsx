@@ -14,6 +14,7 @@ import {
 	setStatus,
 	toImport,
 } from "@/lib/steam-import";
+import { MAX_LIBRARY } from "../../queries/user-games";
 import { GameSearchForm } from "../GameSearch/GameSearchForm";
 import { SteamGameRow } from "./SteamGameRow";
 import { PendingGames, UnmatchedGames } from "./SteamLeftOut";
@@ -63,6 +64,7 @@ export function SteamGameList({
 	const areAllPicked =
 		available.length > 0 && available.every((id) => choices.picked.has(id));
 	const toAdd = toImport(library.games, choices, owned);
+	const tooMany = owned.size + toAdd.length - MAX_LIBRARY;
 
 	return (
 		<section aria-label="Your Steam games" className="mt-8">
@@ -124,9 +126,14 @@ export function SteamGameList({
 			{toAdd.length > 0 && (
 				<div className="bg-background/95 border-border sticky bottom-0 z-10 -mx-6 flex items-center justify-between gap-4 border-t px-6 py-3 backdrop-blur">
 					<p className="text-muted-foreground text-sm tabular-nums">
-						{toAdd.length} selected
+						{tooMany > 0
+							? `My Games holds ${MAX_LIBRARY.toLocaleString("en")} games. Pick ${tooMany} fewer.`
+							: `${toAdd.length} selected`}
 					</p>
-					<Button onClick={() => onImport(toAdd)} disabled={isImporting}>
+					<Button
+						onClick={() => onImport(toAdd)}
+						disabled={isImporting || tooMany > 0}
+					>
 						{isImporting ? "Adding..." : `Add ${games(toAdd.length)}`}
 					</Button>
 				</div>
