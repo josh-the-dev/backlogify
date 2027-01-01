@@ -100,11 +100,12 @@ function LongList({
 					// Skips drawing games that are off screen. That also clips what
 					// sticks out, so leave room for focus rings. The height keeps a
 					// game's place until it is filled in, so Back can scroll to it.
+					// Even a pixel off adds up over hundreds of rows.
 					className={cn(
 						"-mx-2 px-2 [content-visibility:auto]",
 						isGrid
 							? "min-h-48 [contain-intrinsic-size:auto_13rem] sm:min-h-64 sm:[contain-intrinsic-size:auto_18rem]"
-							: "min-h-17 [contain-intrinsic-size:auto_4.25rem]",
+							: "min-h-17.25 [contain-intrinsic-size:auto_4.3125rem]",
 					)}
 				>
 					{(isFilled || i < SHOWN_AT_ONCE) && <Game game={game} />}
