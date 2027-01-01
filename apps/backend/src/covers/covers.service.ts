@@ -55,10 +55,12 @@ export async function saveCovers(
 	results: CoverResult[],
 ): Promise<void> {
 	if (results.length === 0) return;
+	// Always in the same order, or two saves at once can deadlock
+	const sorted = [...results].sort((a, b) => (a.id < b.id ? -1 : 1));
 	await db
 		.insert(gameCovers)
 		.values(
-			results.map(({ id, match, steamChecked }) => ({
+			sorted.map(({ id, match, steamChecked }) => ({
 				externalServiceId: id,
 				igdbId: match?.igdbId ?? null,
 				imageId: match?.imageId ?? null,
@@ -146,10 +148,14 @@ export class CoversService implements BeforeApplicationShutdown {
 	/** Looks up games someone has just added. Nobody waits for it. */
 	requestForNewEntries(ids: string[]): void {
 		if (!this.igdb.enabled || ids.length === 0) return;
+		// In the same order as saveCovers, or two imports at once can deadlock
+		const rows = [...ids]
+			.sort()
+			.map((id) => ({ externalServiceId: id, checkedAt: NEVER }));
 		// Noted first, so it is tried again later if IGDB is down
 		this.db
 			.insert(gameCovers)
-			.values(ids.map((id) => ({ externalServiceId: id, checkedAt: NEVER })))
+			.values(rows)
 			.onConflictDoNothing()
 			.then(() =>
 				this.addToLibrary(ids.map((id) => ({ externalServiceId: id }))),
