@@ -108,6 +108,17 @@ describe("CoverMatcher", () => {
 		expect(igdb.findBySteamApp).toHaveBeenCalledWith("400");
 	});
 
+	it("asks RAWG nothing when it knows the facts and the Steam app", async () => {
+		igdb.findBySteamApp.mockResolvedValue([main]);
+		const request = { id: "9", inLibrary: true, facts, steamAppId: "400" };
+		expect(await matcher.match([request])).toMatchObject([
+			{ match: { igdbId: 1, matchedBy: "steam" }, steamChecked: true },
+		]);
+		expect(igdb.findBySteamApp).toHaveBeenCalledWith("400");
+		expect(rawg.getStores).not.toHaveBeenCalled();
+		expect(rawg.getGameDetails).not.toHaveBeenCalled();
+	});
+
 	it("tries the exact name and year last", async () => {
 		onWikidata(igdbGame(5, "Something else", 1999));
 		igdb.searchByName.mockResolvedValue([

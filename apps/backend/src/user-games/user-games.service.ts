@@ -133,7 +133,7 @@ export class UserGamesService {
 					.returning();
 			});
 			if (inserted) {
-				this.covers.requestForNewEntry(dto.externalServiceId);
+				this.covers.requestForNewEntries([dto.externalServiceId]);
 				return { game: await this.withArt(inserted), created: true };
 			}
 
@@ -147,6 +147,53 @@ export class UserGamesService {
 			if (error instanceof HttpException) throw error;
 			this.logger.error("Failed to add user game", errorStack(error));
 			throw new InternalServerErrorException("Failed to add game");
+		}
+	}
+
+	/**
+	 * Adds games whose name and cover we already have, all or none. Returns how
+	 * many were new. Ones the user already has are left untouched.
+	 */
+	async addMany(
+		userId: string,
+		games: (AddUserGame & GameSummary)[],
+	): Promise<number> {
+		if (games.length === 0) return 0;
+		const now = new Date();
+		try {
+			const inserted = await this.db.transaction(async (tx) => {
+				await assertAccountExists(tx, userId);
+				return tx
+					.insert(userGames)
+					.values(
+						games.map(({ externalServiceId, status, name, coverUrl }) => ({
+							userId,
+							externalServiceId,
+							name,
+							coverUrl,
+							...progressSchema.encode(
+								applyGameUpdate(
+									NEW_GAME,
+									// Nobody knows when these were finished, and it wasn't today
+									status === "played"
+										? { status, finishedAt: null }
+										: { status },
+									now,
+								),
+							),
+						})),
+					)
+					.onConflictDoNothing({
+						target: [userGames.userId, userGames.externalServiceId],
+					})
+					.returning({ id: userGames.externalServiceId });
+			});
+			this.covers.requestForNewEntries(inserted.map(({ id }) => id));
+			return inserted.length;
+		} catch (error) {
+			if (error instanceof HttpException) throw error;
+			this.logger.error("Failed to import games", errorStack(error));
+			throw new InternalServerErrorException("Failed to import games");
 		}
 	}
 

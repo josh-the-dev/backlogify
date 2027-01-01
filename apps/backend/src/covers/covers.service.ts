@@ -4,10 +4,10 @@ import {
 	Injectable,
 	Logger,
 } from "@nestjs/common";
-import { inArray, sql } from "drizzle-orm";
+import { and, inArray, isNotNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { errorStack } from "../common/error-stack";
-import { DRIZZLE, gameCovers } from "../database";
+import { DRIZZLE, gameCovers, steamGames } from "../database";
 import * as schema from "../database/schema";
 import {
 	CoverMatcher,
@@ -132,17 +132,30 @@ export class CoversService implements BeforeApplicationShutdown {
 		});
 	}
 
-	/** Looks up a game someone has just added. Nobody waits for it. */
-	requestForNewEntry(id: string): void {
-		if (!this.igdb.enabled) return;
+	/** Adds the box art we have, and looks nothing up. */
+	async addSaved<T extends { id: number }>(
+		games: T[],
+	): Promise<WithBoxArt<T>[]> {
+		const covers = await this.load(games.map(({ id }) => String(id)));
+		return games.map((game) => ({
+			...game,
+			boxArtUrl: toBoxArtUrl(covers?.get(String(game.id))),
+		}));
+	}
+
+	/** Looks up games someone has just added. Nobody waits for it. */
+	requestForNewEntries(ids: string[]): void {
+		if (!this.igdb.enabled || ids.length === 0) return;
 		// Noted first, so it is tried again later if IGDB is down
 		this.db
 			.insert(gameCovers)
-			.values({ externalServiceId: id, checkedAt: NEVER })
+			.values(ids.map((id) => ({ externalServiceId: id, checkedAt: NEVER })))
 			.onConflictDoNothing()
-			.then(() => this.addToLibrary([{ externalServiceId: id }]))
+			.then(() =>
+				this.addToLibrary(ids.map((id) => ({ externalServiceId: id }))),
+			)
 			.catch((error: unknown) => {
-				this.logger.warn(`Failed to note a new game: ${errorStack(error)}`);
+				this.logger.warn(`Failed to note new games: ${errorStack(error)}`);
 			});
 	}
 
@@ -239,13 +252,44 @@ export class CoversService implements BeforeApplicationShutdown {
 		for (const id of gone) keep.delete(id);
 
 		const unmatched = due.filter(({ id }) => !keep.has(id));
-		const results = await this.matcher.match(unmatched);
+		const results = await this.matcher.match(await this.addFacts(unmatched));
 		await saveCovers(this.db, results);
 		if (results.length < unmatched.length) this.pause("RAWG didn't answer");
 		const found = results.filter(({ match }) => match).length;
 		this.logger.log(
 			`Box art: matched ${found} of ${results.length}, refreshed ${keep.size}`,
 		);
+	}
+
+	/**
+	 * Adds what the last Steam import learned about games, as asking RAWG about
+	 * hundreds of them would use up its monthly allowance.
+	 */
+	private async addFacts(requests: CoverRequest[]): Promise<CoverRequest[]> {
+		if (requests.length === 0) return [];
+		const rows = await this.db
+			.select()
+			.from(steamGames)
+			.where(
+				and(
+					inArray(
+						steamGames.rawgId,
+						requests.map(({ id }) => id),
+					),
+					isNotNull(steamGames.name),
+				),
+			);
+		const byId = new Map(rows.map((row) => [row.rawgId, row]));
+		return requests.map((request) => {
+			const row = byId.get(request.id);
+			if (!row?.name) return request;
+			const { rawgSlug: slug, name, released } = row;
+			return {
+				...request,
+				facts: request.facts ?? { slug, name, released },
+				steamAppId: String(row.steamAppId),
+			};
+		});
 	}
 
 	/**

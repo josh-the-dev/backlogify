@@ -17,6 +17,8 @@ export interface CoverRequest {
 	facts?: Omit<RawgFacts, "id">;
 	/** Worth a RAWG request to find its Steam page */
 	inLibrary: boolean;
+	/** Saves asking RAWG for it */
+	steamAppId?: string;
 }
 
 export interface CoverResult {
@@ -84,7 +86,7 @@ export class CoverMatcher {
 				(slug) => linked.get(slug) ?? [],
 			);
 			const found = await unlessRawgFails(() =>
-				this.matchOne(facts, candidates, inLibrary),
+				this.matchOne(facts, candidates, request),
 			);
 			if (found !== RAWG_FAILED) {
 				results.push({ id, name: facts.name, ...found });
@@ -96,7 +98,7 @@ export class CoverMatcher {
 	private async matchOne(
 		game: RawgFacts,
 		onWikidata: IgdbGame[],
-		inLibrary: boolean,
+		{ inLibrary, steamAppId }: CoverRequest,
 	): Promise<Pick<CoverResult, "match" | "steamChecked">> {
 		const fromLinks = async (
 			candidates: IgdbGame[],
@@ -110,7 +112,7 @@ export class CoverMatcher {
 		if (wikidata) return { match: wikidata, steamChecked: false };
 
 		if (inLibrary) {
-			const appId = await this.getSteamApp(game.id);
+			const appId = steamAppId ?? (await this.getSteamApp(game.id));
 			const onSteam = appId ? await this.igdb.findBySteamApp(appId) : [];
 			const steam = await fromLinks(onSteam, "steam");
 			if (steam) return { match: steam, steamChecked: true };

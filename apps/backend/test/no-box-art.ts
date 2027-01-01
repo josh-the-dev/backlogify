@@ -4,5 +4,5 @@ export const noBoxArt = {
 		games.map(({ slug: _slug, ...game }) => ({ ...game, boxArtUrl: null })),
 	addToLibrary: async (games: object[]) =>
 		games.map((game) => ({ ...game, boxArtUrl: null })),
-	requestForNewEntry: () => {},
+	requestForNewEntries: () => {},
 };
