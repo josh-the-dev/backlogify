@@ -169,18 +169,12 @@ function serverLogs() {
 /** Serves both production builds, with test data. Resolves to whether it worked. */
 async function startServers() {
 	const start = Date.now();
-	const seeded = docker(
-		"exec",
-		CONTAINER,
-		"psql",
-		"-U",
-		"postgres",
-		"-d",
-		"backlogify_test",
-		"-v",
-		"ON_ERROR_STOP=1",
-		"-c",
-		SEED_SQL,
+	// Piped in, as it is too long for a command line on Windows
+	const psql = ["psql", "-U", "postgres", "-d", "backlogify_test"];
+	const seeded = spawnSync(
+		"docker",
+		["exec", "-i", CONTAINER, ...psql, "-v", "ON_ERROR_STOP=1"],
+		{ encoding: "utf8", input: SEED_SQL },
 	);
 	if (seeded.status !== 0) {
 		report("test data", false, start, seeded.stderr);
@@ -207,6 +201,7 @@ async function startServers() {
 			// Never the real keys, which the backend would read from its .env
 			IGDB_CLIENT_ID: "fake",
 			IGDB_CLIENT_SECRET: "fake",
+			STEAM_API_KEY: "fake",
 			CLERK_WEBHOOK_SIGNING_SECRET: `whsec_${WEBHOOK_SECRET}`,
 		});
 		serve(["--env-file-if-exists=.env", ".output/server/index.mjs"], FRONTEND, {

@@ -1,6 +1,6 @@
 // Preloaded into the backend for the smoke and browser tests (node --import),
 // so they neither depend on RAWG being up nor spend its monthly quota. Stands
-// in for IGDB and Wikidata too.
+// in for IGDB, Wikidata and Steam too.
 const realFetch = globalThis.fetch;
 
 export const GAME = 3498;
@@ -14,6 +14,53 @@ export const ART_IMAGE = "art1006";
 export const MISSING_GAME = 404404;
 export const OUTAGE_GAME = 503503;
 export const OUTAGE_SEARCH = "outage";
+
+// Games on Steam, whose app IDs are their RAWG IDs plus 100,000. The first two
+// and the big library are already in steam_games (see pages.mjs). Nobody has
+// looked up the third, and the last has no link.
+const STEAM_OFFSET = 100_000;
+export const STEAM_GAMES = [
+	{ id: 5901, name: "Steam Favourite", recent: true },
+	{ id: 5902, name: "Steam Classic" },
+	{ id: 5903, name: "Steam Newcomer" },
+	{ id: 5904, name: "Steam Playtest" },
+];
+export const BIG_LIBRARY = Array.from({ length: 300 }, (_, i) => ({
+	id: 5500 + i,
+	name: `Steam Game ${i + 1}`,
+}));
+export const toSteamApp = (id) => id + STEAM_OFFSET;
+export const steamSlug = (id) => `steam-game-${id}`;
+const [, , NEWCOMER] = STEAM_GAMES;
+
+const toOwned = (games) => ({
+	game_count: games.length,
+	games: games.map(({ id, name, recent }) => ({
+		appid: toSteamApp(id),
+		name,
+		...(recent && { playtime_2weeks: 90 }),
+	})),
+});
+
+// By custom name. Any other name belongs to nobody.
+const STEAM_PROFILES = {
+	collector: toOwned(STEAM_GAMES),
+	hoarder: toOwned(BIG_LIBRARY),
+	secretive: {},
+};
+
+function answerAsSteam({ pathname, searchParams }) {
+	const names = Object.keys(STEAM_PROFILES);
+	if (pathname.includes("ResolveVanityURL")) {
+		const name = searchParams.get("vanityurl");
+		if (name === "outage") return 503;
+		return names.includes(name)
+			? { response: { success: 1, steamid: String(names.indexOf(name)) } }
+			: { response: { success: 42 } };
+	}
+	const name = names[Number(searchParams.get("steamid"))];
+	return { response: STEAM_PROFILES[name] };
+}
 
 const popular = (page) =>
 	Array.from({ length: 20 }, (_, i) => ({
@@ -46,6 +93,9 @@ function search(query, page) {
 }
 
 function answer({ pathname, searchParams }) {
+	if (pathname === `/api/games/${steamSlug(NEWCOMER.id)}`) {
+		return { id: NEWCOMER.id, name: NEWCOMER.name, released: "2020-03-04" };
+	}
 	const id = Number(pathname.split("/")[3]);
 	if (isPlainGame(id)) {
 		if (pathname.endsWith("/screenshots")) {
@@ -102,6 +152,13 @@ function findArt(hostname, body) {
 		case "query.wikidata.org": {
 			const link = { rawg: { value: ART_SLUG }, igdb: { value: "art-game" } };
 			const asked = new URLSearchParams(body).get("query");
+			if (asked.includes("P1733")) {
+				const app = { value: String(toSteamApp(NEWCOMER.id)) };
+				const rawg = { value: steamSlug(NEWCOMER.id) };
+				const row = { app, rawg, years: { value: "2020" } };
+				const isAsked = asked.includes(`"${app.value}"`);
+				return { results: { bindings: isAsked ? [row] : [] } };
+			}
 			return {
 				results: { bindings: asked.includes(`"${ART_SLUG}"`) ? [link] : [] },
 			};
@@ -126,8 +183,12 @@ globalThis.fetch = async (input, init) => {
 	const url = new URL(input instanceof Request ? input.url : input);
 	const art = findArt(url.hostname, init?.body);
 	if (art) return Response.json(art);
-	if (url.hostname !== "api.rawg.io") return realFetch(input, init);
-	const body = answer(url);
+	const answers = {
+		"api.rawg.io": answer,
+		"api.steampowered.com": answerAsSteam,
+	};
+	if (!(url.hostname in answers)) return realFetch(input, init);
+	const body = answers[url.hostname](url);
 	return typeof body === "number"
 		? new Response("{}", { status: body })
 		: Response.json(body);

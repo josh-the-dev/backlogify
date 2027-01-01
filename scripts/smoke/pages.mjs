@@ -5,10 +5,14 @@ import { setTimeout as sleep } from "node:timers/promises";
 import {
 	ART_GAME,
 	ART_IMAGE,
+	BIG_LIBRARY,
 	GAME,
 	MISSING_GAME,
 	OUTAGE_GAME,
 	QUIET_GAME,
+	STEAM_GAMES,
+	steamSlug,
+	toSteamApp,
 } from "./fake-rawg.mjs";
 
 const GOOGLEBOT =
@@ -43,12 +47,20 @@ const sharedSql = `INSERT INTO user_games (user_id, external_service_id, name, s
 INSERT INTO user_profiles (user_id, username, is_public) VALUES
 ('smoke-shelf', '${PUBLIC_USER}', true), ('smoke-hermit', '${PRIVATE_USER}', false);`;
 
+// As fill-steam-games.cli.ts leaves them
+const steamRows = [...STEAM_GAMES.slice(0, 2), ...BIG_LIBRARY].map(
+	({ id, name }) =>
+		`(${toSteamApp(id)}, '${steamSlug(id)}', '{2020}', '${id}', '${name}', 'https://media.rawg.io/media/games/${id}/cover.jpg', '2020-03-04', now())`,
+);
+const steamSql = `INSERT INTO steam_games (steam_app_id, rawg_slug, years, rawg_id, name, cover_url, released, checked_at) VALUES ${steamRows.join(", ")};`;
+
 export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, name, status) VALUES ${entries
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
 	.join(", ")};
 INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true);
 INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', 2, 'gta1');
-${sharedSql}`;
+${sharedSql}
+${steamSql}`;
 
 // fetch won't send a custom Host header
 function requestAs(host, url) {
@@ -185,6 +197,8 @@ export async function checkPages(web, get, expect) {
 	for (const [path, listed] of [
 		["/", true],
 		["/games", true],
+		["/privacy", true],
+		["/import/steam", false],
 		[`/games/${GAME}`, true],
 		[`/games/${QUIET_GAME}`, false],
 	]) {
@@ -203,6 +217,7 @@ export async function checkPages(web, get, expect) {
 		["/games?query=doom", "Find your next game - Backlogify", false],
 		[`/games/${GAME}`, "Grand Theft", true],
 		[`/games/${QUIET_GAME}`, "Popular 1-0 - Backlogify", false],
+		["/privacy", "Privacy - Backlogify", true],
 		["/sign-in", "Sign in - Backlogify", false],
 		["/sign-up", "Sign up - Backlogify", false],
 	]) {
