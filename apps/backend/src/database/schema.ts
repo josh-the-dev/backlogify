@@ -1,5 +1,6 @@
 import { asc, sql } from "drizzle-orm";
 import {
+	bigint,
 	pgTable,
 	uuid,
 	varchar,
@@ -139,5 +140,20 @@ export const gameTraits = pgTable("game_traits", {
 	// Slugs, and both empty if RAWG no longer has the game
 	genres: text("genres").array().notNull(),
 	tags: text("tags").array().notNull(),
+	checkedAt: timestamp("checked_at").notNull().defaultNow(),
+});
+
+// How long games take, from IGDB, one row per game that has been looked up.
+// Saved as they are, so which ones to trust can change without asking again
+// (see hours-to-beat.ts). It says nothing about who has the game.
+export const gameTimes = pgTable("game_times", {
+	igdbId: integer("igdb_id").primaryKey(),
+	// In seconds, and null if IGDB doesn't say. Anyone can submit one, so they
+	// can be too big for an integer.
+	hastily: bigint("hastily", { mode: "number" }),
+	normally: bigint("normally", { mode: "number" }),
+	completely: bigint("completely", { mode: "number" }),
+	/** How many people submitted one */
+	count: integer("count"),
 	checkedAt: timestamp("checked_at").notNull().defaultNow(),
 });

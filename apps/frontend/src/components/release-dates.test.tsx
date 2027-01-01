@@ -14,6 +14,7 @@ const base = {
 	name: "Hades",
 	coverUrl: null,
 	boxArtUrl: null,
+	hoursToBeat: null,
 	metacritic: null,
 };
 

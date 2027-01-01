@@ -11,17 +11,30 @@ const TIMEOUT_MS = 10_000;
 const SPACING_MS = 275;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** The most results IGDB gives in one answer */
-const MAX_RESULTS = 500;
+export const MAX_RESULTS = 500;
 
 const STEAM = 1;
 // Main games, bundles (which include collections), standalone expansions,
 // remakes, remasters, expanded games and ports. Not DLC, mods or updates.
 const WHOLE_GAMES = "(0,3,4,8,9,10,11)";
 
+/** How long a game takes, in seconds. Averages of what people submitted. */
+export interface IgdbTimes {
+	game_id: number;
+	/** To the credits, skipping most extras */
+	hastily?: number | null;
+	/** With some extras */
+	normally?: number | null;
+	/** Everything there is to do */
+	completely?: number | null;
+	/** How many people submitted any of them */
+	count?: number | null;
+}
+
 const quoted = (text: string) => `"${text.replace(/["\\]/g, " ").trim()}"`;
 
 /**
- * IGDB, for box art only. Needs IGDB_CLIENT_ID and IGDB_CLIENT_SECRET; without
+ * IGDB, for box art and times to beat only. Needs IGDB_CLIENT_ID and IGDB_CLIENT_SECRET; without
  * them it is off. Errors name the endpoint and status, never keys or tokens.
  */
 @Injectable()
@@ -54,6 +67,15 @@ export class IgdbService {
 
 	findByIds(ids: number[]): Promise<IgdbGame[]> {
 		return this.findGames(`id = (${ids.join(",")})`, ids);
+	}
+
+	/** At most MAX_RESULTS at a time. Games without times are left out. */
+	async findTimes(ids: number[]): Promise<IgdbTimes[]> {
+		if (ids.length === 0) return [];
+		return this.query<IgdbTimes>(
+			"game_time_to_beats",
+			`fields game_id,hastily,normally,completely,count; where game_id = (${ids.join(",")}); limit ${MAX_RESULTS};`,
+		);
 	}
 
 	async findBySteamApp(appId: string): Promise<IgdbGame[]> {

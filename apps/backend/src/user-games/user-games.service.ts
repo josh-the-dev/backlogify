@@ -27,10 +27,15 @@ import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 import { GamesService, type GameSummary } from "../games/games.service";
+import { GameTimesService } from "../times/game-times.service";
 import { GameTraitsService } from "../traits/game-traits.service";
 
 type UserGameRow = typeof userGames.$inferSelect;
-type UserGameWithArt = UserGameRow & { boxArtUrl: string | null };
+/** With what we know from IGDB */
+type FullUserGame = UserGameRow & {
+	boxArtUrl: string | null;
+	hoursToBeat: number | null;
+};
 
 // The shared rules work on ISO dates, like the rest of the wire format, and
 // Drizzle on Date objects. This converts between them.
@@ -50,13 +55,14 @@ export class UserGamesService {
 		@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>,
 		private readonly gamesService: GamesService,
 		private readonly covers: CoversService,
+		private readonly times: GameTimesService,
 		private readonly traits: GameTraitsService,
 	) {}
 
 	async getAll(
 		userId: string,
 		{ limit = 50, offset = 0 }: Partial<Pagination> = {},
-	): Promise<UserGameWithArt[]> {
+	): Promise<FullUserGame[]> {
 		try {
 			const games = await this.db
 				.select()
@@ -65,7 +71,7 @@ export class UserGamesService {
 				.orderBy(...LIBRARY_ORDER)
 				.limit(limit)
 				.offset(offset);
-			return await this.covers.addToLibrary(games);
+			return await this.withIgdb(games);
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error("Failed to fetch user games", errorStack(error));
@@ -90,8 +96,20 @@ export class UserGamesService {
 		}
 	}
 
-	private async withArt(game: UserGameRow): Promise<UserGameWithArt> {
-		const [result] = await this.covers.addToLibrary([game]);
+	/** Adds box art and times to beat. */
+	private async withIgdb(games: UserGameRow[]): Promise<FullUserGame[]> {
+		const [withArt, hours] = await Promise.all([
+			this.covers.addToLibrary(games),
+			this.times.getHours(games.map((game) => game.externalServiceId)),
+		]);
+		return withArt.map((game) => ({
+			...game,
+			hoursToBeat: hours.get(game.externalServiceId) ?? null,
+		}));
+	}
+
+	private async complete(game: UserGameRow): Promise<FullUserGame> {
+		const [result] = await this.withIgdb([game]);
 		return result;
 	}
 
@@ -128,10 +146,10 @@ export class UserGamesService {
 	async add(
 		userId: string,
 		dto: AddUserGame,
-	): Promise<{ game: UserGameWithArt; created: boolean }> {
+	): Promise<{ game: FullUserGame; created: boolean }> {
 		try {
 			const owned = await this.find(userId, dto.externalServiceId);
-			if (owned) return { game: await this.withArt(owned), created: false };
+			if (owned) return { game: await this.complete(owned), created: false };
 
 			const { name, coverUrl } = await this.lookUp(dto.externalServiceId);
 			const [inserted] = await this.db.transaction(async (tx) => {
@@ -154,7 +172,7 @@ export class UserGamesService {
 			});
 			if (inserted) {
 				this.covers.requestForNewEntries([dto.externalServiceId]);
-				return { game: await this.withArt(inserted), created: true };
+				return { game: await this.complete(inserted), created: true };
 			}
 
 			// Added from somewhere else during the lookup
@@ -162,7 +180,7 @@ export class UserGamesService {
 			if (!existing) {
 				throw new Error("Game was removed while it was being added");
 			}
-			return { game: await this.withArt(existing), created: false };
+			return { game: await this.complete(existing), created: false };
 		} catch (error) {
 			if (error instanceof HttpException) throw error;
 			this.logger.error("Failed to add user game", errorStack(error));
@@ -221,7 +239,7 @@ export class UserGamesService {
 		userId: string,
 		gameId: string,
 		dto: UpdateUserGame,
-	): Promise<UserGameWithArt> {
+	): Promise<FullUserGame> {
 		try {
 			// Throwing rolls everything back, so a pin that fails leaves the old
 			// one in place
@@ -273,7 +291,7 @@ export class UserGamesService {
 
 				return updated;
 			});
-			return await this.withArt(game);
+			return await this.complete(game);
 		} catch (error) {
 			if (error instanceof NotFoundException) throw error;
 			if (error instanceof GameRuleError) {

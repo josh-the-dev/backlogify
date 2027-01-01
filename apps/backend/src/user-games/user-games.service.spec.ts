@@ -3,7 +3,9 @@ import { BadRequestException, NotFoundException } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { DRIZZLE } from "../database";
 import { noBoxArt } from "../../test/no-box-art";
+import { noTimes } from "../../test/no-times";
 import { CoversService } from "../covers/covers.service";
+import { GameTimesService } from "../times/game-times.service";
 import { GameTraitsService } from "../traits/game-traits.service";
 import { GamesService } from "../games/games.service";
 import { UserGamesService } from "./user-games.service";
@@ -33,6 +35,7 @@ describe("UserGamesService", () => {
 			providers: [
 				UserGamesService,
 				{ provide: CoversService, useValue: noBoxArt },
+				{ provide: GameTimesService, useValue: noTimes },
 				{ provide: GameTraitsService, useValue: {} },
 				{ provide: GamesService, useValue: {} },
 				{

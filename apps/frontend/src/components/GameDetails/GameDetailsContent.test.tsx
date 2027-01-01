@@ -18,6 +18,7 @@ const game: GameDetails = {
 	releaseDate: "2013-09-17",
 	coverUrl: null,
 	boxArtUrl: null,
+	hoursToBeat: null,
 	genres: ["Action"],
 	platforms: ["PC"],
 };

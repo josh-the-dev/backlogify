@@ -15,6 +15,7 @@ const game = (id: string, overrides: Partial<UserGame> = {}): UserGame => ({
 	name: id,
 	coverUrl: null,
 	boxArtUrl: null,
+	hoursToBeat: null,
 	status: "backlog",
 	addedAt: "2026-01-01T00:00:00.000Z",
 	finishedAt: null,

@@ -237,6 +237,7 @@ export function useAddUserGame() {
 					name: game.name,
 					coverUrl: game.coverUrl ?? null,
 					boxArtUrl: game.boxArtUrl ?? null,
+					hoursToBeat: null,
 					addedAt: now.toISOString(),
 					...applyGameUpdate(NEW_GAME, { status: game.status }, now),
 				},

@@ -16,6 +16,7 @@ function game(name: string, overrides: Partial<UserGame> = {}): UserGame {
 		name,
 		coverUrl: null,
 		boxArtUrl: null,
+		hoursToBeat: null,
 		status: "backlog",
 		addedAt: "2026-01-01T00:00:00.000Z",
 		finishedAt: null,

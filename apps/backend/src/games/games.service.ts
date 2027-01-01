@@ -18,6 +18,7 @@ import type {
 } from "../rawg/interfaces/rawg.interface";
 import { CoversService } from "../covers/covers.service";
 import { errorStack } from "../common/error-stack";
+import { GameTimesService } from "../times/game-times.service";
 import { RawgService } from "../rawg/rawg.service";
 
 /**
@@ -40,8 +41,8 @@ const RAWG_STORE_NAMES: Record<number, string> = {
 /** What a library entry saves about its game. */
 export type GameSummary = Pick<GameSearchResult, "name" | "coverUrl">;
 
-/** As cached: box art is added when answering, since it arrives later. */
-type FromRawg<T> = Omit<T, "boxArtUrl"> & { slug?: string };
+/** As cached: what IGDB knows is added when answering, as it arrives later. */
+type FromRawg<T> = Omit<T, "boxArtUrl" | "hoursToBeat"> & { slug?: string };
 
 const MAX_SCREENSHOTS = 8;
 
@@ -61,6 +62,7 @@ export class GamesService {
 		private readonly rawgService: RawgService,
 		@Inject(CACHE_MANAGER) private readonly cache: Cache,
 		private readonly covers: CoversService,
+		private readonly times: GameTimesService,
 	) {}
 
 	/**
@@ -177,8 +179,12 @@ export class GamesService {
 	}
 
 	async getGameDetails(id: string): Promise<GameDetails> {
-		const [game] = await this.covers.addToList([await this.loadDetails(id)]);
-		return game;
+		const details = await this.loadDetails(id);
+		const [[game], hours] = await Promise.all([
+			this.covers.addToList([details]),
+			this.times.getHours([String(details.id)]),
+		]);
+		return { ...game, hoursToBeat: hours.get(String(details.id)) ?? null };
 	}
 
 	private async loadDetails(id: string): Promise<FromRawg<GameDetails>> {

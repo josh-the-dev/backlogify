@@ -7,7 +7,9 @@ import {
 } from "@nestjs/common";
 import { Test, type TestingModule } from "@nestjs/testing";
 import { noBoxArt } from "../../test/no-box-art";
+import { noTimes } from "../../test/no-times";
 import { CoversService } from "../covers/covers.service";
+import { GameTimesService } from "../times/game-times.service";
 import { RawgService } from "../rawg/rawg.service";
 import { GamesService } from "./games.service";
 
@@ -38,6 +40,7 @@ describe("GamesService", () => {
 			providers: [
 				GamesService,
 				{ provide: CoversService, useValue: noBoxArt },
+				{ provide: GameTimesService, useValue: noTimes },
 				{
 					provide: RawgService,
 					useValue: mockRawgService,
@@ -252,6 +255,7 @@ describe("GamesService", () => {
 				boxArtUrl: null,
 				genres: ["RPG", "Action"],
 				platforms: ["PC", "PlayStation 5"],
+				hoursToBeat: null,
 			});
 
 			expect(loggerLogSpy).toHaveBeenCalledWith(
@@ -283,6 +287,7 @@ describe("GamesService", () => {
 				boxArtUrl: null,
 				genres: [],
 				platforms: [],
+				hoursToBeat: null,
 			});
 		});
 

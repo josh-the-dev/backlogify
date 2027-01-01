@@ -19,6 +19,12 @@ const boxArtUrlSchema = z.string().nullable().meta({
 		"Portrait cover from IGDB, or null if there is only the landscape coverUrl",
 });
 
+const hoursToBeatSchema = z.number().int().nonnegative().nullable().meta({
+	example: 37,
+	description:
+		"Hours to finish the game with some of its extras, from IGDB. 0 is less than one, and null is not known well enough to say",
+});
+
 export const gameSearchResultSchema = z
 	.object({
 		id: z.number().int().meta({ example: 3498 }),
@@ -49,6 +55,7 @@ export const gameDetailsSchema = z
 		boxArtUrl: boxArtUrlSchema,
 		genres: z.array(z.string()).meta({ example: ["Action", "Adventure"] }),
 		platforms: z.array(z.string()).meta({ example: ["PC", "PlayStation 5"] }),
+		hoursToBeat: hoursToBeatSchema,
 	})
 	.meta({ id: "GameDetails" });
 export type GameDetails = z.output<typeof gameDetailsSchema>;
@@ -117,6 +124,7 @@ export const userGameSchema = z
 			.nullable()
 			.meta({ example: "https://media.rawg.io/media/games/456/cover.jpg" }),
 		boxArtUrl: boxArtUrlSchema,
+		hoursToBeat: hoursToBeatSchema,
 		status: gameStatusSchema,
 		addedAt: isoDateTime.meta({ example: "2024-01-15T10:30:00.000Z" }),
 		finishedAt: isoDateTime.nullable().meta({
@@ -375,7 +383,12 @@ export type UpdateProfile = z.output<typeof updateProfileSchema>;
 // previousFinishedAt (private to their owner): none has any business on a
 // public surface. The serializer strips them because the schema leaves them out.
 export const publicGameSchema = userGameSchema
-	.omit({ userId: true, note: true, previousFinishedAt: true })
+	.omit({
+		userId: true,
+		note: true,
+		previousFinishedAt: true,
+		hoursToBeat: true,
+	})
 	.meta({ id: "PublicGame" });
 export type PublicGame = z.output<typeof publicGameSchema>;
 

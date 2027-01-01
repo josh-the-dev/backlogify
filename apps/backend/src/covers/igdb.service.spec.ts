@@ -71,6 +71,15 @@ describe("IgdbService", () => {
 		await expect(igdb.findByIds([1])).rejects.toThrow("401");
 	});
 
+	it("asks for 500 times to beat in one request", async () => {
+		const ids = Array.from({ length: 500 }, (_, i) => i + 1);
+		await new IgdbService(config).findTimes(ids);
+		const [[url, { body }], ...others] = calls("api.igdb.com");
+		expect(others).toEqual([]);
+		expect(url).toBe("https://api.igdb.com/v4/game_time_to_beats");
+		expect(body).toContain(`game_id = (${ids.join(",")}); limit 500;`);
+	});
+
 	it("sends one request at a time, at most 4 a second", async () => {
 		const igdb = new IgdbService(config);
 		const at: number[] = [];
