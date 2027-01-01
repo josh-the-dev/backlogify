@@ -67,6 +67,14 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 7. [ ] **A Paused status,** for games someone means to come back to.
 8. [ ] **Replays.** Finishing a game more than once, with a date for each.
 
+## Phase 6: Brand refresh (sharpen it, don't restart)
+Next up, ahead of Paused and Replays (decided 1 January 2027), and before the search pages in Phase 3b, which will be many people's first look at the site. Choose Paused's colour here too, so adding it later doesn't reopen the palette. Charcoal, ember and Bricolage stay, as in Phase 4.
+- [ ] **One logo.** The icon (a list with its last line in orange) is in the browser tab and on the share image, but the header only has the name with an orange dot, and the icon's orange isn't the site's ember. Decide whether to keep or redraw it, then use one version everywhere, including phone home screens.
+- [ ] **The home page.** It still sells search, save and finish, and mentions none of Steam import, "Pick for me", time to beat or Year in review. Show what sets the site apart, with the real product rather than only covers.
+- [ ] **The share image,** redrawn to match. It lists the statuses, so the new one shouldn't, or Paused will date it.
+- [ ] **One voice,** built on "Every game you swore you'd get to": page titles, empty screens, errors and share cards.
+- [ ] **A consistency pass** over the pages added since Phase 4: Steam import, Export, Set platforms, Year in review and Privacy.
+
 ## Decisions for you
 - **RAWG or IGDB?** Decided: IGDB for covers and times to beat, RAWG for everything else. RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66).
 - **Is the site non-commercial?** Decided: yes, as Ko-fi is for donations. Nothing found in the [Twitch agreement](https://legal.twitch.com/en/legal/developer-agreement/) that covers IGDB says otherwise.
