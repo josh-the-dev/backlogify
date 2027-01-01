@@ -93,7 +93,8 @@ export default function Footer() {
 						rel="noopener noreferrer"
 						className="hover:text-foreground text-xs transition"
 					>
-						Covers from <span className="font-semibold underline">IGDB</span>
+						Covers and times from{" "}
+						<span className="font-semibold underline">IGDB</span>
 					</a>
 				</div>
 			</div>

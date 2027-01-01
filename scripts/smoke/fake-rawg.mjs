@@ -154,8 +154,12 @@ function answer({ pathname, searchParams }) {
 
 const ART_SLUG = `popular-${ART_GAME}`;
 
-// Only knows ART_GAME, so every other game keeps RAWG's picture
-function findArt(hostname, body) {
+// How long GAME takes, whose ID on IGDB is in pages.mjs
+export const GAME_ON_IGDB = 2;
+const TIMES = [{ game_id: GAME_ON_IGDB, normally: 32 * 60 * 60, count: 40 }];
+
+// Only has a picture of ART_GAME, so every other game keeps RAWG's
+function answerAsIgdb({ hostname, pathname }, body) {
 	switch (hostname) {
 		case "id.twitch.tv":
 			return { access_token: "fake", expires_in: 5_000_000 };
@@ -174,6 +178,10 @@ function findArt(hostname, body) {
 			};
 		}
 		case "api.igdb.com":
+			if (pathname.endsWith("/game_time_to_beats")) {
+				const ids = /game_id = \(([\d,]+)\)/.exec(body)[1].split(",");
+				return TIMES.filter(({ game_id }) => ids.includes(String(game_id)));
+			}
 			return String(body).includes('"art-game"')
 				? [
 						{
@@ -191,8 +199,8 @@ function findArt(hostname, body) {
 
 globalThis.fetch = async (input, init) => {
 	const url = new URL(input instanceof Request ? input.url : input);
-	const art = findArt(url.hostname, init?.body);
-	if (art) return Response.json(art);
+	const fromIgdb = answerAsIgdb(url, init?.body);
+	if (fromIgdb) return Response.json(fromIgdb);
 	const answers = {
 		"api.rawg.io": answer,
 		"api.steampowered.com": answerAsSteam,

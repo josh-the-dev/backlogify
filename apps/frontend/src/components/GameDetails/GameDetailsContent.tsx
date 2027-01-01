@@ -1,3 +1,4 @@
+import { formatHours } from "@/lib/time-to-beat";
 import type {
 	GameCommunity as GameCommunityType,
 	GameDetails as GameDetailsType,
@@ -68,6 +69,22 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 						<span className="font-medium">Platforms</span>{" "}
 						<span className="text-muted-foreground">
 							{game.platforms.join(", ")}
+						</span>
+					</p>
+				)}
+				{game.hoursToBeat !== null && (
+					<p className="text-sm">
+						<span className="font-medium">Time to beat</span>{" "}
+						<span className="text-muted-foreground">
+							{`${formatHours(game.hoursToBeat)}, with some extras. From `}
+							<a
+								href="https://www.igdb.com"
+								target="_blank"
+								rel="noopener noreferrer"
+								className="hover:text-foreground underline underline-offset-4 transition-colors"
+							>
+								IGDB
+							</a>
 						</span>
 					</p>
 				)}

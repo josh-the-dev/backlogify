@@ -7,6 +7,7 @@ import {
 	ART_IMAGE,
 	BIG_LIBRARY,
 	GAME,
+	GAME_ON_IGDB,
 	MISSING_GAME,
 	OUTAGE_GAME,
 	QUIET_GAME,
@@ -58,7 +59,7 @@ export const SEED_SQL = `INSERT INTO user_games (user_id, external_service_id, n
 	.map(([i, game, status]) => `('smoke-${i}', '${game}', 'Game', '${status}')`)
 	.join(", ")};
 INSERT INTO user_profiles (user_id, username, is_public) VALUES ('smoke-leaver', '${LEAVER}', true);
-INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', 2, 'gta1');
+INSERT INTO game_covers (external_service_id, igdb_id, image_id) VALUES ('${GAME}', ${GAME_ON_IGDB}, 'gta1');
 ${sharedSql}
 ${steamSql}`;
 
@@ -269,6 +270,16 @@ export async function checkPages(web, get, expect) {
 	const card = /<meta property="og:image" content="([^"]*)/.exec(withArt)?.[1];
 	expect("card image", card, "https://media.rawg.io/media/games/gta.jpg");
 	expect("structured data image", game.image, card);
+
+	// So are times to beat
+	for (let i = 0; ; i++) {
+		const { html } = await page(`/games/${GAME}`);
+		if (html.includes("About 32 hours, with some extras")) break;
+		if (i === 20) throw new Error(`no time to beat for game ${GAME}`);
+		await sleep(250);
+	}
+	const untimed = (await page(`/games/${QUIET_GAME}`)).html;
+	expect("quiet game has a time", untimed.includes("Time to beat"), false);
 
 	// A number in the URL is parsed as one, but is still a search
 	const numeric = await get(`${web}/games?query=2048`, { redirect: "follow" });

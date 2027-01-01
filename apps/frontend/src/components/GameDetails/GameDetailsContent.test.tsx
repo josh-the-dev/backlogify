@@ -33,6 +33,16 @@ describe("GameDetailsContent", () => {
 		expect(html).toContain("<p>Los Santos is <strong>huge</strong>.</p>");
 	});
 
+	it("shows the time to beat, if there is one", () => {
+		const render = (hoursToBeat: number | null) =>
+			renderToString(
+				<GameDetailsContent game={{ ...game, hoursToBeat }} community={null} />,
+			);
+		expect(render(37)).toContain("About 37 hours, with some extras.");
+		expect(render(0)).toContain("Under an hour, with some extras.");
+		expect(render(null)).not.toContain("Time to beat");
+	});
+
 	// A server and browser in different time zones must agree on the text, or
 	// React throws the server's HTML away
 	it("shows the same release date in every time zone", () => {
