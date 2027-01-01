@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { canonicalLink, pageMeta } from "../lib/seo";
 
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/privacy")({
 		meta: pageMeta({
 			title: "Privacy",
 			description:
-				"What Backlogify saves about you, where it is kept, who else sees it, and how to delete it.",
+				"What Backlogify saves about you, where it is kept, who else sees it, and how to export or delete it.",
 		}),
 		links: [canonicalLink("/privacy")],
 	}),
@@ -37,6 +37,14 @@ function ExternalLink({ href, children }: { href: string; children: string }) {
 		>
 			{children}
 		</a>
+	);
+}
+
+function ExportLink({ children }: { children: string }) {
+	return (
+		<Link to="/export" className="text-primary underline underline-offset-4">
+			{children}
+		</Link>
 	);
 }
 
@@ -115,7 +123,26 @@ function PrivacyPage() {
 				</p>
 			</Section>
 
+			<Section title="Taking it with you">
+				<p>
+					You can <ExportLink>export your library</ExportLink> at any time, as a
+					spreadsheet or as JSON. The file holds your games with their status,
+					dates and notes, and the JSON also has your username and what you
+					share. It is made when you ask for it, only for you, and we don&apos;t
+					keep a copy.
+				</p>
+				<p>
+					Covers and times to beat are left out, as they belong to others. So
+					are your account details, which are with Clerk.
+				</p>
+			</Section>
+
 			<Section title="Deleting it">
+				<p>
+					Deleting can&apos;t be undone, so{" "}
+					<ExportLink>export your library</ExportLink> first if you may want it
+					later.
+				</p>
 				<p>
 					You can remove any game from My Games. Deleting your account, under
 					Manage account in the menu behind your picture, deletes your library
