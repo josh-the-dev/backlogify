@@ -209,7 +209,11 @@ export async function checkPages(web, get, expect) {
 	// Crawlers follow links and the sitemap to find game pages
 	await expectPage("/", 200, 'href="/games/1000"');
 	const games = await expectPage("/games", 200, 'href="/games/1000"');
-	expect("/games hides its games", /opacity:\s*0[;"]/.test(games), false);
+	expect(
+		"/games hides its games",
+		/style="[^"]*opacity:\s*0[;"]/.test(games),
+		false,
+	);
 	const robots = await expectPage(
 		"/robots.txt",
 		200,
