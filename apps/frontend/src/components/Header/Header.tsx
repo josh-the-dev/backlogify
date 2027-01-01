@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Show, SignInButton, UserButton } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
-import { Share2 } from "lucide-react";
+import { Download, Share2 } from "lucide-react";
 import { useState } from "react";
 import { ShareBacklogDialog } from "../UserGames/ShareBacklogDialog";
 import { MobileNav } from "./MobileNav";
@@ -54,6 +54,11 @@ export default function Header() {
 									label="Share your backlog"
 									labelIcon={<Share2 className="size-4" />}
 									onClick={() => setShareOpen(true)}
+								/>
+								<UserButton.Link
+									label="Export your library"
+									labelIcon={<Download className="size-4" />}
+									href="/export"
 								/>
 							</UserButton.MenuItems>
 						</UserButton>

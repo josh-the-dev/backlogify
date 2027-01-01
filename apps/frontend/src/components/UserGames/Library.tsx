@@ -158,6 +158,9 @@ function SteamImportButton() {
 	);
 }
 
+const STATS_LINK_CLASSES =
+	"hover:text-foreground underline underline-offset-4 transition-colors";
+
 function StatsLine({ games }: { games: UserGame[] }) {
 	const today = useCurrentMonth();
 	const { year } = today;
@@ -184,17 +187,20 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				)}
 			</p>
 			{backlogHours && <p>{backlogHours}</p>}
-			{played > 0 && (
-				<p>
+			<p className="flex gap-4">
+				{played > 0 && (
 					<Link
 						to="/year-in-review/$year"
 						params={{ year: String(yearToReview(today)) }}
-						className="hover:text-foreground underline underline-offset-4 transition-colors"
+						className={STATS_LINK_CLASSES}
 					>
 						Year in review
 					</Link>
-				</p>
-			)}
+				)}
+				<Link to="/export" className={STATS_LINK_CLASSES}>
+					Export
+				</Link>
+			</p>
 		</>
 	);
 }
