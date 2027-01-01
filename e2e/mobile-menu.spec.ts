@@ -46,6 +46,21 @@ test("closes on a tap outside, and when a link is followed", async ({
 	await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
 });
 
+test("Back returns to the same place after leaving through it", async ({
+	page,
+}) => {
+	await open(page, "/games");
+	await page.mouse.move(200, 400);
+	await page.mouse.wheel(0, 300);
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(300);
+	await menuButton(page).click();
+	await menu(page).getByRole("link", { name: "Home" }).click();
+	await expect(page).toHaveURL("/");
+	await page.goBack();
+	await expect(page).toHaveURL("/games");
+	await expect.poll(() => page.evaluate(() => scrollY)).toBe(300);
+});
+
 test("hands over to the sign-in dialog", async ({ page }) => {
 	await open(page, "/games");
 	await menuButton(page).click();
