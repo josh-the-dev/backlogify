@@ -25,10 +25,13 @@ import {
 	addUserGameSchema,
 	backlogMoodsSchema,
 	paginationSchema,
+	setPlatformResultSchema,
+	setPlatformSchema,
 	updateUserGameSchema,
 	userGameSchema,
 	type AddUserGame,
 	type Pagination,
+	type SetPlatform,
 	type UpdateUserGame,
 } from "@backlogify/types";
 import { ClerkAuthGuard, UserId } from "../auth";
@@ -104,9 +107,32 @@ export class UserGamesController {
 		return game;
 	}
 
+	// A POST, so a backend without it answers 404. A PATCH would reach :gameId
+	// there and answer 400, which looks like a mistake in the request.
+	@Post("platforms")
+	@HttpCode(200)
+	@ApiOperation({
+		summary: "Add a platform to several games, or take it off",
+		description:
+			"Their other platforms stay. Games that aren't the user's are ignored.",
+	})
+	@ApiSchemaResponse(setPlatformResultSchema, {
+		status: 200,
+		description: "Which games changed",
+	})
+	@ApiResponse({ status: 400, description: "Invalid request body" })
+	@ApiResponse({ status: 401, description: "Invalid or missing API key / JWT" })
+	setPlatform(
+		@UserId() userId: string,
+		@Body({ schema: setPlatformSchema }) body: SetPlatform,
+	) {
+		return this.userGamesService.setPlatform(userId, body);
+	}
+
 	@Patch(":gameId")
 	@ApiOperation({
-		summary: "Update a game's status, note, finish date, or Up next pin",
+		summary:
+			"Update a game's status, note, finish date, Up next pin, or platforms",
 	})
 	@ApiSchemaResponse(userGameSchema, {
 		status: 200,
@@ -128,7 +154,8 @@ export class UserGamesController {
 			body.status === undefined &&
 			body.note === undefined &&
 			body.finishedAt === undefined &&
-			body.pinned === undefined
+			body.pinned === undefined &&
+			body.platforms === undefined
 		) {
 			throw new BadRequestException("Nothing to update");
 		}

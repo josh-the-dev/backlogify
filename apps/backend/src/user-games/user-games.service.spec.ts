@@ -126,6 +126,7 @@ describe("UserGamesService", () => {
 			previousFinishedAt: null,
 			note: null,
 			pinnedAt: null,
+			platforms: [],
 		};
 
 		function mockGame(game?: typeof storedGame) {
@@ -159,6 +160,7 @@ describe("UserGamesService", () => {
 				finishedAt: null,
 				previousFinishedAt: storedGame.finishedAt,
 				pinnedAt: null,
+				platforms: [],
 			});
 			expect(result.status).toBe("playing");
 		});

@@ -76,6 +76,7 @@ describe("Library export (e2e)", () => {
 				previousFinishedAt: new Date("2025-05-06T00:00:00.000Z"),
 				pinnedAt: new Date("2026-03-04T05:06:07.000Z"),
 				note: 'Said "wow"\ntwice',
+				platforms: ["pc", "switch"],
 			},
 			{
 				userId: ADA,
@@ -106,6 +107,7 @@ describe("Library export (e2e)", () => {
 					previousFinishedAt: null,
 					note: null,
 					pinnedAt: null,
+					platforms: [],
 				},
 				{
 					externalServiceId: "2",
@@ -116,6 +118,7 @@ describe("Library export (e2e)", () => {
 					previousFinishedAt: "2025-05-06T00:00:00.000Z",
 					note: 'Said "wow"\ntwice',
 					pinnedAt: "2026-03-04T05:06:07.000Z",
+					platforms: ["pc", "switch"],
 				},
 			],
 		});

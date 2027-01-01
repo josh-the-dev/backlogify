@@ -41,6 +41,7 @@ export class LibraryExportService {
 							previousFinishedAt: userGames.previousFinishedAt,
 							note: userGames.note,
 							pinnedAt: userGames.pinnedAt,
+							platforms: userGames.platforms,
 						})
 						.from(userGames)
 						.where(eq(userGames.userId, userId))

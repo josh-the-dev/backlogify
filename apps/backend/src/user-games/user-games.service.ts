@@ -9,16 +9,19 @@ import {
 	ServiceUnavailableException,
 } from "@nestjs/common";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { eq, and, isNotNull, ne, sql } from "drizzle-orm";
+import { eq, and, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import {
 	applyGameUpdate,
 	GameRuleError,
 	NEW_GAME,
+	PLATFORMS,
 	userGameSchema,
 	type AddUserGame,
 	type BacklogMoods,
 	type GameProgress,
 	type Pagination,
+	type SetPlatform,
+	type SetPlatformResult,
 	type UpdateUserGame,
 } from "@backlogify/types";
 import { assertAccountExists, userLockKey } from "../accounts/deleted-accounts";
@@ -45,6 +48,7 @@ const progressSchema = userGameSchema.pick({
 	finishedAt: true,
 	previousFinishedAt: true,
 	pinnedAt: true,
+	platforms: true,
 } satisfies Record<keyof GameProgress, true>);
 
 @Injectable()
@@ -194,7 +198,7 @@ export class UserGamesService {
 	 */
 	async addMany(
 		userId: string,
-		games: (AddUserGame & GameSummary)[],
+		games: (AddUserGame & GameSummary & Pick<GameProgress, "platforms">)[],
 	): Promise<number> {
 		if (games.length === 0) return 0;
 		const now = new Date();
@@ -204,22 +208,24 @@ export class UserGamesService {
 				return tx
 					.insert(userGames)
 					.values(
-						games.map(({ externalServiceId, status, name, coverUrl }) => ({
-							userId,
-							externalServiceId,
-							name,
-							coverUrl,
-							...progressSchema.encode(
-								applyGameUpdate(
-									NEW_GAME,
-									// Nobody knows when these were finished, and it wasn't today
-									status === "played"
-										? { status, finishedAt: null }
-										: { status },
-									now,
+						games.map(
+							({ externalServiceId, status, name, coverUrl, platforms }) => ({
+								userId,
+								externalServiceId,
+								name,
+								coverUrl,
+								...progressSchema.encode(
+									applyGameUpdate(
+										NEW_GAME,
+										// Nobody knows when these were finished, and it wasn't today
+										status === "played"
+											? { status, platforms, finishedAt: null }
+											: { status, platforms },
+										now,
+									),
 								),
-							),
-						})),
+							}),
+						),
 					)
 					.onConflictDoNothing({
 						target: [userGames.userId, userGames.externalServiceId],
@@ -299,6 +305,49 @@ export class UserGamesService {
 			}
 			this.logger.error(`Failed to update game ${gameId}`, errorStack(error));
 			throw new InternalServerErrorException("Failed to update game");
+		}
+	}
+
+	/**
+	 * Adds a platform to many games, or takes it off, all or none. Their other
+	 * platforms stay, and so does the order applyGameUpdate saves them in.
+	 */
+	async setPlatform(
+		userId: string,
+		{ platform, owned, gameIds }: SetPlatform,
+	): Promise<SetPlatformResult> {
+		const has = sql`${platform} = ANY(${userGames.platforms})`;
+		const inOrder = sql.join(
+			PLATFORMS.map((name) => sql`${name}`),
+			sql`, `,
+		);
+		const added = sql`ARRAY(
+			SELECT name FROM unnest(array_append(${userGames.platforms}, ${platform}::text)) AS name
+			ORDER BY array_position(ARRAY[${inOrder}]::text[], name)
+		)`;
+		const removed = sql`array_remove(${userGames.platforms}, ${platform}::text)`;
+		try {
+			const changed = await this.db.transaction(async (tx) => {
+				// Two of these at once could each hold a game the other wants
+				await tx.execute(
+					sql`SELECT pg_advisory_xact_lock(${userLockKey(userId)})`,
+				);
+				return tx
+					.update(userGames)
+					.set({ platforms: owned ? added : removed })
+					.where(
+						and(
+							eq(userGames.userId, userId),
+							inArray(userGames.id, gameIds),
+							owned ? sql`NOT ${has}` : has,
+						),
+					)
+					.returning({ id: userGames.id });
+			});
+			return { gameIds: changed.map(({ id }) => id) };
+		} catch (error) {
+			this.logger.error("Failed to set a platform", errorStack(error));
+			throw new InternalServerErrorException("Failed to set the platform");
 		}
 	}
 

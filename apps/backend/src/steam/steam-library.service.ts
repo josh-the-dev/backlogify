@@ -67,7 +67,8 @@ export class SteamLibraryService {
 		const summaries = await this.links.getSummaries([...wanted.keys()]);
 		const known = [...wanted.values()].flatMap((game) => {
 			const summary = summaries.get(game.externalServiceId);
-			return summary ? { ...game, ...summary } : [];
+			// Whatever Steam sells runs on a PC, so this isn't a guess
+			return summary ? { ...game, ...summary, platforms: ["pc" as const] } : [];
 		});
 		const added = await this.userGames.addMany(userId, known);
 		return {

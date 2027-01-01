@@ -360,10 +360,25 @@ describe("Steam import (e2e)", () => {
 			).expect(200);
 			expect(body).toEqual({ added: 3, alreadyOwned: 0, unknown: 1 });
 			expect(await library()).toMatchObject([
-				{ name: "Hades", coverUrl: COVER, status: "playing" },
-				{ name: "New Game", coverUrl: COVER, status: "backlog" },
+				{
+					name: "Hades",
+					coverUrl: COVER,
+					status: "playing",
+					platforms: ["pc"],
+				},
+				{
+					name: "New Game",
+					coverUrl: COVER,
+					status: "backlog",
+					platforms: ["pc"],
+				},
 				// Finished some day, but certainly not today
-				{ name: "Third Game", status: "played", finishedAt: null },
+				{
+					name: "Third Game",
+					status: "played",
+					finishedAt: null,
+					platforms: ["pc"],
+				},
 			]);
 		});
 
@@ -379,6 +394,7 @@ describe("Steam import (e2e)", () => {
 					externalServiceId: String(HADES + 1000),
 					status: "played",
 					note: "Loved it",
+					platforms: ["switch"],
 					finishedAt: new Date("2025-02-03"),
 				},
 				{
