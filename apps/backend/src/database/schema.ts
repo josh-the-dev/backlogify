@@ -80,6 +80,19 @@ export const userProfiles = pgTable("user_profiles", {
 	updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 
+// Years in review that someone shares at /u/:username/:year. Only the choice is
+// saved: the page is built from their library each time, and works whether or
+// not their backlog is public.
+export const sharedYears = pgTable(
+	"shared_years",
+	{
+		userId: varchar("user_id", { length: 255 }).notNull(),
+		year: integer("year").notNull(),
+		sharedAt: timestamp("shared_at").notNull().defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.userId, table.year] })],
+);
+
 // Accounts deleted in Clerk. A session token outlives its account by up to a
 // minute, so writes check this first (see assertAccountExists). Rows are only
 // needed that long, and are cleared after a day.

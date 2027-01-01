@@ -1,5 +1,5 @@
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { userGames, userProfiles } from "../database/schema";
+import { sharedYears, userGames, userProfiles } from "../database/schema";
 import type * as schema from "../database/schema";
 
 /** Which of these user IDs Clerk still has. At most 100 are asked at a time. */
@@ -16,7 +16,12 @@ export async function findOrphanedAccounts(
 	const profiles = await db
 		.select({ userId: userProfiles.userId, isPublic: userProfiles.isPublic })
 		.from(userProfiles);
-	const saved = [...new Set([...games, ...profiles].map((row) => row.userId))];
+	const years = await db
+		.select({ userId: sharedYears.userId })
+		.from(sharedYears);
+	const saved = [
+		...new Set([...games, ...profiles, ...years].map((row) => row.userId)),
+	];
 
 	const existing = new Set<string>();
 	for (let i = 0; i < saved.length; i += CLERK_PAGE) {
@@ -39,6 +44,7 @@ export async function findOrphanedAccounts(
 			theirGames: games.filter(isOrphaned).length,
 			theirProfiles: orphanedProfiles.length,
 			theirPublicPages: orphanedProfiles.filter((p) => p.isPublic).length,
+			theirSharedYears: years.filter(isOrphaned).length,
 		},
 	};
 }

@@ -11,6 +11,7 @@ import { ClerkAuthGuard } from "../src/auth";
 import {
 	deletedUsers,
 	DRIZZLE,
+	sharedYears,
 	userGames,
 	userProfiles,
 } from "../src/database";
@@ -58,6 +59,7 @@ describe("Deleted accounts (e2e)", () => {
 	const clear = async () => {
 		await db.delete(userGames).where(inArray(userGames.userId, USERS));
 		await db.delete(userProfiles).where(inArray(userProfiles.userId, USERS));
+		await db.delete(sharedYears).where(inArray(sharedYears.userId, USERS));
 		await db.delete(deletedUsers).where(inArray(deletedUsers.userId, USERS));
 	};
 	const start = async (secret: string) => {
@@ -90,6 +92,14 @@ describe("Deleted accounts (e2e)", () => {
 				.get(`/profiles/${username}/backlog`)
 				.set(KEY)
 		).status;
+	const sharers = async () =>
+		(
+			await db
+				.select({ userId: sharedYears.userId })
+				.from(sharedYears)
+				.where(inArray(sharedYears.userId, USERS))
+				.orderBy(sharedYears.userId)
+		).map(({ userId }) => userId);
 	const add = (userId: string) =>
 		request(app.getHttpServer())
 			.post("/user-games")
@@ -114,6 +124,7 @@ describe("Deleted accounts (e2e)", () => {
 			await db
 				.insert(userGames)
 				.values({ userId, externalServiceId: "1", name: "Hades" });
+			await db.insert(sharedYears).values({ userId, year: 2026 });
 		}
 	});
 
@@ -130,6 +141,7 @@ describe("Deleted accounts (e2e)", () => {
 
 		expect(await backlogStatus(LEAVER)).toBe(404);
 		expect(await owners()).toEqual([STAYER]);
+		expect(await sharers()).toEqual([STAYER]);
 		expect(await backlogStatus(STAYER)).toBe(200);
 	});
 
@@ -202,7 +214,7 @@ describe("Deleted accounts (e2e)", () => {
 	});
 
 	describe("while the old session still works", () => {
-		it("saves no new game or profile", async () => {
+		it("saves no new game, profile or shared year", async () => {
 			await send(signed(deletion(LEAVER))).expect(204);
 
 			await add(LEAVER).expect(401);
@@ -211,6 +223,11 @@ describe("Deleted accounts (e2e)", () => {
 				.set({ ...KEY, "x-test-user": LEAVER })
 				.send({ username: LEAVER, isPublic: true })
 				.expect(401);
+			await request(app.getHttpServer())
+				.put("/profiles/me/years/2026")
+				.set({ ...KEY, "x-test-user": LEAVER })
+				.expect(401);
+			expect(await sharers()).toEqual([STAYER]);
 
 			expect(await owners()).toEqual([STAYER]);
 			expect(await backlogStatus(LEAVER)).toBe(404);
@@ -259,6 +276,7 @@ describe("Deleted accounts (e2e)", () => {
 				theirGames: 1,
 				theirProfiles: 1,
 				theirPublicPages: 1,
+				theirSharedYears: 1,
 			});
 		});
 

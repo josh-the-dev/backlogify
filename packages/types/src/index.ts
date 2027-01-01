@@ -400,6 +400,53 @@ export const publicBacklogSchema = z
 	.meta({ id: "PublicBacklog" });
 export type PublicBacklog = z.output<typeof publicBacklogSchema>;
 
+// Year in review types
+
+/** In a path, so it arrives as text. The earliest year a finish date can have. */
+export const yearSchema = z.coerce
+	.number()
+	.int()
+	.min(1970)
+	.max(2999)
+	.meta({ example: 2026 });
+
+// Only what a shared year shows. Nothing else about a game, such as when it
+// was added, belongs on a page its owner may share without their backlog.
+export const yearGameSchema = userGameSchema
+	.pick({
+		externalServiceId: true,
+		name: true,
+		coverUrl: true,
+		boxArtUrl: true,
+	})
+	.extend({
+		finishedAt: isoDateTime.meta({
+			example: "2026-06-12T00:00:00.000Z",
+			description: "A calendar day, as midnight UTC",
+		}),
+	})
+	.meta({ id: "YearGame" });
+export type YearGame = z.output<typeof yearGameSchema>;
+
+export const yearReviewSchema = z
+	.object({
+		username: z.string().nullable().meta({
+			example: "ada-lovelace",
+			description: "Null while the year isn't shared, for its owner only",
+		}),
+		year: z.number().int().meta({ example: 2026 }),
+		games: z.array(yearGameSchema).min(1).meta({
+			description: "Games finished that year, in the order they were finished",
+		}),
+	})
+	.meta({ id: "YearReview" });
+export type YearReview = z.output<typeof yearReviewSchema>;
+
+export const sharedYearsSchema = z
+	.object({ years: z.array(z.number().int()).meta({ example: [2026] }) })
+	.meta({ id: "SharedYears" });
+export type SharedYears = z.output<typeof sharedYearsSchema>;
+
 export * from "./game-rules.js";
 export * from "./steam.js";
 

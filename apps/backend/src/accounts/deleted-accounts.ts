@@ -1,7 +1,12 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { eq, lt, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
-import { deletedUsers, userGames, userProfiles } from "../database/schema";
+import {
+	deletedUsers,
+	sharedYears,
+	userGames,
+	userProfiles,
+} from "../database/schema";
 import type * as schema from "../database/schema";
 
 type Database = NodePgDatabase<typeof schema>;
@@ -30,6 +35,7 @@ export async function deleteAccount(
 		const profiles = await tx
 			.delete(userProfiles)
 			.where(eq(userProfiles.userId, userId));
+		await tx.delete(sharedYears).where(eq(sharedYears.userId, userId));
 		// Their session tokens expired long ago
 		await tx
 			.delete(deletedUsers)
