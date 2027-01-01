@@ -28,7 +28,7 @@ export class UsernameTakenError extends Error {
 }
 
 // Keyed by user, like the library
-const profileQueryOptions = (userId: string | null | undefined) =>
+export const profileQueryOptions = (userId: string | null | undefined) =>
 	queryOptions({
 		queryKey: ["profile", userId ?? null],
 		queryFn: userId ? () => getMyProfile({ data: { userId } }) : skipToken,

@@ -36,3 +36,17 @@ export const backendApi = ky.create({
 export function isBackendStatus(error: unknown, status: number) {
 	return error instanceof HTTPError && error.response.status === status;
 }
+
+/**
+ * Null if the backend answers 404. Use it for anything new, too: for about a
+ * minute after a deploy the backend can still be the old version, which answers
+ * that for routes it doesn't have yet.
+ */
+export async function nullIfMissing<T>(request: Promise<T>): Promise<T | null> {
+	try {
+		return await request;
+	} catch (error) {
+		if (isBackendStatus(error, 404)) return null;
+		throw error;
+	}
+}

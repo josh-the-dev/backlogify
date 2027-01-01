@@ -11,3 +11,12 @@ export function useCurrentYear(): number {
 	const now = new Date();
 	return hydrated ? now.getFullYear() : now.getUTCFullYear();
 }
+
+/** The same for the month, from 0 for January. */
+export function useCurrentMonth(): { year: number; month: number } {
+	const hydrated = useHydrated();
+	const now = new Date();
+	return hydrated
+		? { year: now.getFullYear(), month: now.getMonth() }
+		: { year: now.getUTCFullYear(), month: now.getUTCMonth() };
+}
