@@ -6,6 +6,7 @@ import {
 	toLibraryView,
 	type LibraryView,
 } from "../lib/library-view";
+import { pageMeta } from "../lib/seo";
 import { requireSignIn } from "../server/session";
 
 export const Route = createFileRoute("/my-games")({
@@ -15,6 +16,7 @@ export const Route = createFileRoute("/my-games")({
 		if (cause === "stay") return;
 		await requireSignIn(location);
 	},
+	head: () => ({ meta: pageMeta({ title: "My Games" }) }),
 	component: MyGamesPage,
 });
 

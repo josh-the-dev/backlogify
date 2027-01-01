@@ -34,7 +34,7 @@ export default function Footer() {
 
 	return (
 		<footer className="border-border bg-background text-muted-foreground w-full border-t py-6">
-			<div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4">
+			<div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-6">
 				<div className="flex items-center gap-3">
 					<Button variant="outline" size="sm" asChild className="gap-2">
 						<a

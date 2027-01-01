@@ -112,7 +112,7 @@ export function SearchCommand() {
 					<CommandInput
 						value={value}
 						onValueChange={handleValueChange}
-						placeholder="Search for a game..."
+						placeholder="Search for a game…"
 					/>
 					<CommandList>
 						{searching && searchQuery.isLoading && (

@@ -87,7 +87,7 @@ export function useUpdateProfile() {
 		onError: (error) => {
 			// The "taken" case is shown inline in the dialog, so skip the toast.
 			if (error instanceof UsernameTakenError) return;
-			toast.error("Failed to save profile");
+			toast.error("Couldn't save that. Nothing was changed.");
 		},
 	});
 }

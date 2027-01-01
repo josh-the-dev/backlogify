@@ -11,6 +11,7 @@ import {
 	useIsSavingLibrary,
 	type ExportResult,
 } from "../../queries/library-export";
+import { Page, PageHeader } from "../Page";
 import { useUserGames } from "../../queries/user-games";
 
 const isEmpty = (result: ExportResult | undefined) =>
@@ -26,16 +27,17 @@ export function LibraryExport() {
 	if (!userId) return null;
 
 	return (
-		<div className="mx-auto w-full max-w-4xl px-6 py-10">
-			<h1 className="font-display text-3xl font-bold tracking-tight">
-				Export your library
-			</h1>
+		<Page>
+			<PageHeader title="Export your library" backToMyGames>
+				It&apos;s your list, so take a copy whenever you like. Nothing here
+				changes when you do.
+			</PageHeader>
 			{games?.length === 0 || isEmpty(exporting.data) ? (
 				<NothingToExport />
 			) : (
 				<Downloads exporting={exporting} />
 			)}
-		</div>
+		</Page>
 	);
 }
 
@@ -80,11 +82,7 @@ function Downloads({
 
 	return (
 		<>
-			<p className="text-muted-foreground mt-1 text-sm">
-				It&apos;s your list, so take a copy whenever you like. Nothing here
-				changes when you do.
-			</p>
-			<div className="mt-6 grid gap-4 sm:grid-cols-2">
+			<div className="mt-6 grid max-w-4xl gap-4 sm:grid-cols-2">
 				<FormatCard
 					title="Spreadsheet"
 					action={
@@ -110,7 +108,7 @@ function Downloads({
 					</p>
 				</FormatCard>
 			</div>
-			<div className="mt-4 min-h-16 text-sm">
+			<div className="mt-4 max-w-4xl text-sm">
 				{isSaving && (
 					<p className="text-muted-foreground">
 						Your last changes are still being saved.
@@ -214,7 +212,7 @@ function Outcome({
 
 function GoodToKnow() {
 	return (
-		<section className="mt-6">
+		<section className="mt-8 max-w-4xl">
 			<h2 className="text-lg font-semibold">Good to know</h2>
 			<ul className="text-muted-foreground mt-2 list-disc space-y-2 pl-5 text-sm">
 				<li>

@@ -126,7 +126,7 @@ function GameNotFound() {
 	return (
 		<MissingPage
 			title="Game not found"
-			message="It may have been removed, or the link may be wrong."
+			message="RAWG may have removed it, or the link is wrong."
 		/>
 	);
 }

@@ -134,7 +134,7 @@ export function SteamGameList({
 						onClick={() => onImport(toAdd)}
 						disabled={isImporting || tooMany > 0}
 					>
-						{isImporting ? "Adding..." : `Add ${games(toAdd.length)}`}
+						{isImporting ? "Adding…" : `Add ${games(toAdd.length)}`}
 					</Button>
 				</div>
 			)}

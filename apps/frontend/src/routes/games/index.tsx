@@ -83,7 +83,6 @@ function GamesPage() {
 						games={searchResults}
 						isLoading={searchQuery.isLoading}
 						isError={searchQuery.isError}
-						error={searchQuery.error}
 						isFetching={
 							searchQuery.isFetching && !searchQuery.isFetchingNextPage
 						}
@@ -96,7 +95,7 @@ function GamesPage() {
 								onClick={() => searchQuery.fetchNextPage()}
 								disabled={searchQuery.isFetchingNextPage}
 							>
-								{searchQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+								{searchQuery.isFetchingNextPage ? "Loading…" : "Load more"}
 							</Button>
 						</div>
 					)}
@@ -110,7 +109,6 @@ function GamesPage() {
 								games={recentlyViewed}
 								isLoading={false}
 								isError={false}
-								error={null}
 							/>
 						</section>
 					)}
@@ -119,7 +117,6 @@ function GamesPage() {
 						games={popularQuery.data?.pages.flat()}
 						isLoading={popularQuery.isLoading}
 						isError={popularQuery.isError}
-						error={popularQuery.error}
 						onRetry={() => popularQuery.refetch()}
 					/>
 					{popularQuery.hasNextPage && (
@@ -129,7 +126,7 @@ function GamesPage() {
 								onClick={() => popularQuery.fetchNextPage()}
 								disabled={popularQuery.isFetchingNextPage}
 							>
-								{popularQuery.isFetchingNextPage ? "Loading..." : "Load more"}
+								{popularQuery.isFetchingNextPage ? "Loading…" : "Load more"}
 							</Button>
 						</div>
 					)}

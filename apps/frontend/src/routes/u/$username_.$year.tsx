@@ -1,8 +1,9 @@
-import { Button } from "@/components/ui/button";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { createFileRoute, notFound } from "@tanstack/react-router";
 import { LoadError } from "../../components/LoadError";
 import { MissingPage } from "../../components/MissingPage";
+import { Page, PageHeader } from "../../components/Page";
+import { StartYourOwn } from "../../components/StartYourOwn";
 import { YearReview } from "../../components/YearInReview/YearReview";
 import { useCurrentYear } from "../../lib/current-year";
 import { cardMeta, NOINDEX, pageMeta, SITE_URL } from "../../lib/seo";
@@ -77,29 +78,14 @@ function PublicYearPage() {
 	if (!review) return <PublicYearNotFound />;
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<p className="text-primary text-xs font-semibold tracking-widest uppercase">
-				Year in review
-			</p>
-			<h1 className="font-display mt-1 text-3xl font-bold tracking-tight break-words">
-				{username}&apos;s {year}
-				{!isOver && " so far"}
-			</h1>
+		<Page>
+			<PageHeader
+				label={`${username}'s ${year}${isOver ? "" : " so far"}`}
+				title={describeFinishes(review.games.length)}
+				isLarge
+			/>
 			<YearReview summary={summarizeYear(review.games, year)} isOver={isOver} />
-			<div className="border-border/60 bg-card mt-14 flex flex-wrap items-center justify-between gap-4 rounded-xl border p-5 sm:p-6">
-				<div>
-					<p className="font-display text-lg font-bold tracking-tight">
-						What did you finish?
-					</p>
-					<p className="text-muted-foreground mt-1 text-sm">
-						Backlogify keeps track of the games you mean to play, and the ones
-						you actually finish.
-					</p>
-				</div>
-				<Button asChild>
-					<Link to="/">Start your own</Link>
-				</Button>
-			</div>
-		</div>
+			<StartYourOwn title="What did you finish?" />
+		</Page>
 	);
 }

@@ -31,7 +31,7 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 		.join(" · ");
 
 	return (
-		<div className="mx-auto w-full max-w-5xl px-6 pt-12 pb-16 sm:pt-24">
+		<div className="mx-auto w-full max-w-6xl px-6 pt-12 pb-16 sm:pt-24">
 			<div className="flex flex-col gap-8 sm:flex-row sm:items-end">
 				<GameCover
 					// A new picture, rather than the last game's until it loads

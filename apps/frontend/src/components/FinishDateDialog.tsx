@@ -82,7 +82,7 @@ export function FinishDateDialog({
 							Cancel
 						</Button>
 						<Button type="submit" disabled={updateFinishDate.isPending}>
-							{updateFinishDate.isPending ? "Saving..." : "Save"}
+							{updateFinishDate.isPending ? "Saving…" : "Save"}
 						</Button>
 					</DialogFooter>
 				</form>

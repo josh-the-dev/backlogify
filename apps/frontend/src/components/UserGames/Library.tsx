@@ -17,11 +17,10 @@ import { yearToReview } from "@/lib/year-in-review";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
+import { Link, linkOptions } from "@tanstack/react-router";
 import {
 	AlertCircle,
 	Download,
-	Gamepad2,
 	Plus,
 	RotateCw,
 	Search,
@@ -31,7 +30,9 @@ import { useRef, useState, type ReactNode } from "react";
 import { steamStatusQueryOptions } from "../../queries/steam";
 import { useUserGames } from "../../queries/user-games";
 import { CurrentlyPlaying } from "./CurrentlyPlaying";
+import { Page, PageHeader } from "../Page";
 import { LibraryToolbar } from "./LibraryToolbar";
+import { MORE_ITEM_CLASSES, MoreMenu } from "./MoreMenu";
 import { PickForMeDialog } from "./PickForMeDialog";
 import { ShareBacklogDialog } from "./ShareBacklogDialog";
 import { YearBanner } from "../YearInReview/YearBanner";
@@ -47,7 +48,7 @@ interface LibraryProps {
 /** My Games: what to play now, then everything else. */
 export function Library({ view, onViewChange }: LibraryProps) {
 	const { userId } = useAuth();
-	const { data: games, isError, error, refetch } = useUserGames();
+	const { data: games, isError, refetch } = useUserGames();
 
 	// Clerk signs people out a moment before it takes them to the home page.
 	// An empty library in between would look like their games were gone.
@@ -55,11 +56,11 @@ export function Library({ view, onViewChange }: LibraryProps) {
 
 	if (isError) {
 		return (
-			<Page>
+			<Frame>
 				<div className="mt-6">
 					<Alert variant="destructive">
 						<AlertCircle className="h-4 w-4" />
-						<AlertDescription>{error.message}</AlertDescription>
+						<AlertDescription>Couldn&apos;t load your games.</AlertDescription>
 					</Alert>
 					<Button
 						variant="outline"
@@ -71,35 +72,38 @@ export function Library({ view, onViewChange }: LibraryProps) {
 						Try again
 					</Button>
 				</div>
-			</Page>
+			</Frame>
 		);
 	}
 
 	if (!games) {
 		return (
-			<Page subtitle={"\u00a0"}>
+			<Frame subtitle={"\u00a0"}>
 				<LibrarySkeleton />
-			</Page>
+			</Frame>
 		);
 	}
 
 	if (games.length === 0) {
 		return (
-			<Page>
+			<Frame>
 				<EmptyLibrary />
-			</Page>
+			</Frame>
 		);
 	}
 
 	return (
-		<Page subtitle={<StatsLine games={games} />} actions={<Actions />}>
+		<Frame
+			subtitle={<StatsLine games={games} />}
+			actions={<Actions games={games} />}
+		>
 			<YearBanner games={games} />
 			<Games games={games} view={view} onViewChange={onViewChange} />
-		</Page>
+		</Frame>
 	);
 }
 
-function Page({
+function Frame({
 	subtitle,
 	actions,
 	children,
@@ -109,31 +113,48 @@ function Page({
 	children: ReactNode;
 }) {
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<div className="flex flex-wrap items-end justify-between gap-4">
-				<div>
-					<h1 className="font-display text-3xl font-bold tracking-tight">
-						My Games
-					</h1>
-					{subtitle && (
-						<div className="text-muted-foreground mt-1 space-y-0.5 text-sm">
-							{subtitle}
-						</div>
-					)}
-				</div>
-				{actions}
-			</div>
+		<Page>
+			<PageHeader title="My Games" actions={actions}>
+				{subtitle}
+			</PageHeader>
 			{children}
-		</div>
+		</Page>
 	);
 }
 
-function Actions() {
+/** Links to the pages about the whole library. */
+function useLibraryLinks(games: UserGame[]) {
+	const today = useCurrentMonth();
+	const hasPlayed = games.some(({ status }) => status === "played");
+
+	return [
+		hasPlayed && {
+			label: "Year in review",
+			link: linkOptions({
+				to: "/year-in-review/$year",
+				params: { year: String(yearToReview(today)) },
+			}),
+		},
+		{ label: "Export", link: linkOptions({ to: "/export" }) },
+		canSetPlatforms(games) && {
+			label: "Set platforms",
+			link: linkOptions({ to: "/my-games/platforms" }),
+		},
+	].filter((item) => item !== false);
+}
+
+function Actions({ games }: { games: UserGame[] }) {
 	const [shareOpen, setShareOpen] = useState(false);
+	const links = useLibraryLinks(games);
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			<Button variant="outline" size="sm" onClick={() => setShareOpen(true)}>
+			<Button
+				variant="outline"
+				size="sm"
+				onClick={() => setShareOpen(true)}
+				className="max-sm:hidden"
+			>
 				<Share2 className="size-4" />
 				Share
 			</Button>
@@ -144,6 +165,30 @@ function Actions() {
 				</Link>
 			</Button>
 			<SteamImportButton />
+			<MoreMenu>
+				<li>
+					<button
+						type="button"
+						onClick={(event) => {
+							// Two open at once would fight over the focus
+							event.currentTarget
+								.closest<HTMLElement>("[popover]")
+								?.hidePopover();
+							setShareOpen(true);
+						}}
+						className={MORE_ITEM_CLASSES}
+					>
+						Share
+					</button>
+				</li>
+				{links.map(({ label, link }) => (
+					<li key={label}>
+						<Link {...link} className={MORE_ITEM_CLASSES}>
+							{label}
+						</Link>
+					</li>
+				))}
+			</MoreMenu>
 			<ShareBacklogDialog open={shareOpen} onOpenChange={setShareOpen} />
 		</div>
 	);
@@ -168,8 +213,8 @@ const STATS_LINK_CLASSES =
 	"hover:text-foreground underline underline-offset-4 transition-colors";
 
 function StatsLine({ games }: { games: UserGame[] }) {
-	const today = useCurrentMonth();
-	const { year } = today;
+	const { year } = useCurrentMonth();
+	const links = useLibraryLinks(games);
 	const { total, played, completionRate, finishedThisYear } =
 		computeLibraryStats(games, year);
 	const backlogHours = describeBacklogHours(games);
@@ -193,24 +238,12 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				)}
 			</p>
 			{backlogHours && <p>{backlogHours}</p>}
-			<p className="flex flex-wrap gap-x-4 gap-y-0.5">
-				{played > 0 && (
-					<Link
-						to="/year-in-review/$year"
-						params={{ year: String(yearToReview(today)) }}
-						className={STATS_LINK_CLASSES}
-					>
-						Year in review
+			<p className="flex flex-wrap gap-x-4 gap-y-0.5 max-sm:hidden">
+				{links.map(({ label, link }) => (
+					<Link key={label} {...link} className={STATS_LINK_CLASSES}>
+						{label}
 					</Link>
-				)}
-				<Link to="/export" className={STATS_LINK_CLASSES}>
-					Export
-				</Link>
-				{canSetPlatforms(games) && (
-					<Link to="/my-games/platforms" className={STATS_LINK_CLASSES}>
-						Set platforms
-					</Link>
-				)}
+				))}
 			</p>
 		</>
 	);
@@ -292,17 +325,12 @@ function Games({
 
 function EmptyLibrary() {
 	return (
-		<div className="mt-16 flex flex-col items-center gap-5 text-center">
-			<div className="border-border bg-card flex size-14 items-center justify-center rounded-2xl border">
-				<Gamepad2 className="text-muted-foreground size-7" />
-			</div>
-			<div>
-				<p className="font-medium">Your library is empty</p>
-				<p className="text-muted-foreground mt-1 text-sm">
-					Find the games you keep meaning to play and queue them up.
-				</p>
-			</div>
-			<div className="flex flex-wrap justify-center gap-2">
+		<div className="mt-10">
+			<h2 className="text-2xl font-bold tracking-tight">Nothing here yet</h2>
+			<p className="text-muted-foreground mt-1">
+				Add the first game you swore you&apos;d get to.
+			</p>
+			<div className="mt-5 flex flex-wrap gap-2">
 				<Button size="sm" asChild>
 					<Link to="/games">
 						<Search className="size-4" />

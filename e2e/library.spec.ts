@@ -5,7 +5,7 @@ import { fillLibrary } from "./library-data";
 test("adds, finishes and removes a game", async ({ context, page }) => {
 	await fillLibrary([]);
 	await open(page, `/games/${GAME}`);
-	await page.getByRole("button", { name: "Add to Backlog" }).click();
+	await page.getByRole("button", { name: "Add to backlog" }).click();
 	await expect(page.getByRole("combobox")).toHaveText("Backlog");
 	const status = page.getByRole("combobox", { name: /^Status of Grand/ });
 
@@ -34,12 +34,12 @@ test("adds, finishes and removes a game", async ({ context, page }) => {
 		.getByRole("dialog")
 		.getByRole("button", { name: "Remove" })
 		.click();
-	await expect(otherTab.getByText("Your library is empty")).toBeVisible();
+	await expect(otherTab.getByText("Nothing here yet")).toBeVisible();
 
 	await status.click();
 	await page.getByRole("option", { name: "Playing" }).click();
-	await expect(page.getByText("Failed to update game status")).toBeVisible();
-	await expect(page.getByText("Your library is empty")).toBeVisible();
+	await expect(page.getByText("Couldn't change the status")).toBeVisible();
+	await expect(page.getByText("Nothing here yet")).toBeVisible();
 	await open(page, "/my-games");
-	await expect(page.getByText("Your library is empty")).toBeVisible();
+	await expect(page.getByText("Nothing here yet")).toBeVisible();
 });

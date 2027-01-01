@@ -6,6 +6,7 @@ import { NO_CHOICES } from "@/lib/steam-import";
 import { useSteamLibrary } from "../../queries/steam";
 import { useImportGames, useUserGames } from "../../queries/user-games";
 import type { SteamLibraryResult } from "../../server/steam";
+import { Page, PageHeader } from "../Page";
 import { SteamGameList } from "./SteamGameList";
 import { SteamNotice, type SteamProblem } from "./SteamNotice";
 import { SteamProfileForm } from "./SteamProfileForm";
@@ -54,15 +55,12 @@ export function SteamImport() {
 		});
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<h1 className="font-display text-3xl font-bold tracking-tight">
-				Import from Steam
-			</h1>
-			<p className="text-muted-foreground mt-1 text-sm">
+		<Page>
+			<PageHeader title="Import from Steam" backToMyGames>
 				See what you own, pick the games you care about, and add them in one go.
 				{canSetPlatforms(library ?? []) &&
 					" They're marked as on PC, which you can change later."}
-			</p>
+			</PageHeader>
 			<SteamProfileForm onSubmit={handleFind} isLoading={steam.isFetching} />
 			{problem && <SteamNotice problem={problem} />}
 			{found && (
@@ -90,6 +88,6 @@ export function SteamImport() {
 				isn&apos;t affiliated with or endorsed by Valve. Steam is a trademark of
 				Valve Corporation.
 			</p>
-		</div>
+		</Page>
 	);
 }

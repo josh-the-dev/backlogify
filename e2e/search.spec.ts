@@ -3,7 +3,7 @@ import { expect, open, test } from "./fixtures";
 
 test("finds a game and opens its page", async ({ page }) => {
 	await open(page, "/games");
-	await page.getByPlaceholder("Search for a game...").fill("grand theft");
+	await page.getByPlaceholder("Search for a game…").fill("grand theft");
 
 	await expect(page).toHaveURL(/\?query=grand/);
 	await expect(

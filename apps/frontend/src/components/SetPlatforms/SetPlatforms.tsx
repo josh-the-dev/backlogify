@@ -10,7 +10,7 @@ import {
 import { PLATFORMS, type Platform, type UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, RotateCw } from "lucide-react";
+import { RotateCw } from "lucide-react";
 import { useCallback, useDeferredValue, useState } from "react";
 import {
 	isBeingAdded,
@@ -19,6 +19,7 @@ import {
 } from "../../queries/user-games";
 import { Choice, ChoiceGroup } from "../ChoiceGroup";
 import { GameSearchForm } from "../GameSearch/GameSearchForm";
+import { Page, PageHeader } from "../Page";
 import { PlatformGameRow } from "./PlatformGameRow";
 
 /* Enough to fill a tall screen */
@@ -36,26 +37,16 @@ export function SetPlatforms() {
 	if (!userId) return null;
 
 	return (
-		<div className="mx-auto w-full max-w-4xl px-6 py-10">
-			<Link
-				to="/my-games"
-				className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-sm transition-colors"
-			>
-				<ArrowLeft className="size-4" />
-				My Games
-			</Link>
-			<h1 className="font-display mt-3 text-3xl font-bold tracking-tight">
-				Set platforms
-			</h1>
-			<p className="text-muted-foreground mt-1 text-sm">
+		<Page>
+			<PageHeader title="Set platforms" backToMyGames>
 				Pick a platform, then the games you have on it. Do as many or as few as
 				you like. Only you can see this.
-			</p>
+			</PageHeader>
 			{isError && (
 				<Notice message="Couldn't load your games." onRetry={() => refetch()} />
 			)}
 			{!isError && games && <Content games={games} onRetry={() => refetch()} />}
-		</div>
+		</Page>
 	);
 }
 

@@ -245,7 +245,9 @@ describe("library updates", () => {
 		);
 
 		await waitFor(() =>
-			expect(toast.error).toHaveBeenCalledWith("Failed to save finish date"),
+			expect(toast.error).toHaveBeenCalledWith(
+				"Couldn't save the date. Nothing was changed.",
+			),
 		);
 		expect(cached()).toEqual(before);
 	});

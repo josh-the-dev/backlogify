@@ -56,7 +56,7 @@ export function GameNote({ externalServiceId }: { externalServiceId: string }) {
 						onClick={handleSave}
 						disabled={updateNote.isPending || isBeingAdded(game)}
 					>
-						{updateNote.isPending ? "Saving..." : "Save note"}
+						{updateNote.isPending ? "Saving…" : "Save note"}
 					</Button>
 					<Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
 						Cancel

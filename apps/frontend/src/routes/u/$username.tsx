@@ -4,7 +4,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { LoadError } from "../../components/LoadError";
 import { MissingPage } from "../../components/MissingPage";
+import { Page, PageHeader } from "../../components/Page";
 import { PublicGameList } from "../../components/PublicBacklog/PublicGameList";
+import { StartYourOwn } from "../../components/StartYourOwn";
 import { LibraryStats } from "../../components/UserGames/LibraryStats";
 import { StatusFilter } from "../../components/UserGames/StatusFilter";
 import { UpNextCard } from "../../components/UserGames/UpNextCard";
@@ -53,9 +55,9 @@ export const Route = createFileRoute("/u/$username")({
 
 function PublicBacklogLoading() {
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<p className="text-muted-foreground">Loading backlog…</p>
-		</div>
+		<Page>
+			<p className="text-muted-foreground">Loading the backlog…</p>
+		</Page>
 	);
 }
 
@@ -88,18 +90,10 @@ function PublicBacklogPage() {
 	};
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<div>
-				<p className="text-primary text-xs font-semibold tracking-widest uppercase">
-					Public backlog
-				</p>
-				<h1 className="font-display mt-1 text-3xl font-bold tracking-tight">
-					{backlog.username}
-				</h1>
-				<p className="text-muted-foreground mt-1 text-sm">
-					{games.length === 1 ? "1 game" : `${games.length} games`}
-				</p>
-			</div>
+		<Page>
+			<PageHeader label="Public backlog" title={backlog.username}>
+				{games.length === 1 ? "1 game" : `${games.length} games`}
+			</PageHeader>
 
 			{games.length === 0 ? (
 				<p className="text-muted-foreground mt-16 text-center">
@@ -119,6 +113,7 @@ function PublicBacklogPage() {
 					<PublicGameList games={games} statusFilter={statusFilter} />
 				</>
 			)}
-		</div>
+			<StartYourOwn title="Got a pile of your own?" />
+		</Page>
 	);
 }

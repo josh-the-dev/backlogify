@@ -91,7 +91,7 @@ describe("switching account", () => {
 	const inLibrary = () =>
 		screen.queryByRole("button", { name: "Remove Hades from library" });
 	const addButton = () =>
-		screen.queryByRole("button", { name: "Add to Backlog" });
+		screen.queryByRole("button", { name: "Add to backlog" });
 
 	it("hides the last person's library from the next", async () => {
 		open(ADA);

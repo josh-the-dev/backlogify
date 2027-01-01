@@ -108,7 +108,7 @@ test("saves nothing if the answer fails or is cut off", async ({ page }) => {
 test("has nothing to offer an empty library", async ({ page }) => {
 	await fillLibrary([]);
 	await open(page, "/my-games");
-	await expect(page.getByText("Your library is empty")).toBeVisible();
+	await expect(page.getByText("Nothing here yet")).toBeVisible();
 	await expect(page.getByRole("link", { name: "Export" })).toHaveCount(0);
 
 	await open(page, "/export");

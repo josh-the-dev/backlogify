@@ -174,14 +174,14 @@ export function AddToBacklogButton({
 					disabled={addGame.isPending}
 				>
 					<Plus className="size-4" />
-					{addGame.isPending ? "Adding..." : "Add to Backlog"}
+					{addGame.isPending ? "Adding…" : "Add to backlog"}
 				</Button>
 			</Show>
 			<Show when="signed-out">
 				<SignInButton mode="modal">
 					<Button size={buttonSize}>
 						<Plus className="size-4" />
-						Add to Backlog
+						Add to backlog
 					</Button>
 				</SignInButton>
 			</Show>

@@ -132,7 +132,7 @@ test("sorts finished games by finish date", async ({ page }) => {
 test("an empty library only offers a way to fill it", async ({ page }) => {
 	await fillLibrary([]);
 	await open(page, "/my-games");
-	await expect(page.getByText("Your library is empty")).toBeVisible();
+	await expect(page.getByText("Nothing here yet")).toBeVisible();
 	await expect(page.getByRole("link", { name: "Browse games" })).toBeVisible();
 	await expect(page.getByRole("textbox")).toHaveCount(0);
 	await expect(page.getByRole("button", { name: /^Backlog/ })).toHaveCount(0);

@@ -1,7 +1,7 @@
 import { GAME_GRID_CLASSES } from "@/constants/game-grid";
 import { formatFinishDate } from "@/lib/finish-date";
 import { cn } from "@/lib/utils";
-import { describeFinishes, type YearSummary } from "@/lib/year-in-review";
+import type { YearSummary } from "@/lib/year-in-review";
 import type { YearGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
@@ -29,9 +29,6 @@ export function YearReview<T extends YearGame>({
 
 	return (
 		<>
-			<p className="font-display mt-6 text-4xl font-bold tracking-tight sm:text-6xl">
-				{describeFinishes(games.length)}
-			</p>
 			{stats && (
 				<div className="mt-8 grid gap-8 lg:grid-cols-[2fr_1fr] lg:gap-12">
 					<MonthChart months={stats.months} />

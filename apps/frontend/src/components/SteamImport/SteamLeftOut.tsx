@@ -31,7 +31,7 @@ export function PendingGames({
 				disabled={isChecking}
 			>
 				<RotateCw className="size-4" />
-				{isChecking ? "Checking..." : "Check again"}
+				{isChecking ? "Checking…" : "Check again"}
 			</Button>
 		</div>
 	);

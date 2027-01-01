@@ -118,7 +118,7 @@ function PlatformsForm({
 					}
 					disabled={updatePlatforms.isPending}
 				>
-					{updatePlatforms.isPending ? "Saving..." : "Save"}
+					{updatePlatforms.isPending ? "Saving…" : "Save"}
 				</Button>
 			</DialogFooter>
 		</>

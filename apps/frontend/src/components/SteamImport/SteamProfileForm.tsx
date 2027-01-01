@@ -45,7 +45,7 @@ export function SteamProfileForm({
 				/>
 				<Button type="submit" disabled={isLoading}>
 					{isLoading && <Loader2 className="motion-safe:animate-spin" />}
-					{isLoading ? "Asking Steam..." : "Find my games"}
+					{isLoading ? "Asking Steam…" : "Find my games"}
 				</Button>
 			</div>
 			<p

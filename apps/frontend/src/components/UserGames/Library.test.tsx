@@ -37,7 +37,7 @@ describe("Library", () => {
 		expect(page()).not.toMatch(/\d|empty/);
 
 		answer([]);
-		await waitFor(() => expect(page()).toContain("Your library is empty"));
+		await waitFor(() => expect(page()).toContain("Nothing here yet"));
 	});
 
 	// Clerk signs people out a moment before it takes them to the home page

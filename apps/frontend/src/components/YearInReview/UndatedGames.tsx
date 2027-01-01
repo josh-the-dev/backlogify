@@ -27,7 +27,7 @@ export function UndatedGames({ games }: { games: UserGame[] }) {
 				{games.length === 1 ? "It isn't" : "They aren't"} counted in any year.
 				If you remember when, add it. Only you can see this list.
 			</p>
-			<ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
+			<ul className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
 				{shown.map((game) => (
 					<li
 						key={game.id}

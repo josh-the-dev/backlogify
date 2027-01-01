@@ -29,7 +29,6 @@ interface GameListProps {
 	games: GameSearchResult[] | undefined;
 	isLoading: boolean;
 	isError: boolean;
-	error: Error | null;
 	/* Dims the grid while a background refetch replaces its contents */
 	isFetching?: boolean;
 	onRetry?: () => void;
@@ -39,7 +38,6 @@ export function GameList({
 	games,
 	isLoading,
 	isError,
-	error,
 	isFetching = false,
 	onRetry,
 }: GameListProps) {
@@ -62,7 +60,7 @@ export function GameList({
 				<Alert variant="destructive">
 					<AlertCircle className="h-4 w-4" />
 					<AlertDescription>
-						{error?.message ?? "Something went wrong."}
+						Couldn&apos;t load these games. Try again in a minute.
 					</AlertDescription>
 				</Alert>
 				{onRetry && (

@@ -68,7 +68,7 @@ export function useSetYearShared() {
 		onError: (error) => {
 			// Shown beside the field instead
 			if (error instanceof UsernameTakenError) return;
-			toast.error("Nothing changed. Please try again.");
+			toast.error("Couldn't change sharing. Try again in a minute.");
 		},
 	});
 }

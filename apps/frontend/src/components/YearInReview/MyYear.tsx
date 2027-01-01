@@ -2,13 +2,19 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentYear } from "@/lib/current-year";
 import { formatFinishDate } from "@/lib/finish-date";
-import { findUndated, listYears, summarizeYear } from "@/lib/year-in-review";
+import {
+	describeFinishes,
+	findUndated,
+	listYears,
+	summarizeYear,
+} from "@/lib/year-in-review";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { Link } from "@tanstack/react-router";
 import { RotateCw } from "lucide-react";
 import { isBeingAdded, useUserGames } from "../../queries/user-games";
 import { FinishDateDialog } from "../FinishDateDialog";
+import { Page, PageHeader } from "../Page";
 import { ShareYear } from "./ShareYear";
 import { UndatedGames } from "./UndatedGames";
 import { YearReview } from "./YearReview";
@@ -19,23 +25,28 @@ export function MyYear({ year }: { year: number }) {
 	const currentYear = useCurrentYear();
 	const { data: games, isError, dataUpdatedAt, refetch } = useUserGames();
 	const isOver = year < currentYear;
+	const name = isOver ? `Your ${year}` : `Your ${year} so far`;
+	const finishes = games ? summarizeYear(games, year).games.length : 0;
 
 	// Signing out takes a moment, as on My Games
 	if (!userId) return null;
 
 	return (
-		<div className="mx-auto w-full max-w-6xl px-6 py-10">
-			<p className="text-primary text-xs font-semibold tracking-widest uppercase">
-				Year in review
-			</p>
-			<h1 className="font-display mt-1 text-3xl font-bold tracking-tight">
-				Your {year}
-				{!isOver && " so far"}
-			</h1>
+		<Page>
+			{finishes > 0 ? (
+				<PageHeader
+					label={name}
+					title={describeFinishes(finishes)}
+					isLarge
+					backToMyGames
+				/>
+			) : (
+				<PageHeader title={name} backToMyGames />
+			)}
 			{isError && !games && (
 				<div className="mt-6">
 					<p className="text-muted-foreground text-sm">
-						Your games didn&apos;t load.
+						Couldn&apos;t load your games.
 					</p>
 					<Button
 						variant="outline"
@@ -60,7 +71,7 @@ export function MyYear({ year }: { year: number }) {
 					/>
 				</>
 			)}
-		</div>
+		</Page>
 	);
 }
 

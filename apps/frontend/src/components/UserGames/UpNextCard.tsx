@@ -46,9 +46,7 @@ function Slot({
 					/>
 				</Link>
 				<div className="min-w-0 flex-1 self-center py-1">
-					<p className="text-primary text-xs font-semibold tracking-widest uppercase">
-						Up next
-					</p>
+					<p className="text-primary text-sm font-semibold">Up next</p>
 					{children}
 				</div>
 			</div>

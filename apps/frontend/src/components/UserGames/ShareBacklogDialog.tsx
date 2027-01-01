@@ -75,8 +75,8 @@ export function ShareBacklogDialog({
 				<DialogHeader>
 					<DialogTitle>Share your backlog</DialogTitle>
 					<DialogDescription>
-						Claim a username and make your library public so anyone with the
-						link can see it.
+						Pick a username, turn it on, and send the link. Anyone who has it
+						can see your games.
 					</DialogDescription>
 				</DialogHeader>
 

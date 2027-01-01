@@ -27,7 +27,7 @@ export function PublicGameList({ games, statusFilter }: PublicGameListProps) {
 	if (filteredGames.length === 0) {
 		return (
 			<p className="text-muted-foreground mt-12 text-center">
-				Nothing here under this filter.
+				Nothing in this list.
 			</p>
 		);
 	}

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
+import { Page, PageHeader } from "../components/Page";
 import { canonicalLink, pageMeta } from "../lib/seo";
 
 const ISSUES_URL = "https://github.com/josh-the-dev/backlogify/issues";
@@ -18,7 +19,7 @@ export const Route = createFileRoute("/privacy")({
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
 	return (
-		<section className="mt-8">
+		<section className="mt-8 max-w-2xl">
 			<h2 className="text-lg font-semibold">{title}</h2>
 			<div className="text-muted-foreground mt-2 space-y-3 leading-relaxed">
 				{children}
@@ -50,11 +51,9 @@ function ExportLink({ children }: { children: string }) {
 
 function PrivacyPage() {
 	return (
-		<div className="mx-auto w-full max-w-2xl px-6 py-10">
-			<h1 className="font-display text-3xl font-bold tracking-tight">
-				Privacy
-			</h1>
-			<p className="text-muted-foreground mt-3 leading-relaxed">
+		<Page>
+			<PageHeader title="Privacy" />
+			<p className="text-muted-foreground mt-3 max-w-2xl leading-relaxed">
 				Backlogify keeps what it needs to remember your games. It has no ads and
 				no analytics, and your data isn&apos;t sold.
 			</p>
@@ -157,6 +156,6 @@ function PrivacyPage() {
 					public, so leave out anything private.
 				</p>
 			</Section>
-		</div>
+		</Page>
 	);
 }

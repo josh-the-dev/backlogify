@@ -261,7 +261,7 @@ export function useAddUserGame() {
 		errorMessage: (error) =>
 			error instanceof GameDatabaseError
 				? "Couldn't reach our game database. Try again in a minute."
-				: "Failed to add game to library",
+				: "Couldn't add that game. Try again in a minute.",
 		onSuccess: ({ created }, game) => {
 			if (created) {
 				toast.success(`${game.name} added to your backlog`);
@@ -316,7 +316,7 @@ export function useUpdateUserGameStatus() {
 			}),
 		optimistic: (games, { game, status }) =>
 			withUpdate(games, game.id, statusUpdate(game, status)),
-		errorMessage: "Failed to update game status",
+		errorMessage: "Couldn't change the status. Nothing was saved.",
 		onSuccess: ({ finishedAt }, { game }) => {
 			if (!game.previousFinishedAt || !finishedAt) return;
 			toast.success(`Kept your finish date: ${formatFinishDate(finishedAt)}`, {
@@ -339,7 +339,7 @@ export function useUpdateUserGameFinishDate() {
 			updateUserGame({ data: variables }),
 		optimistic: (games, { gameId, finishedAt }) =>
 			withUpdate(games, gameId, { finishedAt }),
-		errorMessage: "Failed to save finish date",
+		errorMessage: "Couldn't save the date. Nothing was changed.",
 	});
 }
 
@@ -349,7 +349,7 @@ export function useUpdateUserGameNote() {
 			updateUserGame({ data: variables }),
 		optimistic: (games, { gameId, note }) =>
 			withUpdate(games, gameId, { note }),
-		errorMessage: "Failed to save note",
+		errorMessage: "Couldn't save your note. Try again in a minute.",
 	});
 }
 
@@ -359,7 +359,7 @@ export function useUpdateUserGamePin() {
 			updateUserGame({ data: variables }),
 		optimistic: (games, { gameId, pinned }) =>
 			withUpdate(games, gameId, { pinned }),
-		errorMessage: "Failed to update Up next",
+		errorMessage: "Couldn't change Up next. Nothing was saved.",
 	});
 }
 
@@ -369,7 +369,7 @@ export function useUpdateUserGamePlatforms() {
 			updateUserGame({ data: variables }),
 		optimistic: (games, { gameId, platforms }) =>
 			withUpdate(games, gameId, { platforms }),
-		errorMessage: "Failed to save platforms",
+		errorMessage: "Couldn't save the platforms. Nothing was changed.",
 	});
 }
 
@@ -436,6 +436,6 @@ export function useRemoveUserGame() {
 	return useUserGamesMutation({
 		mutationFn: (gameId: string) => removeUserGame({ data: { gameId } }),
 		saved: (games, _, gameId) => games.filter(({ id }) => id !== gameId),
-		errorMessage: "Failed to remove game from library",
+		errorMessage: "Couldn't remove that game. Try again in a minute.",
 	});
 }

@@ -74,7 +74,7 @@ describe("useAddUserGame", () => {
 		[
 			"anything else went wrong",
 			() => Promise.reject(new Error("down")),
-			"Failed to add game to library",
+			"Couldn't add that game. Try again in a minute.",
 		],
 	])("says so when %s", async (_, answer, message) => {
 		vi.mocked(addUserGame).mockImplementation(answer as never);

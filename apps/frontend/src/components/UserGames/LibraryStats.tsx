@@ -13,18 +13,21 @@ function StatTile({
 	sub?: string;
 }) {
 	return (
-		<div className="border-border/60 bg-card rounded-lg border px-4 py-3">
+		<div className="bg-card flex flex-col rounded px-3 py-2.5 sm:px-4 sm:py-3">
 			<dt className="text-muted-foreground text-xs">{label}</dt>
-			<dd className="font-display mt-1 text-2xl font-bold tracking-tight">
+			<dd className="font-display mt-auto pt-1 text-lg font-bold tracking-tight sm:text-2xl">
 				{value}
 			</dd>
-			{sub && <dd className="text-muted-foreground mt-0.5 text-xs">{sub}</dd>}
+			{sub && (
+				<dd className="text-muted-foreground mt-0.5 hidden text-xs sm:block">
+					{sub}
+				</dd>
+			)}
 		</div>
 	);
 }
 
-/** Stats strip under the My Games header. Renders nothing for an empty
- *  library; the page's empty state covers that. */
+/** Stats on a public backlog, so they speak to visitors, not its owner. */
 export function LibraryStats({ games }: { games: PublicGame[] }) {
 	const year = useCurrentYear();
 	if (games.length === 0) return null;
@@ -32,7 +35,7 @@ export function LibraryStats({ games }: { games: PublicGame[] }) {
 	const stats = computeLibraryStats(games, year);
 
 	return (
-		<dl className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+		<dl className="mt-6 grid grid-cols-3 gap-1.5 sm:gap-3">
 			<StatTile
 				label="Completion rate"
 				value={`${stats.completionRate}%`}
@@ -41,15 +44,13 @@ export function LibraryStats({ games }: { games: PublicGame[] }) {
 			<StatTile
 				label={`Finished in ${year}`}
 				value={String(stats.finishedThisYear)}
-				sub={
-					stats.finishedThisYear === 0 ? "No finishes yet. One day." : undefined
-				}
+				sub={stats.finishedThisYear === 0 ? "None yet." : undefined}
 			/>
 			{stats.oldestBacklog && (
 				<StatTile
-					label="Oldest backlog entry"
+					label="Longest wait"
 					value={formatDistanceToNowStrict(stats.oldestBacklog.addedAt)}
-					sub={`since you added ${stats.oldestBacklog.name}`}
+					sub={`${stats.oldestBacklog.name} has waited longest`}
 				/>
 			)}
 		</dl>
