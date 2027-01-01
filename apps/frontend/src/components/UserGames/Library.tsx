@@ -5,6 +5,7 @@ import { GAME_GRID_CLASSES } from "@/constants/game-grid";
 import { useCurrentYear } from "@/lib/current-year";
 import { computeLibraryStats } from "@/lib/library-stats";
 import { searchLibrary, whatNow, type LibraryView } from "@/lib/library-view";
+import { getCandidates } from "@/lib/pick-for-me";
 import type { UserGame } from "@backlogify/types";
 import { useAuth } from "@clerk/tanstack-react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -23,6 +24,7 @@ import { steamStatusQueryOptions } from "../../queries/steam";
 import { useUserGames } from "../../queries/user-games";
 import { CurrentlyPlaying } from "./CurrentlyPlaying";
 import { LibraryToolbar } from "./LibraryToolbar";
+import { PickForMeDialog } from "./PickForMeDialog";
 import { ShareBacklogDialog } from "./ShareBacklogDialog";
 import { StatusFilter } from "./StatusFilter";
 import { MyUpNextCard, UpNextSuggestion } from "./UpNextCard";
@@ -184,6 +186,10 @@ function Games({
 	const { upNext, playing, suggestion } = whatNow(games);
 	const results = searchLibrary(games, view);
 	const hasSlot = Boolean(upNext ?? suggestion);
+	const [isPicking, setIsPicking] = useState(false);
+	// The suggestion is one of them, so it takes another to have a choice
+	const hasChoice = getCandidates(games).length > (suggestion ? 1 : 0);
+	const pickForMe = hasChoice ? () => setIsPicking(true) : undefined;
 
 	const seeAllPlaying = () => {
 		onViewChange({ status: "playing", q: "" });
@@ -201,13 +207,27 @@ function Games({
 							: "mt-6 grid gap-4"
 					}
 				>
-					{upNext && <MyUpNextCard key={upNext.id} game={upNext} />}
-					{suggestion && <UpNextSuggestion game={suggestion} />}
+					{upNext && (
+						<MyUpNextCard
+							key={upNext.id}
+							game={upNext}
+							onPickForMe={pickForMe}
+						/>
+					)}
+					{suggestion && (
+						<UpNextSuggestion game={suggestion} onPickForMe={pickForMe} />
+					)}
 					{playing.length > 0 && (
 						<CurrentlyPlaying games={playing} onSeeAll={seeAllPlaying} />
 					)}
 				</div>
 			)}
+			<PickForMeDialog
+				games={games}
+				upNext={upNext}
+				open={isPicking}
+				onOpenChange={setIsPicking}
+			/>
 			{/* Clears the sticky header when scrolled to */}
 			<div ref={listRef} className="mt-7 scroll-mt-20">
 				<StatusFilter

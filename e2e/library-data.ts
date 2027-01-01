@@ -14,6 +14,8 @@ export interface TestGame {
 	coverUrl?: string;
 	/** Its box art's image ID on IGDB */
 	art?: string;
+	/** Its tags on RAWG. Without any, nobody has looked it up. */
+	tags?: string[];
 }
 
 /** Replaces the signed-in user's library, in the throwaway test database. */
@@ -51,6 +53,20 @@ export async function fillLibrary(games: TestGame[]) {
 				JSON.stringify(
 					games.flatMap(({ art }, i) =>
 						art ? { id: String(5000 + i), igdb: i + 1, image: art } : [],
+					),
+				),
+			],
+		);
+		await client.query(
+			"DELETE FROM game_traits WHERE external_service_id ~ '^5[0-9]{3}$'",
+		);
+		await client.query(
+			`INSERT INTO game_traits (external_service_id, genres, tags)
+			SELECT id, '{}', tags FROM json_to_recordset($1) AS traits (id text, tags text[])`,
+			[
+				JSON.stringify(
+					games.flatMap(({ tags }, i) =>
+						tags ? { id: String(5000 + i), tags } : [],
 					),
 				),
 			],

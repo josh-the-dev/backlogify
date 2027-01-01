@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import type { PublicGame, UserGame } from "@backlogify/types";
 import { Link } from "@tanstack/react-router";
 import { differenceInDays, formatDistanceToNowStrict } from "date-fns";
-import { Pin, PinOff } from "lucide-react";
+import { Dices, Pin, PinOff } from "lucide-react";
 import { motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { GameCover } from "../GameSearch/GameCover";
@@ -65,12 +65,14 @@ export function UpNextCard({
 	note,
 	status,
 	unpin,
+	actions,
 	className,
 }: {
 	game: PublicGame;
 	note?: string | null;
 	status?: ReactNode;
 	unpin?: ReactNode;
+	actions?: ReactNode;
 	className?: string;
 }) {
 	return (
@@ -115,13 +117,29 @@ export function UpNextCard({
 					{note}
 				</p>
 			)}
+			{actions}
 			{unpin}
 		</Slot>
 	);
 }
 
+function PickForMeButton({ onClick }: { onClick: () => void }) {
+	return (
+		<Button variant="outline" size="sm" onClick={onClick}>
+			<Dices className="size-4" />
+			Pick for me
+		</Button>
+	);
+}
+
+interface PickProps {
+	game: UserGame;
+	/** Left out if there is no other game to pick */
+	onPickForMe?: () => void;
+}
+
 /** The pinned game on My Games, with what its owner can do to it. */
-export function MyUpNextCard({ game }: { game: UserGame }) {
+export function MyUpNextCard({ game, onPickForMe }: PickProps) {
 	const controls = useGameControls(game);
 
 	return (
@@ -129,6 +147,13 @@ export function MyUpNextCard({ game }: { game: UserGame }) {
 			game={game}
 			note={game.note}
 			status={<StatusSelect controls={controls} className="mt-1 text-sm" />}
+			actions={
+				onPickForMe && (
+					<div className="mt-3">
+						<PickForMeButton onClick={onPickForMe} />
+					</div>
+				)
+			}
 			unpin={
 				<button
 					type="button"
@@ -148,7 +173,7 @@ export function MyUpNextCard({ game }: { game: UserGame }) {
 }
 
 /** Fills the empty Up next slot with the backlog game that has waited longest. */
-export function UpNextSuggestion({ game }: { game: UserGame }) {
+export function UpNextSuggestion({ game, onPickForMe }: PickProps) {
 	const { updatePin, isBusy } = useGameControls(game);
 	const isNew = differenceInDays(new Date(), game.addedAt) < 1;
 
@@ -162,15 +187,17 @@ export function UpNextSuggestion({ game }: { game: UserGame }) {
 					? `How about ${game.name}?`
 					: `${game.name} has waited longest: ${formatDistanceToNowStrict(game.addedAt)}.`}
 			</p>
-			<Button
-				size="sm"
-				className="mt-3"
-				onClick={() => updatePin.mutate({ gameId: game.id, pinned: true })}
-				disabled={isBusy}
-			>
-				<Pin className="size-4" />
-				Play it next
-			</Button>
+			<div className="mt-3 flex flex-wrap gap-2">
+				<Button
+					size="sm"
+					onClick={() => updatePin.mutate({ gameId: game.id, pinned: true })}
+					disabled={isBusy}
+				>
+					<Pin className="size-4" />
+					Play it next
+				</Button>
+				{onPickForMe && <PickForMeButton onClick={onPickForMe} />}
+			</div>
 		</Slot>
 	);
 }

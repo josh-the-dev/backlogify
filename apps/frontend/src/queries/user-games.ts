@@ -20,6 +20,7 @@ import { formatFinishDate, localToday } from "../lib/finish-date";
 import { importGames } from "../server/steam";
 import {
 	addUserGame,
+	getBacklogMoods,
 	listUserGames,
 	removeUserGame,
 	updateUserGame,
@@ -64,6 +65,22 @@ export const userGamesQueryOptions = (userId: MaybeUserId) =>
 export function useUserGames() {
 	const { userId } = useAuth();
 	return useQuery(userGamesQueryOptions(userId));
+}
+
+/* How often to ask about games that are still being sorted */
+const SORTING_INTERVAL_MS = 2000;
+
+/** Which moods the games in the signed-in user's backlog fit. */
+export function useBacklogMoods() {
+	const { userId } = useAuth();
+	return useQuery({
+		queryKey: ["backlog-moods", userId ?? null],
+		queryFn: userId ? () => getBacklogMoods({ data: { userId } }) : skipToken,
+		// The backlog may have changed since it was last asked
+		staleTime: 0,
+		refetchInterval: ({ state }) =>
+			state.data?.sorting ? SORTING_INTERVAL_MS : false,
+	});
 }
 
 const TEMP_ID_PREFIX = "temp-";

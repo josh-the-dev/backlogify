@@ -2,6 +2,7 @@ import {
 	addUserGameSchema,
 	paginationSchema,
 	updateUserGameSchema,
+	type BacklogMoods,
 	type UserGame,
 } from "@backlogify/types";
 import { createServerFn } from "@tanstack/react-start";
@@ -20,6 +21,16 @@ export const listUserGames = createServerFn({ method: "GET" })
 		return backendApi
 			.get("user-games", { headers: context.authHeaders, searchParams: page })
 			.json<UserGame[]>();
+	});
+
+export const getBacklogMoods = createServerFn({ method: "GET" })
+	.middleware([authMiddleware])
+	.validator(z.object({ userId: z.string() }))
+	.handler(({ data: { userId }, context }) => {
+		assertSameUser(userId, context.userId);
+		return backendApi
+			.get("user-games/moods", { headers: context.authHeaders })
+			.json<BacklogMoods>();
 	});
 
 // Nothing was saved because the game database didn't answer, which the page

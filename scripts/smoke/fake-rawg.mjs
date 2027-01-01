@@ -92,6 +92,15 @@ function search(query, page) {
 	};
 }
 
+// For "Pick for me". Every game is a puzzle.
+const traits = (ids) => ({
+	results: ids.split(",").map((id) => ({
+		id: Number(id),
+		genres: [{ slug: "puzzle" }],
+		tags: [],
+	})),
+});
+
 function answer({ pathname, searchParams }) {
 	if (pathname === `/api/games/${steamSlug(NEWCOMER.id)}`) {
 		return { id: NEWCOMER.id, name: NEWCOMER.name, released: "2020-03-04" };
@@ -120,6 +129,7 @@ function answer({ pathname, searchParams }) {
 	}
 	switch (pathname) {
 		case "/api/games":
+			if (searchParams.has("ids")) return traits(searchParams.get("ids"));
 			return searchParams.has("search")
 				? search(searchParams.get("search"), Number(searchParams.get("page")))
 				: { results: popular(Number(searchParams.get("page"))) };
