@@ -53,7 +53,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 
 ## Phase 4: Design (evolve it, don't restart)
 - Keep charcoal, ember and Bricolage. Trend pieces favour [calm palettes with one accent](https://siter.io/blog/web-design-trends) and [glass only on floating controls](https://www.orizon.co/blog/10-ui-ux-trends-that-will-shape-2027); you already have the first. These are mostly vendor opinion, so I'd skip bento grids, grain and generative UI.
-- [ ] **Biggest visual win: real box art.** RAWG images are mostly landscape and get cropped to 3:4. Portrait covers would change the whole feel.
+- [x] **Biggest visual win: real box art.** RAWG images are mostly landscape and get cropped to 3:4. Games now show portrait covers from IGDB, matched through Wikidata, Steam links or an exact name and year. Anything unclear keeps RAWG's picture. In a trial of 107 games, all matched and none showed a different game. Everything else still comes from RAWG, and pages never wait for IGDB.
 - [x] **Make My Games answer "what now?"** It now leads with Up next (or a suggestion: the game that has waited longest) and Currently playing, then opens on the backlog, with the stats in one line. List view, sort, search and filters are saved in the URL, and Back returns to the same place. With 289 games, the first screen loads 0.9 MB of covers instead of 46 MB, because tiles use RAWG's resized copies. The public page keeps its layout and full-size covers.
 - [x] (confirmed) **Motion and access:** a game's cover now grows from its tile into its page and shrinks back, and people who prefer less motion get fades instead of movement everywhere. The mobile menu keeps keyboard focus inside and can't be reached when closed, and touch screens of any size show the buttons that otherwise wait for hover.
 
@@ -65,7 +65,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 5. **Year in review:** a shareable card built from finish dates.
 
 ## Decisions for you
-- **RAWG or IGDB?** RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66). I'd put a provider interface in Phase 3 and trial IGDB for its covers. Its API is [free for non-commercial use](https://apis.io/providers/igdb/), so check whether your Ko-fi link matters. Existing games would need ID mapping.
+- **RAWG or IGDB?** Decided for covers: IGDB, with RAWG for everything else. Open for the rest: RAWG works today, but [one developer reported it unreachable from 6 Nov 2026](https://github.com/batman-nair/CriticApp/issues/66). Its API is [free for non-commercial use](https://apis.io/providers/igdb/), so check whether your Ko-fi link matters.
 - **Going commercial?** Settle the game data licence first. RAWG contradicts itself: its [API page](https://rawg.io/apidocs) says the free plan is non-commercial only, while its [terms](https://rawg.io/tos_api) allow small commercial projects. Both require a link back to RAWG on every page that uses its data. IGDB's free tier is non-commercial too, so ask either one in writing.
 - **Notes on public pages:** decided, always hidden.
 - **Start point:** I suggest Phase 1 plus the notes fix as the first PRs.
