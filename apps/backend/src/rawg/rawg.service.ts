@@ -6,6 +6,7 @@ import type {
 	RawgScreenshotsResponse,
 	RawgSearchResponse,
 	RawgStoresResponse,
+	RawgTraits,
 } from "./interfaces/rawg.interface";
 
 @Injectable()
@@ -146,6 +147,18 @@ export class RawgService {
 			`/games?stores=1&ordering=-added&page=${page}&page_size=40`,
 			`get Steam games (page ${page})`,
 		);
+	}
+
+	/**
+	 * Genres and tags of up to 40 games, for one request. RAWG's docs don't
+	 * mention the ids filter, so check the answer is about the right games.
+	 */
+	async getTraits(ids: string[]): Promise<RawgTraits[]> {
+		const { results } = await this.fetchFromRawg<{ results: RawgTraits[] }>(
+			`/games?ids=${ids.join(",")}&page_size=40`,
+			`get genres and tags of ${ids.length} games`,
+		);
+		return results;
 	}
 
 	async getScreenshots(id: string): Promise<RawgScreenshotsResponse> {

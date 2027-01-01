@@ -7,6 +7,13 @@ export interface RawgGame {
 	metacritic?: number | null;
 }
 
+/** What lists say about a game beyond the basics. */
+export interface RawgTraits {
+	id: number;
+	genres?: { slug: string }[] | null;
+	tags?: { slug: string; language?: string }[] | null;
+}
+
 export interface RawgSearchResponse {
 	results: RawgGame[];
 }

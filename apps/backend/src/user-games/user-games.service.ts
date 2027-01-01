@@ -16,6 +16,7 @@ import {
 	NEW_GAME,
 	userGameSchema,
 	type AddUserGame,
+	type BacklogMoods,
 	type GameProgress,
 	type Pagination,
 	type UpdateUserGame,
@@ -26,6 +27,7 @@ import { errorStack } from "../common/error-stack";
 import { DRIZZLE, LIBRARY_ORDER, userGames } from "../database";
 import * as schema from "../database/schema";
 import { GamesService, type GameSummary } from "../games/games.service";
+import { GameTraitsService } from "../traits/game-traits.service";
 
 type UserGameRow = typeof userGames.$inferSelect;
 type UserGameWithArt = UserGameRow & { boxArtUrl: string | null };
@@ -48,6 +50,7 @@ export class UserGamesService {
 		@Inject(DRIZZLE) private db: NodePgDatabase<typeof schema>,
 		private readonly gamesService: GamesService,
 		private readonly covers: CoversService,
+		private readonly traits: GameTraitsService,
 	) {}
 
 	async getAll(
@@ -67,6 +70,23 @@ export class UserGamesService {
 			if (error instanceof NotFoundException) throw error;
 			this.logger.error("Failed to fetch user games", errorStack(error));
 			throw new InternalServerErrorException("Failed to fetch user games");
+		}
+	}
+
+	/** Which moods each game in someone's backlog fits. */
+	async getBacklogMoods(userId: string): Promise<BacklogMoods> {
+		try {
+			const games = await this.db
+				.select({ id: userGames.externalServiceId })
+				.from(userGames)
+				.where(
+					and(eq(userGames.userId, userId), eq(userGames.status, "backlog")),
+				)
+				.orderBy(...LIBRARY_ORDER);
+			return await this.traits.getMoods(games.map(({ id }) => id));
+		} catch (error) {
+			this.logger.error("Failed to sort games by mood", errorStack(error));
+			throw new InternalServerErrorException("Failed to sort games by mood");
 		}
 	}
 

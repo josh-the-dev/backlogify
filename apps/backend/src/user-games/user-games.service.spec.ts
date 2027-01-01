@@ -4,6 +4,7 @@ import { Test, type TestingModule } from "@nestjs/testing";
 import { DRIZZLE } from "../database";
 import { noBoxArt } from "../../test/no-box-art";
 import { CoversService } from "../covers/covers.service";
+import { GameTraitsService } from "../traits/game-traits.service";
 import { GamesService } from "../games/games.service";
 import { UserGamesService } from "./user-games.service";
 
@@ -32,6 +33,7 @@ describe("UserGamesService", () => {
 			providers: [
 				UserGamesService,
 				{ provide: CoversService, useValue: noBoxArt },
+				{ provide: GameTraitsService, useValue: {} },
 				{ provide: GamesService, useValue: {} },
 				{
 					provide: DRIZZLE,

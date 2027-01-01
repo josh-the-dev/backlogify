@@ -23,6 +23,7 @@ import {
 import type { Response } from "express";
 import {
 	addUserGameSchema,
+	backlogMoodsSchema,
 	paginationSchema,
 	updateUserGameSchema,
 	userGameSchema,
@@ -55,6 +56,21 @@ export class UserGamesController {
 		@Query({ schema: paginationSchema }) pagination: Pagination,
 	) {
 		return this.userGamesService.getAll(userId, pagination);
+	}
+
+	@Get("moods")
+	@ApiOperation({
+		summary: "Get the moods each game in the backlog fits",
+		description:
+			"From RAWG's genres and tags. Games nobody has looked up yet are looked up in the background, so ask again while it is sorting.",
+	})
+	@ApiSchemaResponse(backlogMoodsSchema, {
+		status: 200,
+		description: "Moods by RAWG ID",
+	})
+	@ApiResponse({ status: 401, description: "Invalid or missing API key / JWT" })
+	getMoods(@UserId() userId: string) {
+		return this.userGamesService.getBacklogMoods(userId);
 	}
 
 	@Post()

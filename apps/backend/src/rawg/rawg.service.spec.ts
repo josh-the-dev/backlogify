@@ -67,6 +67,19 @@ describe("RawgService", () => {
 		);
 	});
 
+	it("should ask for the traits of many games at once, without logging which", async () => {
+		const log = vi.mocked(Logger.prototype.log);
+		log.mockClear();
+		fetchMock.mockResolvedValue(okResponse({ results: [{ id: 41 }] }));
+
+		expect(await service.getTraits(["41", "42"])).toEqual([{ id: 41 }]);
+
+		expect(requestedUrl(fetchMock)).toBe(
+			"https://api.rawg.io/api/games?ids=41,42&page_size=40",
+		);
+		expect(JSON.stringify(log.mock.calls)).not.toMatch(/4[12]/);
+	});
+
 	it("should request popular games scoped to the last year", async () => {
 		vi.useFakeTimers().setSystemTime(new Date("2026-06-12T12:00:00Z"));
 

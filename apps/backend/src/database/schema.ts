@@ -128,3 +128,16 @@ export const steamGames = pgTable(
 		index("steam_games_rawg_id_idx").on(table.rawgId),
 	],
 );
+
+// RAWG's genres and tags, one row per game that has been looked up, for
+// "Pick for me". Saved as they are, so what counts as a mood can change without
+// asking again (see moods.ts). It says nothing about who has the game.
+export const gameTraits = pgTable("game_traits", {
+	externalServiceId: varchar("external_service_id", {
+		length: 255,
+	}).primaryKey(),
+	// Slugs, and both empty if RAWG no longer has the game
+	genres: text("genres").array().notNull(),
+	tags: text("tags").array().notNull(),
+	checkedAt: timestamp("checked_at").notNull().defaultNow(),
+});
