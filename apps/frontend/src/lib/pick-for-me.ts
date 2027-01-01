@@ -34,7 +34,10 @@ export function getCandidates(games: UserGame[]): UserGame[] {
 }
 
 /** With a limit, a game whose time nobody knows doesn't fit. */
-export function fitsTime(game: UserGame, limit: TimeLimit): boolean {
+export function fitsTime(
+	game: Pick<UserGame, "hoursToBeat">,
+	limit: TimeLimit,
+): boolean {
 	if (limit === null) return true;
 	return game.hoursToBeat !== null && game.hoursToBeat <= limit;
 }
@@ -82,11 +85,11 @@ export function getMatches(
  * A random match that hasn't been shown. Once all have been, any but the last
  * one shown, unless there is no other.
  */
-export function pickGame(
-	matches: UserGame[],
+export function pickGame<T extends { id: string }>(
+	matches: T[],
 	shown: string[],
 	random: () => number = Math.random,
-): UserGame | null {
+): T | null {
 	const unseen = matches.filter(({ id }) => !shown.includes(id));
 	const others = matches.filter(({ id }) => id !== shown.at(-1));
 	const pool = [unseen, others, matches].find((games) => games.length > 0);

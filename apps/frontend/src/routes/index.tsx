@@ -1,18 +1,40 @@
-import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Show, SignInButton } from "@clerk/tanstack-react-start";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { GameCover } from "../components/GameSearch/GameCover";
-import { canonicalLink, SITE_URL, structuredData } from "../lib/seo";
+import { Pile } from "../components/Home/Pile";
+import { PopularGames } from "../components/Home/PopularGames";
+import { Stack } from "../components/Home/Stack";
+import { Page } from "../components/Page";
+import { stackPile } from "../lib/example-pile";
 import {
-	popularGamesQueryOptions,
-	preloadPopularGames,
-} from "../queries/games";
+	canonicalLink,
+	cardMeta,
+	SHARE_IMAGE,
+	SITE_URL,
+	structuredData,
+} from "../lib/seo";
+import { preloadPopularGames } from "../queries/games";
+import { examplePileQueryOptions } from "../queries/home";
+import { loadQuery } from "../queries/load-query";
+import { steamStatusQueryOptions } from "../queries/steam";
 
 export const Route = createFileRoute("/")({
-	loader: ({ context }) => preloadPopularGames(context.queryClient),
+	loader: async ({ context: { queryClient } }) => {
+		// The page works without any of them, so none may fail it
+		await Promise.all([
+			preloadPopularGames(queryClient),
+			loadQuery(queryClient, examplePileQueryOptions()).catch(() => null),
+			loadQuery(queryClient, steamStatusQueryOptions()).catch(() => null),
+		]);
+	},
 	head: () => ({
+		// Only here, as pages with a picture of their own would keep the size and
+		// description of this one
+		meta: cardMeta(
+			SHARE_IMAGE,
+			"Every game you swore you'd get to. A pile of six games, with Hollow Knight pulled out.",
+		),
 		scripts: [
 			structuredData(
 				{ "@type": "WebSite", name: "Backlogify", url: `${SITE_URL}/` },
@@ -29,124 +51,78 @@ export const Route = createFileRoute("/")({
 	component: App,
 });
 
-const steps = [
-	{
-		title: "Search",
-		description:
-			"Type a name, get the game. The RAWG database covers just about everything ever released.",
-	},
-	{
-		title: "Save",
-		description:
-			"One click adds it to your backlog. No forms, no star ratings, no homework.",
-	},
-	{
-		title: "Finish",
-		description:
-			"Move it to Playing when you start and Played when you're done. That's the whole system.",
-	},
-];
-
-function CoverMarquee() {
-	// The cache is shared with the search page, which can load more pages;
-	// pin the marquee to page one so its length and speed stay stable
-	const popularQuery = useInfiniteQuery(popularGamesQueryOptions());
-	const covers = (popularQuery.data?.pages[0] ?? []).filter(
-		(g) => g.boxArtUrl || g.coverUrl,
-	);
-
-	if (popularQuery.isLoading) {
-		return (
-			<div className="flex gap-3 overflow-hidden">
-				{Array.from({ length: 10 }).map((_, i) => (
-					<Skeleton
-						key={`cover-skeleton-${i}`}
-						className="aspect-[3/4] w-28 shrink-0 rounded-md sm:w-36"
-					/>
-				))}
-			</div>
-		);
-	}
-
-	if (covers.length === 0) return null;
-
+function StartButton({ className }: { className?: string }) {
 	return (
-		<div className="overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-			<div className="cover-marquee flex w-max gap-3">
-				{[...covers, ...covers].map((game, i) => (
-					<Link
-						key={`${game.id}-${i}`}
-						to="/games/$id"
-						params={{ id: game.id.toString() }}
-						tabIndex={i >= covers.length ? -1 : undefined}
-						aria-hidden={i >= covers.length || undefined}
-						className="w-28 shrink-0 sm:w-36"
-					>
-						<GameCover
-							name={game.name}
-							coverUrl={game.coverUrl}
-							boxArtUrl={game.boxArtUrl}
-							className="border-border/60 aspect-[3/4] w-full rounded-md border transition-opacity duration-200 hover:opacity-75"
-						/>
-					</Link>
-				))}
-			</div>
-		</div>
+		<>
+			<Show when="signed-out">
+				<SignInButton mode="modal" forceRedirectUrl="/my-games">
+					<Button size="lg" className={className}>
+						Start your backlog
+					</Button>
+				</SignInButton>
+			</Show>
+			<Show when="signed-in">
+				<Button size="lg" className={className} asChild>
+					<Link to="/my-games">Open my library</Link>
+				</Button>
+			</Show>
+		</>
 	);
 }
 
 function App() {
+	const { data: details = {} } = useQuery(examplePileQueryOptions());
+	const { data: steam } = useQuery(steamStatusQueryOptions());
+	const canImportFromSteam = Boolean(steam?.enabled);
+
 	return (
-		<div className="min-h-screen">
-			{/* Hero */}
-			<section className="px-6 pt-20 pb-14 sm:pt-28">
-				<div className="mx-auto max-w-6xl">
-					<h1 className="font-display max-w-3xl text-5xl font-bold tracking-tight sm:text-7xl">
+		<Page className="pt-12 pb-16 sm:pt-20">
+			<div className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,440px)] lg:items-center lg:gap-12">
+				<div>
+					<h1 className="text-[clamp(3.25rem,7.6vw,6.1rem)] leading-[0.93] font-bold tracking-[-0.035em] text-balance">
 						Every game you swore you&apos;d get to.
 					</h1>
-					<p className="text-muted-foreground mt-5 max-w-xl text-lg">
-						Search half a million titles, queue up the ones you mean to play,
-						and keep track of what you actually finish.
+					<p className="text-foreground/80 mt-6 max-w-xl text-lg text-pretty sm:text-xl">
+						Put them in one pile, see how many hours you&apos;re in for, and let
+						it pick one for tonight.
 					</p>
 					<div className="mt-8 flex flex-wrap items-center gap-3">
-						<Show when="signed-out">
-							<SignInButton mode="modal" forceRedirectUrl="/my-games">
-								<Button size="lg">Start your backlog</Button>
-							</SignInButton>
-						</Show>
-						<Show when="signed-in">
-							<Button size="lg" asChild>
-								<Link to="/my-games">Open my library</Link>
-							</Button>
-						</Show>
+						<StartButton />
 						<Button size="lg" variant="outline" asChild>
-							<Link to="/games">Browse games</Link>
+							{canImportFromSteam ? (
+								<Link to="/import/steam">Import from Steam</Link>
+							) : (
+								<Link to="/games">Browse games</Link>
+							)}
 						</Button>
 					</div>
 					<p className="text-muted-foreground mt-6 text-sm">
 						Free, no ads. Game data from RAWG.
 					</p>
 				</div>
-			</section>
+				<Pile games={stackPile(details)} />
+			</div>
 
-			{/* What people are actually playing */}
-			<section className="pb-20" aria-label="Popular games">
-				<CoverMarquee />
-			</section>
+			<div className="mt-20">
+				<Stack details={details} canImportFromSteam={canImportFromSteam}>
+					<StartButton className="bg-primary-foreground text-foreground hover:bg-primary-foreground/85" />
+				</Stack>
+			</div>
 
-			{/* How it works */}
-			<section className="mx-auto max-w-6xl px-6 pb-24">
-				<div className="grid gap-10 sm:grid-cols-3">
-					{steps.map((step) => (
-						<div key={step.title} className="border-border border-t pt-5">
-							<h3 className="font-display font-semibold">{step.title}</h3>
-							<p className="text-muted-foreground mt-2 text-sm leading-relaxed">
-								{step.description}
-							</p>
-						</div>
-					))}
-				</div>
-			</section>
-		</div>
+			<PopularGames />
+
+			<p className="text-muted-foreground mt-16 text-sm">
+				Made by one person, with the code on{" "}
+				<a
+					href="https://github.com/josh-the-dev/backlogify"
+					target="_blank"
+					rel="noopener noreferrer"
+					className="hover:text-foreground underline underline-offset-4 transition-colors"
+				>
+					GitHub
+				</a>
+				.
+			</p>
+		</Page>
 	);
 }

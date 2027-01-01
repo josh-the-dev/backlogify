@@ -1,4 +1,6 @@
 export const SITE_URL = "https://backlogify.app";
+// Social crawlers (LinkedIn, Slack, WhatsApp) need an absolute image URL
+export const SHARE_IMAGE = `${SITE_URL}/share.png`;
 
 type StructuredDataValue =
 	string | number | StructuredDataItem | StructuredDataValue[] | undefined;

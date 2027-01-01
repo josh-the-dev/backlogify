@@ -214,29 +214,53 @@ code {
 	object-fit: cover;
 }
 
-/* ─── Homepage cover marquee ───────────────────────────── */
-@keyframes marquee {
+/* ─── Home page piles ──────────────────────────────────── */
+/* Cases line up on the left, with room for one to stick out on the right */
+:root {
+	--case-pull: 2rem;
+	@media (width >= 48rem) {
+		--case-pull: 3.5rem;
+	}
+}
+.pile-case,
+.stack-case {
+	width: calc(100% - var(--case-pull));
+}
+.pile-case {
+	transition:
+		background-color 250ms,
+		color 250ms;
+}
+.pile-case-out {
+	transform: translateX(var(--case-pull));
+}
+.stack-case-out {
+	margin-left: var(--case-pull);
+}
+
+@keyframes slide-out {
 	from {
-		transform: translateX(0);
-	}
-	to {
-		transform: translateX(-50%);
+		transform: translateX(calc(var(--case-pull) * -1));
 	}
 }
-
-.cover-marquee {
-	animation: marquee 60s linear infinite;
-}
-
-.cover-marquee:hover {
-	animation-play-state: paused;
+@media (prefers-reduced-motion: no-preference) {
+	.pile-case {
+		transition:
+			transform 450ms cubic-bezier(0.2, 0.9, 0.25, 1.15),
+			background-color 250ms,
+			color 250ms;
+	}
+	/* Browsers without this show it already out */
+	@supports (animation-timeline: view()) {
+		.stack-case-out {
+			animation: slide-out linear both;
+			animation-timeline: view();
+			animation-range: entry 30% entry 100%;
+		}
+	}
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.cover-marquee {
-		animation: none;
-	}
-
 	/* Pages fade without sliding */
 	::view-transition-new(root) {
 		animation-name: vt-fade-in;

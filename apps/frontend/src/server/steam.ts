@@ -14,7 +14,8 @@ import { backendApi, isBackendStatus } from "./backend-api";
 const LIBRARY_TIMEOUT_MS = 25_000;
 
 export const getSteamStatus = createServerFn({ method: "GET" }).handler(() =>
-	backendApi.get("steam").json<SteamStatus>(),
+	// Pages wait for this, and leave Steam out without it
+	backendApi.get("steam", { timeout: 3000 }).json<SteamStatus>(),
 );
 
 // Expected outcomes, which the page explains, so they are returned rather than

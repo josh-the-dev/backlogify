@@ -14,7 +14,7 @@ import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 import { MotionConfig } from "motion/react";
 import { BRAND } from "../lib/brand-colors";
 import { clerkAppearance } from "../lib/clerk-appearance";
-import { SITE_URL } from "../lib/seo";
+import { SHARE_IMAGE } from "../lib/seo";
 import { SearchCommand } from "../components/SearchCommand";
 import Header from "../components/Header";
 import TanStackQueryDevtools from "../integrations/tanstack-query/devtools";
@@ -27,8 +27,6 @@ interface MyRouterContext {
 const SITE_TITLE = "Backlogify: every game you swore you'd get to";
 const SITE_DESCRIPTION =
 	"Track your game backlog. Import it from Steam or search half a million titles, see how long it would take, and let it pick what to play next.";
-// Social crawlers (LinkedIn, Slack, WhatsApp) need an absolute image URL.
-const OG_IMAGE = `${SITE_URL}/og-image.png`;
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
 	// Site-wide defaults. Child routes that set the same name/property
@@ -49,11 +47,11 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 			{ property: "og:type", content: "website" },
 			{ property: "og:title", content: SITE_TITLE },
 			{ property: "og:description", content: SITE_DESCRIPTION },
-			{ property: "og:image", content: OG_IMAGE },
-			{ name: "twitter:card", content: "summary_large_image" },
 			{ name: "twitter:title", content: SITE_TITLE },
 			{ name: "twitter:description", content: SITE_DESCRIPTION },
-			{ name: "twitter:image", content: OG_IMAGE },
+			{ property: "og:image", content: SHARE_IMAGE },
+			{ name: "twitter:card", content: "summary_large_image" },
+			{ name: "twitter:image", content: SHARE_IMAGE },
 		],
 		links: [
 			{

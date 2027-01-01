@@ -30,6 +30,7 @@ export function PublicGameCard({ game }: { game: PublicGame }) {
 						name={game.name}
 						coverUrl={game.coverUrl ?? null}
 						boxArtUrl={game.boxArtUrl}
+						size="tile"
 						className="aspect-[3/4] w-full transition-transform duration-300 motion-safe:group-hover:scale-[1.04]"
 					/>
 				</Link>
