@@ -15,6 +15,17 @@ interface YearReviewProps<T extends YearGame> {
 	renderDate?: (game: T) => ReactNode;
 }
 
+/** The same game can be there twice, so its ID alone won't do. */
+function withKeys<T extends YearGame>(games: T[]): [key: string, game: T][] {
+	const seen = new Map<string, number>();
+	return games.map((game) => {
+		const id = game.externalServiceId;
+		const times = (seen.get(id) ?? 0) + 1;
+		seen.set(id, times);
+		return [`${id}-${times}`, game];
+	});
+}
+
 /** What someone finished in a year, for them or for visitors. */
 export function YearReview<T extends YearGame>({
 	summary,
@@ -61,8 +72,8 @@ export function YearReview<T extends YearGame>({
 						: "grid max-w-xl grid-cols-2 gap-x-4 sm:gap-x-6",
 				)}
 			>
-				{games.map((game) => (
-					<li key={game.externalServiceId} className="min-w-0">
+				{withKeys(games).map(([key, game]) => (
+					<li key={key} className="min-w-0">
 						<FinishedGame game={game} isLarge={!stats} />
 						{renderDate(game)}
 					</li>

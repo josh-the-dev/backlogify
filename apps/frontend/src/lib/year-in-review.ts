@@ -13,7 +13,7 @@ const HOUR_MS = 3_600_000;
 
 export interface YearSummary<T extends YearGame = YearGame> {
 	year: number;
-	/** In the order they were finished */
+	/** In the order they were finished. A game finished twice is there twice. */
 	games: T[];
 	/** Null when there are too few finishes to say anything about them */
 	stats: {
@@ -123,8 +123,22 @@ export function parseYear(text: string, now = new Date()): number | null {
 	return year.success && year.data <= latest ? year.data : null;
 }
 
-/** "18 games finished", and in words while there are few. */
-export function describeFinishes(count: number): string {
+/** How many different games a list of finishes has. */
+export const countGames = (finishes: { externalServiceId: string }[]) =>
+	new Set(finishes.map((game) => game.externalServiceId)).size;
+
+/**
+ * "18 games finished", and in words while there are few. "19 finishes, 18
+ * games" if any was finished more than once.
+ */
+export function describeFinishes(
+	finishes: { externalServiceId: string }[],
+): string {
+	const count = finishes.length;
+	const games = countGames(finishes);
+	if (games < count) {
+		return `${count} finishes, ${games} ${games === 1 ? "game" : "games"}`;
+	}
 	if (count === 1) return "One game finished";
 	if (count === 2) return "Two games finished";
 	return `${count} games finished`;

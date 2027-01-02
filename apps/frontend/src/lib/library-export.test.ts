@@ -12,6 +12,7 @@ const game = (changes: Partial<Game> = {}): Game => ({
 	addedAt: "2026-12-31T23:04:05.678Z",
 	finishedAt: null,
 	previousFinishedAt: null,
+	earlierFinishes: [],
 	note: null,
 	pinnedAt: null,
 	platforms: [],
@@ -62,6 +63,7 @@ describe("CSV", () => {
 					status: "played",
 					finishedAt: "2026-06-12T00:00:00.000Z",
 					note: "Lovely",
+					earlierFinishes: ["2019-08-03", null],
 				}),
 				game({
 					status: "abandoned",
@@ -72,10 +74,10 @@ describe("CSV", () => {
 		);
 
 		expect(csv).toBe(
-			"\uFEFFName,Status,Up next,Added (UTC),Finished,Previous finish date,Note,RAWG ID,Platforms\r\n" +
-				"Hades,Backlog,Yes,2026-12-31 23:04:05,,,,3498,PC\r\n" +
-				"Ōkami 大神,Played,,2026-12-31 23:04:05,2026-06-12,,Lovely,7,\r\n" +
-				'Hades,Abandoned,,2026-12-31 23:04:05,,2025-05-06,,3498,"PC, Older console"\r\n',
+			"\uFEFFName,Status,Up next,Added (UTC),Finished,Previous finish date,Note,RAWG ID,Platforms,Earlier finishes\r\n" +
+				"Hades,Backlog,Yes,2026-12-31 23:04:05,,,,3498,PC,\r\n" +
+				'Ōkami 大神,Played,,2026-12-31 23:04:05,2026-06-12,,Lovely,7,,"2019-08-03, No date"\r\n' +
+				'Hades,Abandoned,,2026-12-31 23:04:05,,2025-05-06,,3498,"PC, Older console",\r\n',
 		);
 	});
 
@@ -131,6 +133,7 @@ describe("JSON", () => {
 							status: "played",
 							finishedAt: "2026-06-12T00:00:00.000Z",
 							note: "=1+1",
+							earlierFinishes: ["2019-08-03", null],
 						}),
 						hoursToBeat: 12,
 					} as Game,
@@ -155,6 +158,7 @@ describe("JSON", () => {
 					platforms: [],
 					finishedAt: "2026-06-12",
 					previousFinishedAt: null,
+					earlierFinishes: ["2019-08-03", null],
 					note: "=1+1",
 				},
 			],
@@ -207,8 +211,10 @@ it("copes with thousands of games and the longest notes", () => {
 });
 
 describe("the backend's answer", () => {
-	it("is fine without platforms, from a backend that doesn't know them", () => {
-		const old = library(game({ platforms: undefined }));
+	it("is fine without what an older backend doesn't know", () => {
+		const old = library(
+			game({ platforms: undefined, earlierFinishes: undefined }),
+		);
 		expect(completeExport(old)).toEqual(library(game()));
 	});
 

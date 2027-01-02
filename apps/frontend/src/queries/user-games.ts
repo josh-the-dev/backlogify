@@ -19,8 +19,9 @@ import {
 	useQueryClient,
 } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { formatFinishDate, localToday } from "../lib/finish-date";
+import { finishDay, formatFinishDate, localToday } from "../lib/finish-date";
 import { getPlatforms, platformLabel } from "../lib/platforms";
+import { canReplay, getEarlierFinishes } from "../lib/replays";
 import { importGames } from "../server/steam";
 import {
 	addUserGame,
@@ -298,8 +299,8 @@ export function useImportGames() {
 }
 
 /**
- * Finishing a game stamps today's date where the user is, which the backend
- * can't know. A date kept from last time comes back instead.
+ * Finishing a game, or finishing it again, stamps today's date where the user
+ * is, which the backend can't know. A date kept aside comes back instead.
  */
 function statusUpdate(game: UserGame, status: GameStatus): UpdateUserGame {
 	const isNewFinish = status === "played" && !game.previousFinishedAt;
@@ -317,30 +318,70 @@ export function useUpdateUserGameStatus() {
 		optimistic: (games, { game, status }) =>
 			withUpdate(games, game.id, statusUpdate(game, status)),
 		errorMessage: "Couldn't change the status. Nothing was saved.",
-		onSuccess: ({ finishedAt }, { game }) => {
+		onSuccess: (saved, { game }) => {
+			const { finishedAt } = saved;
 			if (!game.previousFinishedAt || !finishedAt) return;
-			toast.success(`Kept your finish date: ${formatFinishDate(finishedAt)}`, {
-				action: {
-					label: "Use today",
-					onClick: () =>
-						updateFinishDate.mutate({
-							gameId: game.id,
-							finishedAt: localToday(),
-						}),
-				},
-			});
+			const finishedAgain = {
+				label: "Finished it again",
+				onClick: () =>
+					updateFinishDate.mutate({
+						gameId: game.id,
+						finishedAt: localToday(),
+						earlierFinishes: [
+							...getEarlierFinishes(saved),
+							finishDay(finishedAt),
+						],
+					}),
+			};
+			const canAdd = canReplay(saved) && finishDay(finishedAt) !== localToday();
+			toast.success(
+				`Kept your finish date: ${formatFinishDate(finishedAt)}`,
+				canAdd ? { action: finishedAgain } : undefined,
+			);
 		},
 	});
 }
 
 export function useUpdateUserGameFinishDate() {
 	return useUserGamesMutation({
-		mutationFn: (variables: { gameId: string; finishedAt: string | null }) =>
-			updateUserGame({ data: variables }),
-		optimistic: (games, { gameId, finishedAt }) =>
-			withUpdate(games, gameId, { finishedAt }),
+		mutationFn: (
+			variables: { gameId: string } & Pick<
+				UpdateUserGame,
+				"finishedAt" | "earlierFinishes"
+			>,
+		) => updateUserGame({ data: variables }),
+		optimistic: (games, { gameId, ...finishes }) =>
+			withUpdate(games, gameId, finishes),
 		errorMessage: "Couldn't save the date. Nothing was changed.",
 	});
+}
+
+function useSetReplay(replay: boolean, onSuccess: (game: UserGame) => void) {
+	return useUserGamesMutation({
+		mutationFn: (game: UserGame) =>
+			updateUserGame({ data: { gameId: game.id, replay } }),
+		optimistic: (games, game) => withUpdate(games, game.id, { replay }),
+		errorMessage: "Couldn't change the replay. Nothing was saved.",
+		onSuccess: (_, game) => onSuccess(game),
+	});
+}
+
+/** Takes a game back to Played, with the finish it had before the replay. */
+export function useStopReplay() {
+	return useSetReplay(false, (game) =>
+		toast.success(`${game.name} is back to Played`),
+	);
+}
+
+/** Plays a finished game again, keeping the finish it has. */
+export function useStartReplay() {
+	const stopReplay = useStopReplay();
+
+	return useSetReplay(true, (game) =>
+		toast.success(`Playing ${game.name} again`, {
+			action: { label: "Undo", onClick: () => stopReplay.mutate(game) },
+		}),
+	);
 }
 
 export function useUpdateUserGameNote() {

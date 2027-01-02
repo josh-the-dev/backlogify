@@ -35,6 +35,8 @@ describe("the year card", () => {
 		["one game", ["Hades"]],
 		["two", ["Hades", "Pokémon Écarlate"]],
 		["many, one with a very long name", ["A", "B".repeat(400), "C", "D"]],
+		["the same game twice", ["Hades", "Hades"]],
+		["several, one of them twice", ["Hades", "Doom", "Hades"]],
 		["a name the fonts can't write", ["ゼルダの伝説"]],
 	])("is a picture for %s", async (_, names) => {
 		const wide = await ask(review(...names));

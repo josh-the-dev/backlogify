@@ -39,6 +39,7 @@ const played = (name: string, finishedAt: string | null): UserGame => ({
 	addedAt: "2026-01-01T00:00:00.000Z",
 	finishedAt: finishedAt && `${finishedAt}T00:00:00.000Z`,
 	previousFinishedAt: null,
+	earlierFinishes: [],
 	note: null,
 	pinnedAt: null,
 	platforms: [],

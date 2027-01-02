@@ -124,6 +124,7 @@ describe("UserGamesService", () => {
 			addedAt: new Date(),
 			finishedAt: new Date("2026-06-12T00:00:00.000Z"),
 			previousFinishedAt: null,
+			earlierFinishes: [],
 			note: null,
 			pinnedAt: null,
 			platforms: [],
@@ -159,6 +160,7 @@ describe("UserGamesService", () => {
 				note: null,
 				finishedAt: null,
 				previousFinishedAt: storedGame.finishedAt,
+				earlierFinishes: [],
 				pinnedAt: null,
 				platforms: [],
 			});

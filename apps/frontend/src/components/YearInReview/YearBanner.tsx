@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useCurrentMonth } from "@/lib/current-year";
+import { toDatedFinishes } from "@/lib/replays";
 import {
 	describeFinishes,
 	findUndated,
@@ -16,8 +17,8 @@ export function YearBanner({ games }: { games: UserGame[] }) {
 	if (!isReviewSeason(today)) return null;
 
 	const year = yearToReview(today);
-	const finishes = summarizeYear(games, year).games.length;
-	if (finishes === 0 && findUndated(games).length === 0) return null;
+	const finishes = summarizeYear(toDatedFinishes(games), year).games;
+	if (finishes.length === 0 && findUndated(games).length === 0) return null;
 
 	const isOver = year < today.year;
 
@@ -32,7 +33,7 @@ export function YearBanner({ games }: { games: UserGame[] }) {
 					{!isOver && " so far"}
 				</p>
 				<p className="text-muted-foreground text-sm">
-					{finishes > 0
+					{finishes.length > 0
 						? `${describeFinishes(finishes)}.`
 						: "Add a few finish dates to see it."}
 				</p>

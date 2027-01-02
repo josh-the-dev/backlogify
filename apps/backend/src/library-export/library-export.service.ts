@@ -39,6 +39,7 @@ export class LibraryExportService {
 							addedAt: userGames.addedAt,
 							finishedAt: userGames.finishedAt,
 							previousFinishedAt: userGames.previousFinishedAt,
+							earlierFinishes: userGames.earlierFinishes,
 							note: userGames.note,
 							pinnedAt: userGames.pinnedAt,
 							platforms: userGames.platforms,

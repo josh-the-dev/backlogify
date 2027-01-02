@@ -9,13 +9,15 @@ import {
 	DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatFinishDate } from "@/lib/finish-date";
+import { canReplay } from "@/lib/replays";
 import { cn } from "@/lib/utils";
 import { canPin, type UserGame } from "@backlogify/types";
-import { Pin, Trash2 } from "lucide-react";
+import { Pin, RotateCcw, Trash2 } from "lucide-react";
 import { useState } from "react";
 import {
 	isBeingAdded,
 	useRemoveUserGame,
+	useStartReplay,
 	useUpdateUserGamePin,
 	useUpdateUserGameStatus,
 } from "../../queries/user-games";
@@ -26,18 +28,21 @@ import { StatusPicker } from "../StatusPicker";
 export function useGameControls(game: UserGame) {
 	const updateStatus = useUpdateUserGameStatus();
 	const updatePin = useUpdateUserGamePin();
+	const startReplay = useStartReplay();
 	const removeGame = useRemoveUserGame();
 
 	return {
 		game,
 		updateStatus,
 		updatePin,
+		startReplay,
 		removeGame,
 		// One change at a time per game
 		isBusy:
 			isBeingAdded(game) ||
 			updateStatus.isPending ||
 			updatePin.isPending ||
+			startReplay.isPending ||
 			removeGame.isPending,
 	};
 }
@@ -86,6 +91,28 @@ export function PinButton({ controls, className }: ControlProps) {
 			)}
 		>
 			<Pin className="size-3.5" />
+		</button>
+	);
+}
+
+/** In the place of the pin, which played games can't have. */
+export function PlayAgainButton({ controls, className }: ControlProps) {
+	const { game, startReplay, isBusy } = controls;
+	if (game.status !== "played" || !canReplay(game)) return null;
+
+	return (
+		<button
+			type="button"
+			onClick={() => startReplay.mutate(game)}
+			disabled={isBusy}
+			aria-label={`Play ${game.name} again`}
+			title="Play again"
+			className={cn(
+				"flex items-center justify-center rounded-md transition-all disabled:pointer-events-none",
+				className,
+			)}
+		>
+			<RotateCcw className="size-3.5" />
 		</button>
 	);
 }

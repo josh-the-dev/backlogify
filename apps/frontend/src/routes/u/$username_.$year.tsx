@@ -37,14 +37,14 @@ export const Route = createFileRoute("/u/$username_/$year")({
 		return {
 			username,
 			year,
-			finishes: games.length,
+			finishes: describeFinishes(games),
 			card: `${SITE_URL}/u/${username}/${year}/card.png?v=${version}`,
 		};
 	},
 	head: ({ loaderData }) => {
 		if (!loaderData) return {};
 		const { username, year, finishes, card } = loaderData;
-		const description = `${describeFinishes(finishes)} in ${year}. See what ${username} got through.`;
+		const description = `${finishes} in ${year}. See what ${username} got through.`;
 		return {
 			meta: [
 				...pageMeta({ title: `${username}'s ${year} in games`, description }),
@@ -81,7 +81,7 @@ function PublicYearPage() {
 		<Page>
 			<PageHeader
 				label={`${username}'s ${year}${isOver ? "" : " so far"}`}
-				title={describeFinishes(review.games.length)}
+				title={describeFinishes(review.games)}
 				isLarge
 			/>
 			<YearReview summary={summarizeYear(review.games, year)} isOver={isOver} />

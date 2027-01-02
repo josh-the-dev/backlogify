@@ -13,6 +13,7 @@ import { GameExtras } from "./GameExtras";
 import { GameNote } from "./GameNote";
 import { PlatformsButton } from "./PlatformsButton";
 import { PlayNextButton } from "./PlayNextButton";
+import { ReplayButton } from "./ReplayButton";
 
 export interface GameDetailsProps {
 	game: GameDetailsType;
@@ -59,6 +60,7 @@ export function GameDetailsContent({ game, community }: GameDetailsProps) {
 						<Show when="signed-in">
 							<PlayNextButton externalServiceId={game.id.toString()} />
 							<FinishDateButton externalServiceId={game.id.toString()} />
+							<ReplayButton externalServiceId={game.id.toString()} />
 							<PlatformsButton
 								externalServiceId={game.id.toString()}
 								rawgPlatforms={game.platforms}

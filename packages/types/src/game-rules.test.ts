@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
 	applyGameUpdate,
 	GameRuleError,
+	isReplaying,
+	MAX_EARLIER_FINISHES,
 	NEW_GAME,
 	type GameProgress,
 } from "./game-rules";
-import { GAME_STATUSES } from "./index";
+import { GAME_STATUSES, updateUserGameSchema } from "./index";
 
 const NOW = new Date("2026-12-31T18:30:00.000Z");
 const TODAY = "2026-12-31T00:00:00.000Z";
@@ -191,6 +193,133 @@ describe("applyGameUpdate", () => {
 					NOW,
 				),
 			).toEqual(game({ status: "played", finishedAt: TODAY }));
+		});
+	});
+
+	describe("replay", () => {
+		const replaying = game({
+			status: "playing",
+			earlierFinishes: ["2026-06-12"],
+		});
+
+		it("files the finish away and starts playing", () => {
+			expect(applyGameUpdate(played, { replay: true }, NOW)).toEqual(replaying);
+			expect(isReplaying(replaying)).toBe(true);
+		});
+
+		it("gives the next finish a date of its own", () => {
+			expect(applyGameUpdate(replaying, { status: "played" }, NOW)).toEqual(
+				game({
+					status: "played",
+					finishedAt: TODAY,
+					earlierFinishes: ["2026-06-12"],
+				}),
+			);
+		});
+
+		it.each([
+			["a date", played],
+			["no date", game({ status: "played" })],
+			[
+				"finishes before it",
+				{ ...played, earlierFinishes: [null, "2020-02-29"] },
+			],
+		])("can be taken back from a game with %s", (_, before) => {
+			const started = applyGameUpdate(before, { replay: true }, NOW);
+
+			expect(started.earlierFinishes).toHaveLength(
+				before.earlierFinishes.length + 1,
+			);
+			expect(applyGameUpdate(started, { replay: false }, NOW)).toEqual(before);
+		});
+
+		it.each(["backlog", "paused", "abandoned"] as const)(
+			"is kept by %s, and can still be stopped",
+			(status) => {
+				const moved = applyGameUpdate(replaying, { status }, NOW);
+
+				expect(moved).toEqual({ ...replaying, status });
+				expect(applyGameUpdate(moved, { replay: false }, NOW)).toEqual(played);
+			},
+		);
+
+		it("gives up the pin when it stops", () => {
+			const pinned = applyGameUpdate(replaying, { pinned: true }, NOW);
+
+			expect(pinned.pinnedAt).toBe(NOW.toISOString());
+			expect(applyGameUpdate(pinned, { replay: false }, NOW)).toEqual(played);
+		});
+
+		it("is not what moving a game off played does", () => {
+			const twice = { ...played, earlierFinishes: ["2020-02-29"] };
+			const moved = applyGameUpdate(twice, { status: "playing" }, NOW);
+
+			expect(isReplaying(moved)).toBe(false);
+			expect(() => applyGameUpdate(moved, { replay: false }, NOW)).toThrow(
+				GameRuleError,
+			);
+			expect(applyGameUpdate(moved, { status: "played" }, NOW)).toEqual(twice);
+		});
+
+		it.each(GAME_STATUSES.filter((status) => status !== "played"))(
+			"is refused for a %s game",
+			(status) => {
+				for (const replay of [true, false]) {
+					expect(() =>
+						applyGameUpdate(game({ status }), { replay }, NOW),
+					).toThrow(GameRuleError);
+				}
+			},
+		);
+
+		it("can't be stopped once the game is finished again", () => {
+			const again = applyGameUpdate(replaying, { status: "played" }, NOW);
+
+			expect(() => applyGameUpdate(again, { replay: false }, NOW)).toThrow(
+				GameRuleError,
+			);
+		});
+
+		it("can't be combined with a status or a list", () => {
+			for (const update of [
+				{ replay: true, status: "backlog" as const },
+				{ replay: true, earlierFinishes: [] },
+			]) {
+				expect(() => applyGameUpdate(played, update, NOW)).toThrow(
+					GameRuleError,
+				);
+			}
+		});
+
+		it("stops at the most finishes a game can have", () => {
+			const full = {
+				...played,
+				earlierFinishes: Array<null>(MAX_EARLIER_FINISHES).fill(null),
+			};
+
+			expect(() => applyGameUpdate(full, { replay: true }, NOW)).toThrow(
+				GameRuleError,
+			);
+		});
+
+		it("replaces the earlier finishes, and nothing else", () => {
+			const earlierFinishes = [null, "2019-08-03"];
+
+			expect(applyGameUpdate(played, { earlierFinishes }, NOW)).toEqual({
+				...played,
+				earlierFinishes,
+			});
+			expect(applyGameUpdate(replaying, { earlierFinishes: [] }, NOW)).toEqual(
+				game({ status: "playing" }),
+			);
+		});
+
+		it("takes only real days", () => {
+			for (const day of ["2026-02-30", "2026-06-12T00:00:00.000Z", ""]) {
+				expect(
+					updateUserGameSchema.safeParse({ earlierFinishes: [day] }).success,
+				).toBe(false);
+			}
 		});
 	});
 

@@ -138,6 +138,64 @@ describe("Library rules (e2e)", () => {
 		});
 	});
 
+	describe("replays", () => {
+		const finished = async (finishedAt: string | null) => {
+			const { body } = await add("1");
+			await update(body.id, { status: "played", finishedAt });
+			return body.id as string;
+		};
+
+		it("keeps every finish, known date or not", async () => {
+			const id = await finished(null);
+			await update(id, { replay: true });
+			await update(id, { status: "played", finishedAt: "2026-06-12" });
+			const { body: playing } = await update(id, { replay: true });
+			await update(id, { status: "played", finishedAt: "2026-12-31" });
+
+			expect(playing).toMatchObject({
+				status: "playing",
+				finishedAt: null,
+				earlierFinishes: [null, "2026-06-12"],
+			});
+			expect((await library())[0]).toMatchObject({
+				status: "played",
+				finishedAt: "2026-12-31T00:00:00.000Z",
+				earlierFinishes: [null, "2026-06-12"],
+			});
+		});
+
+		it("files a finish away once when asked twice at once", async () => {
+			const id = await finished("2026-06-12");
+
+			const responses = await Promise.all([
+				update(id, { replay: true }),
+				update(id, { replay: true }),
+			]);
+
+			expect(responses.map(({ status }) => status).sort()).toEqual([200, 400]);
+			expect((await library())[0].earlierFinishes).toEqual(["2026-06-12"]);
+		});
+
+		it("can be taken back", async () => {
+			const id = await finished("2026-06-12");
+			const [before] = await library();
+			await update(id, { replay: true });
+
+			expect((await update(id, { replay: false })).body).toEqual(before);
+		});
+
+		it.each([
+			["a day that doesn't exist", { earlierFinishes: ["2026-02-30"] }],
+			["too many", { earlierFinishes: Array<null>(51).fill(null) }],
+			["a replay with a status", { replay: true, status: "backlog" }],
+		])("refuses %s", async (_, changes) => {
+			const id = await finished("2026-06-12");
+
+			expect((await update(id, changes)).status).toBe(400);
+			expect((await library())[0].earlierFinishes).toEqual([]);
+		});
+	});
+
 	describe("status rules", () => {
 		const FINISHED = "2026-06-12T00:00:00.000Z";
 		const finished = async () => {

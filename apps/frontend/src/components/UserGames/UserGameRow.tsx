@@ -9,6 +9,7 @@ import { GameCover } from "../GameSearch/GameCover";
 import {
 	FinishDate,
 	PinButton,
+	PlayAgainButton,
 	RemoveButton,
 	StatusSelect,
 	useGameControls,
@@ -99,6 +100,10 @@ export const UserGameRow = memo(function UserGameRow({
 			</div>
 			<div className="flex shrink-0 justify-end sm:w-16">
 				<PinButton
+					controls={controls}
+					className={`${ICON_BUTTON} hover:bg-primary hover:text-primary-foreground`}
+				/>
+				<PlayAgainButton
 					controls={controls}
 					className={`${ICON_BUTTON} hover:bg-primary hover:text-primary-foreground`}
 				/>

@@ -1,0 +1,1 @@
+ALTER TABLE "user_games" ADD COLUMN "earlier_finishes" text[] DEFAULT '{}' NOT NULL;

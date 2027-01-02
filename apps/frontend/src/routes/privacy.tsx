@@ -94,8 +94,8 @@ function PrivacyPage() {
 			<Section title="Who can see it">
 				<p>
 					Only you, unless you turn on sharing. Then anyone with your link can
-					see your games, their status and dates. Notes and platforms always
-					stay private.
+					see your games, their status and dates. Notes, platforms and earlier
+					finishes always stay private.
 				</p>
 				<p>
 					A year in review is shared on its own, one year at a time. Anyone with

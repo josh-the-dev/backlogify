@@ -2,6 +2,7 @@ import { toFinishDate, type YearGame } from "@backlogify/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	cardVersion,
+	describeFinishes,
 	isOverEverywhere,
 	isReviewSeason,
 	listYears,
@@ -19,7 +20,35 @@ const game = (name: string, day: string): YearGame => ({
 });
 const names = (games: YearGame[]) => games.map(({ name }) => name);
 
+describe("describeFinishes", () => {
+	it.each([
+		["One game finished", ["A"]],
+		["Two games finished", ["A", "B"]],
+		["3 games finished", ["A", "B", "C"]],
+		["2 finishes, 1 game", ["A", "A"]],
+		["3 finishes, 2 games", ["A", "B", "A"]],
+	])("says %s", (text, finished) => {
+		expect(
+			describeFinishes(finished.map((name) => game(name, "2026-01-01"))),
+		).toBe(text);
+	});
+});
+
 describe("summarizeYear", () => {
+	it("counts a game in each month it was finished", () => {
+		const { games, stats } = summarizeYear(
+			[
+				game("Hades", "2026-09-01"),
+				game("Doom", "2026-05-01"),
+				game("Hades", "2026-02-01"),
+			],
+			2026,
+		);
+
+		expect(names(games)).toEqual(["Hades", "Doom", "Hades"]);
+		expect(stats?.months).toEqual([0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0]);
+	});
+
 	afterEach(() => vi.unstubAllEnvs());
 
 	it.each(["Etc/GMT+12", "America/Los_Angeles", "UTC", "Pacific/Kiritimati"])(

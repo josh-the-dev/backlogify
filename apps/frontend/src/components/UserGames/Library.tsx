@@ -215,7 +215,7 @@ const STATS_LINK_CLASSES =
 function StatsLine({ games }: { games: UserGame[] }) {
 	const { year } = useCurrentMonth();
 	const links = useLibraryLinks(games);
-	const { total, played, completionRate, finishedThisYear } =
+	const { total, played, completionRate, finishedThisYear, hasRepeats } =
 		computeLibraryStats(games, year);
 	const backlogHours = describeBacklogHours(games);
 	const strong = (value: number) => (
@@ -233,7 +233,8 @@ function StatsLine({ games }: { games: UserGame[] }) {
 				)}
 				{finishedThisYear > 0 && (
 					<>
-						, {strong(finishedThisYear)} of them in {year}
+						, {strong(finishedThisYear)} {hasRepeats ? "finishes" : "of them"}{" "}
+						in {year}
 					</>
 				)}
 			</p>

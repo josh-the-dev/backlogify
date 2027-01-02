@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { describeFinishes } from "@/lib/year-in-review";
+import type { YearGame } from "@backlogify/types";
 import { Download, Share2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { UsernameTakenError, useProfile } from "../../queries/profiles";
@@ -10,7 +11,7 @@ import { isUsernameValid, UsernameField } from "../UsernameField";
 
 interface ShareYearProps {
 	year: number;
-	finishes: number;
+	finishes: YearGame[];
 	/** Changes when the library does, so the picture is fetched again */
 	version: number;
 }
@@ -28,7 +29,7 @@ export function ShareYear({ year, finishes, version }: ShareYearProps) {
 
 	const isShared = shared.years.includes(year);
 	const username = profile?.username ?? null;
-	if (finishes === 0 && !isShared) return null;
+	if (finishes.length === 0 && !isShared) return null;
 
 	return (
 		<section
@@ -36,10 +37,10 @@ export function ShareYear({ year, finishes, version }: ShareYearProps) {
 			className="border-border/60 bg-card mt-14 rounded-xl border p-5 sm:p-6"
 		>
 			<h2 id="share-year" className="text-lg font-semibold">
-				{finishes > 0 ? "Your card" : `Your ${year} is shared`}
+				{finishes.length > 0 ? "Your card" : `Your ${year} is shared`}
 			</h2>
 			<div className="mt-4 grid gap-6 lg:grid-cols-2">
-				{finishes > 0 ? (
+				{finishes.length > 0 ? (
 					<Card
 						year={year}
 						finishes={finishes}
@@ -67,7 +68,7 @@ function Card({
 	version,
 }: {
 	year: number;
-	finishes: number;
+	finishes: YearGame[];
 	version: string;
 }) {
 	const card = `/year-in-review/${year}/card.png?v=${version}`;

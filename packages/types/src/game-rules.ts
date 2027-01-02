@@ -9,6 +9,12 @@ export interface GameProgress {
 	finishedAt: string | null;
 	/** A finish date kept aside while the game isn't played, for its owner only */
 	previousFinishedAt: string | null;
+	/**
+	 * Days (YYYY-MM-DD) it was finished before the latest time, in the order it
+	 * was played, for its owner only. Null is a finish nobody knows the date of.
+	 * Kept whatever the status.
+	 */
+	earlierFinishes: (string | null)[];
 	/** Only backlog and playing games can hold the Up next slot */
 	pinnedAt: string | null;
 	/** In the order of PLATFORMS. Kept whatever the status, for its owner only */
@@ -21,9 +27,13 @@ export const NEW_GAME: Readonly<GameProgress> = {
 	note: null,
 	finishedAt: null,
 	previousFinishedAt: null,
+	earlierFinishes: [],
 	pinnedAt: null,
 	platforms: [],
 };
+
+/** The most earlier finishes a game can have. */
+export const MAX_EARLIER_FINISHES = 50;
 
 /** A change the rules don't allow. The message is safe to show. */
 export class GameRuleError extends Error {
@@ -32,6 +42,21 @@ export class GameRuleError extends Error {
 
 export function canPin(status: GameStatus): boolean {
 	return status === "backlog" || status === "playing";
+}
+
+/**
+ * Whether a finished game is being played again. One that left played by way of
+ * its status has its date kept aside instead, and isn't a replay.
+ */
+export function isReplaying(
+	game: Pick<GameProgress, "status" | "previousFinishedAt" | "earlierFinishes">,
+): boolean {
+	return (
+		game.status !== "played" &&
+		!game.previousFinishedAt &&
+		// Missing for a minute after a deploy, from a backend without replays
+		game.earlierFinishes?.length > 0
+	);
 }
 
 /**
@@ -56,6 +81,18 @@ export function applyGameUpdate(
 	update: UpdateUserGame,
 	now: Date,
 ): GameProgress {
+	if (update.replay !== undefined) {
+		const { replay, ...rest } = update;
+		if (rest.status || rest.earlierFinishes) {
+			throw new GameRuleError("A replay can't be combined with that change");
+		}
+		return applyGameUpdate(
+			replay ? startReplay(game) : stopReplay(game),
+			rest,
+			now,
+		);
+	}
+
 	const status = update.status ?? game.status;
 
 	if (update.pinned && !canPin(status)) {
@@ -72,7 +109,39 @@ export function applyGameUpdate(
 		platforms: update.platforms
 			? toPlatforms(update.platforms)
 			: game.platforms,
+		earlierFinishes: update.earlierFinishes ?? game.earlierFinishes,
 		...finishDates(game, update, status, now),
+	};
+}
+
+/** Files the finish away, so the next one gets a date of its own. */
+function startReplay(game: GameProgress): GameProgress {
+	if (game.status !== "played") {
+		throw new GameRuleError("Only played games can be played again");
+	}
+	if (game.earlierFinishes.length >= MAX_EARLIER_FINISHES) {
+		throw new GameRuleError("That game has too many finishes");
+	}
+	const finish = game.finishedAt && game.finishedAt.slice(0, 10);
+	return {
+		...game,
+		status: "playing",
+		finishedAt: null,
+		earlierFinishes: [...game.earlierFinishes, finish],
+	};
+}
+
+/** Back to how the game was before the replay. */
+function stopReplay(game: GameProgress): GameProgress {
+	if (!isReplaying(game)) {
+		throw new GameRuleError("That game isn't being replayed");
+	}
+	const finish = game.earlierFinishes[game.earlierFinishes.length - 1];
+	return {
+		...game,
+		status: "played",
+		finishedAt: finish && toFinishDate(finish),
+		earlierFinishes: game.earlierFinishes.slice(0, -1),
 	};
 }
 

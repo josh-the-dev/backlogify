@@ -152,6 +152,47 @@ describe("Years in review (e2e)", () => {
 		expect((await as(BOB, "get", "me/years")).body).toEqual({ years: [] });
 	});
 
+	it("has a game once for each finish that year, and hints at no others", async () => {
+		const day = (text: string) => new Date(`${text}T00:00:00.000Z`);
+		await db.insert(userGames).values([
+			{
+				userId: ADA,
+				externalServiceId: "7",
+				name: "Twice",
+				status: "played",
+				finishedAt: day("2026-11-01"),
+				earlierFinishes: ["2019-01-01", null, "2026-02-01"],
+			},
+			{
+				userId: ADA,
+				externalServiceId: "8",
+				name: "Playing again",
+				status: "playing",
+				earlierFinishes: ["2026-03-01"],
+			},
+			{
+				userId: ADA,
+				externalServiceId: "9",
+				name: "Other years",
+				status: "played",
+				finishedAt: day("2027-05-05"),
+				earlierFinishes: ["2025-12-31", null],
+			},
+		]);
+		await as(ADA, "put", "me/years/2026").expect(200);
+
+		const { body, text } = await visit(`${ADA}/years/2026`).expect(200);
+
+		expect(names(body.games)).toEqual([
+			"First day",
+			"Twice",
+			"Playing again",
+			"Twice",
+			"Last day",
+		]);
+		expect(text).not.toMatch(/2019|earlier/);
+	});
+
 	it("needs a username first", async () => {
 		const { body } = await as(BOB, "put", "me/years/2026").expect(400);
 		expect(body.message).toBe("Claim a username first");

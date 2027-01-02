@@ -35,6 +35,7 @@ const hades: Library["games"][number] = {
 	addedAt: "2026-01-01T00:00:00.000Z",
 	finishedAt: null,
 	previousFinishedAt: null,
+	earlierFinishes: [],
 	note: null,
 	pinnedAt: null,
 	platforms: [],

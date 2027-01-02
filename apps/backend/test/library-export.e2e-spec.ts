@@ -86,6 +86,7 @@ describe("Library export (e2e)", () => {
 				status: "played",
 				addedAt: new Date("2026-01-01T00:00:00.000Z"),
 				finishedAt: new Date("2026-06-12T00:00:00.000Z"),
+				earlierFinishes: ["2019-08-03", null],
 			},
 			{ userId: BOB, externalServiceId: "3", name: "Doom", note: "Secret" },
 		]);
@@ -105,6 +106,7 @@ describe("Library export (e2e)", () => {
 					addedAt: "2026-01-01T00:00:00.000Z",
 					finishedAt: "2026-06-12T00:00:00.000Z",
 					previousFinishedAt: null,
+					earlierFinishes: ["2019-08-03", null],
 					note: null,
 					pinnedAt: null,
 					platforms: [],
@@ -116,6 +118,7 @@ describe("Library export (e2e)", () => {
 					addedAt: "2026-02-03T04:05:06.789Z",
 					finishedAt: null,
 					previousFinishedAt: "2025-05-06T00:00:00.000Z",
+					earlierFinishes: [],
 					note: 'Said "wow"\ntwice',
 					pinnedAt: "2026-03-04T05:06:07.000Z",
 					platforms: ["pc", "switch"],

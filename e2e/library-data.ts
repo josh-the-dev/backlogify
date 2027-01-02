@@ -10,6 +10,7 @@ export interface TestGame {
 	/** How long ago it was added */
 	days?: number;
 	finishedAt?: string;
+	earlierFinishes?: (string | null)[];
 	pinned?: boolean;
 	note?: string;
 	platforms?: Platform[];
@@ -39,6 +40,7 @@ export async function fillLibrary(games: TestGame[]) {
 		status: game.status ?? "backlog",
 		added_at: new Date(Date.now() - (game.days ?? i) * 86_400_000),
 		finished_at: game.finishedAt ?? null,
+		earlier_finishes: game.earlierFinishes ?? [],
 		pinned_at: game.pinned ? new Date() : null,
 		note: game.note ?? null,
 		platforms: game.platforms ?? [],
@@ -98,8 +100,8 @@ export async function fillLibrary(games: TestGame[]) {
 			],
 		);
 		await client.query(
-			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note, platforms)
-			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, pinned_at, note, platforms
+			`INSERT INTO user_games (user_id, external_service_id, name, cover_url, status, added_at, finished_at, earlier_finishes, pinned_at, note, platforms)
+			SELECT $1, external_service_id, name, cover_url, status, added_at, finished_at, earlier_finishes, pinned_at, note, platforms
 			FROM json_populate_recordset(NULL::user_games, $2)`,
 			[userId, JSON.stringify(rows)],
 		);

@@ -5,6 +5,7 @@ import { GameCover } from "../GameSearch/GameCover";
 import {
 	FinishDate,
 	PinButton,
+	PlayAgainButton,
 	RemoveButton,
 	StatusSelect,
 	useGameControls,
@@ -45,6 +46,10 @@ export const UserGameCard = memo(function UserGameCard({
 					className="pointer-events-none absolute right-1.5 bottom-1.5 rounded bg-black/70 px-1.5 py-0.5 text-xs font-medium text-white/90 tabular-nums"
 				/>
 				<PinButton
+					controls={controls}
+					className={`${OVERLAY_BUTTON} hover:bg-primary hover:text-primary-foreground left-1.5`}
+				/>
+				<PlayAgainButton
 					controls={controls}
 					className={`${OVERLAY_BUTTON} hover:bg-primary hover:text-primary-foreground left-1.5`}
 				/>

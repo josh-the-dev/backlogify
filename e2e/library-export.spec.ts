@@ -14,6 +14,7 @@ const GAMES: TestGame[] = [
 		name: "Hades",
 		status: "played",
 		finishedAt: "2026-06-12T00:00:00.000Z",
+		earlierFinishes: ["2019-08-03", null],
 		days: 1,
 	},
 ];
@@ -49,9 +50,10 @@ test("saves a spreadsheet and a full copy", async ({ page }) => {
 	expect(lines[0]).toMatch(/^\uFEFFName,Status,/);
 	expect(lines[1]).toMatch(/^"大神, Ōkami",Backlog,,/);
 	expect(lines[1]).toMatch(
-		/"'=1\+1 ""quoted""\nsecond line",5000,"PC, Nintendo Switch"$/,
+		/"'=1\+1 ""quoted""\nsecond line",5000,"PC, Nintendo Switch",$/,
 	);
 	expect(lines[2]).toContain(",2026-06-12,");
+	expect(lines[2]).toMatch(/,"2019-08-03, No date"$/);
 	await expect(page.getByText("ready, with 2 games")).toBeVisible();
 
 	const json = await save(page, "Download JSON");
@@ -62,6 +64,7 @@ test("saves a spreadsheet and a full copy", async ({ page }) => {
 	expect(games[0].note).toBe(GAMES[0].note);
 	expect(games[0].platforms).toEqual(["pc", "switch"]);
 	expect(games[1].finishedAt).toBe("2026-06-12");
+	expect(games[1].earlierFinishes).toEqual(["2019-08-03", null]);
 
 	expect((await save(page, "Save again")).text).toBe(json.text);
 });

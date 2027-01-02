@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentYear } from "@/lib/current-year";
 import { formatFinishDate } from "@/lib/finish-date";
+import { toDatedFinishes } from "@/lib/replays";
 import {
 	describeFinishes,
 	findUndated,
@@ -26,14 +27,16 @@ export function MyYear({ year }: { year: number }) {
 	const { data: games, isError, dataUpdatedAt, refetch } = useUserGames();
 	const isOver = year < currentYear;
 	const name = isOver ? `Your ${year}` : `Your ${year} so far`;
-	const finishes = games ? summarizeYear(games, year).games.length : 0;
+	const finishes = games
+		? summarizeYear(toDatedFinishes(games), year).games
+		: [];
 
 	// Signing out takes a moment, as on My Games
 	if (!userId) return null;
 
 	return (
 		<Page>
-			{finishes > 0 ? (
+			{finishes.length > 0 ? (
 				<PageHeader
 					label={name}
 					title={describeFinishes(finishes)}
@@ -62,7 +65,7 @@ export function MyYear({ year }: { year: number }) {
 			{!isError && !games && <Skeleton className="mt-8 h-64 rounded-xl" />}
 			{games && (
 				<>
-					<YearLinks years={listYears(games, currentYear)} />
+					<YearLinks years={listYears(toDatedFinishes(games), currentYear)} />
 					<Review
 						games={games}
 						year={year}
@@ -106,17 +109,19 @@ function Review({
 	isOver: boolean;
 	version: number;
 }) {
-	const summary = summarizeYear(games, year);
-	const finishes = summary.games.length;
+	const summary = summarizeYear(toDatedFinishes(games), year);
+	const finishes = summary.games;
 
 	return (
 		<>
-			{finishes > 0 ? (
+			{finishes.length > 0 ? (
 				<>
 					<YearReview
 						summary={summary}
 						isOver={isOver}
-						renderDate={(game) => <EditableDate game={game} />}
+						renderDate={({ game, finishedAt }) => (
+							<EditableDate game={game} finishedAt={finishedAt} />
+						)}
 					/>
 					<p className="text-muted-foreground mt-6 text-sm">
 						Games you add as Played get that day&apos;s date. If one is wrong,
@@ -138,16 +143,24 @@ function Review({
 	);
 }
 
-function EditableDate({ game }: { game: UserGame & { finishedAt: string } }) {
+function EditableDate({
+	game,
+	finishedAt,
+}: {
+	game: UserGame;
+	finishedAt: string;
+}) {
+	const date = formatFinishDate(finishedAt);
+
 	return (
 		<FinishDateDialog game={game}>
 			<button
 				type="button"
 				disabled={isBeingAdded(game)}
-				aria-label={`Finished ${formatFinishDate(game.finishedAt)}. Change the date for ${game.name}`}
+				aria-label={`Finished ${date}. Change the date for ${game.name}`}
 				className="text-muted-foreground hover:text-foreground text-xs underline decoration-dotted underline-offset-4 transition-colors"
 			>
-				{formatFinishDate(game.finishedAt)}
+				{date}
 			</button>
 		</FinishDateDialog>
 	);

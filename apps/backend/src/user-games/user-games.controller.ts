@@ -150,13 +150,8 @@ export class UserGamesController {
 		@Param("gameId", ParseUUIDPipe) gameId: string,
 		@Body({ schema: updateUserGameSchema }) body: UpdateUserGame,
 	) {
-		if (
-			body.status === undefined &&
-			body.note === undefined &&
-			body.finishedAt === undefined &&
-			body.pinned === undefined &&
-			body.platforms === undefined
-		) {
+		// Null and false are changes, such as clearing the note or unpinning
+		if (Object.values(body).every((value) => value === undefined)) {
 			throw new BadRequestException("Nothing to update");
 		}
 

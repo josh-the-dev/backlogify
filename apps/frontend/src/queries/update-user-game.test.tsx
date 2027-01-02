@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setPlatform, updateUserGame } from "../server/user-games";
 import {
 	useAddPlatform,
+	useStartReplay,
 	useUpdateUserGameFinishDate,
 	useUpdateUserGamePin,
 	useUpdateUserGamePlatforms,
@@ -39,6 +40,7 @@ const game = (values: Partial<UserGame> = {}): UserGame => ({
 	addedAt: "2026-01-01T00:00:00.000Z",
 	finishedAt: null,
 	previousFinishedAt: null,
+	earlierFinishes: [],
 	note: null,
 	pinnedAt: null,
 	platforms: [],
@@ -177,7 +179,7 @@ describe("library updates", () => {
 		);
 	});
 
-	it("brings a kept date back and offers today instead", async () => {
+	it("brings a kept date back and offers to add today", async () => {
 		const before = game({ previousFinishedAt: JUNE });
 		const after = game({ status: "played", finishedAt: JUNE });
 		vi.mocked(updateUserGame).mockResolvedValue(after);
@@ -195,12 +197,64 @@ describe("library updates", () => {
 		const { action } = options as unknown as {
 			action: { label: string; onClick: () => void };
 		};
-		expect(action.label).toBe("Use today");
+		expect(action.label).toBe("Finished it again");
 		act(() => action.onClick());
 		await waitFor(() =>
 			expect(updateUserGame).toHaveBeenLastCalledWith({
-				data: { gameId: "game-1", finishedAt: "2026-12-31" },
+				data: {
+					gameId: "game-1",
+					finishedAt: "2026-12-31",
+					earlierFinishes: ["2026-06-12"],
+				},
 			}),
+		);
+	});
+
+	it("starts a replay, and takes it back", async () => {
+		const before = game({ status: "played", finishedAt: JUNE });
+		const replaying = game({
+			status: "playing",
+			earlierFinishes: ["2026-06-12"],
+		});
+		vi.mocked(updateUserGame).mockResolvedValueOnce(replaying);
+		const hook = render(useStartReplay, [before]);
+
+		act(() => hook.current.mutate(before));
+
+		await waitFor(() => expect(toast.success).toHaveBeenCalled());
+		expect(updateUserGame).toHaveBeenCalledWith({
+			data: { gameId: "game-1", replay: true },
+		});
+		expect(cached()).toEqual([replaying]);
+
+		const options = vi.mocked(toast.success).mock.calls[0][1];
+		const { onClick } = options?.action as unknown as { onClick: () => void };
+		neverAnswer();
+		act(() => onClick());
+		await waitFor(() => expect(cached()).toEqual([before]));
+		expect(updateUserGame).toHaveBeenLastCalledWith({
+			data: { gameId: "game-1", replay: false },
+		});
+	});
+
+	it("gives a replay its own finish date", async () => {
+		neverAnswer();
+		const before = game({
+			status: "playing",
+			earlierFinishes: ["2026-06-12"],
+		});
+		const hook = render(useUpdateUserGameStatus, [before]);
+
+		act(() => hook.current.mutate({ game: before, status: "played" }));
+
+		await waitFor(() =>
+			expect(cached()).toEqual([
+				{
+					...before,
+					status: "played",
+					finishedAt: "2026-12-31T00:00:00.000Z",
+				},
+			]),
 		);
 	});
 

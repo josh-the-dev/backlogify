@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_EARLIER_FINISHES } from "./game-rules.js";
 import { PLATFORMS, platformSchema } from "./platforms.js";
 import { parseSteamProfile } from "./steam.js";
 
@@ -145,6 +146,11 @@ export const userGameSchema = z
 			description:
 				"The finish date a game had before it left played, restored if it goes back",
 		}),
+		earlierFinishes: z.array(z.iso.date().nullable()).meta({
+			example: ["2019-08-03", null],
+			description:
+				"Days it was finished before the latest time, in the order it was played. Null is a finish without a known date. Only its owner can see them",
+		}),
 		note: z
 			.string()
 			.nullable()
@@ -190,6 +196,16 @@ export const updateUserGameSchema = z
 				description:
 					"A calendar day, for played games only. Set automatically when status moves to played; send explicitly to backdate or clear",
 			}),
+		replay: z.boolean().optional().meta({
+			example: true,
+			description:
+				"true starts playing a played game again, keeping its finish as an earlier one; false stops a replay, and the game is played again with that finish",
+		}),
+		earlierFinishes: z
+			.array(z.iso.date().nullable())
+			.max(MAX_EARLIER_FINISHES)
+			.optional()
+			.meta({ description: "Replaces the whole list. Empty clears it" }),
 		pinned: z.boolean().optional().meta({
 			example: true,
 			description:
@@ -418,14 +434,15 @@ export const updateProfileSchema = z
 	.meta({ id: "UpdateProfile" });
 export type UpdateProfile = z.output<typeof updateProfileSchema>;
 
-// Deliberately omits userId (the Clerk subject id), note, previousFinishedAt
-// and platforms (private to their owner, and they say what someone owns): none has any business on a
+// Deliberately omits userId (the Clerk subject id), note, previousFinishedAt,
+// earlierFinishes and platforms (private to their owner, and they say what someone owns): none has any business on a
 // public surface. The serializer strips them because the schema leaves them out.
 export const publicGameSchema = userGameSchema
 	.omit({
 		userId: true,
 		note: true,
 		previousFinishedAt: true,
+		earlierFinishes: true,
 		hoursToBeat: true,
 		platforms: true,
 	})
@@ -509,6 +526,7 @@ export const libraryExportSchema = z
 					addedAt: true,
 					finishedAt: true,
 					previousFinishedAt: true,
+					earlierFinishes: true,
 					note: true,
 					pinnedAt: true,
 					platforms: true,

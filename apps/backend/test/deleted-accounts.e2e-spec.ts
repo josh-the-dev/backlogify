@@ -121,9 +121,12 @@ describe("Deleted accounts (e2e)", () => {
 			await db
 				.insert(userProfiles)
 				.values({ userId, username: userId, isPublic: true });
-			await db
-				.insert(userGames)
-				.values({ userId, externalServiceId: "1", name: "Hades" });
+			await db.insert(userGames).values({
+				userId,
+				externalServiceId: "1",
+				name: "Hades",
+				earlierFinishes: ["2020-01-02"],
+			});
 			await db.insert(sharedYears).values({ userId, year: 2026 });
 		}
 	});

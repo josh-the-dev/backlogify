@@ -11,7 +11,7 @@ import satori, { type SatoriOptions } from "satori";
 import mark from "../../brand/mark.svg?inline";
 import { BRAND } from "../lib/brand-colors";
 import { formatFinishDate } from "../lib/finish-date";
-import { summarizeYear } from "../lib/year-in-review";
+import { countGames, summarizeYear } from "../lib/year-in-review";
 
 // The card for a year in review, as a picture. It has no covers: RAWG doesn't
 // own its pictures and allows no redistribution, and IGDB's rules are unclear.
@@ -113,6 +113,7 @@ async function layOut(review: YearReview, isTall: boolean, isOver: boolean) {
 			) : (
 				<Count
 					count={games.length}
+					distinct={countGames(games)}
 					months={stats?.months ?? null}
 					isTall={isTall}
 				/>
@@ -172,9 +173,10 @@ function Names({ games, isTall }: { games: YearGame[]; isTall: boolean }) {
 			>
 				Finished
 			</div>
-			{games.map((game) => (
+			{games.map((game, i) => (
 				<div
-					key={game.externalServiceId}
+					// The same game can be there twice
+					key={i}
 					style={{ display: "flex", flexDirection: "column" }}
 				>
 					<Line
@@ -204,13 +206,20 @@ function Names({ games, isTall }: { games: YearGame[]; isTall: boolean }) {
 
 function Count({
 	count,
+	distinct,
 	months,
 	isTall,
 }: {
+	/** Finishes, which can be more than the games */
 	count: number;
+	distinct: number;
 	months: number[] | null;
 	isTall: boolean;
 }) {
+	const games = distinct === 1 ? "game" : "games";
+	const unit =
+		distinct < count ? `finishes, ${distinct} ${games}` : `${games} finished`;
+
 	return (
 		<div
 			style={{
@@ -233,7 +242,7 @@ function Count({
 					{String(count)}
 				</div>
 				<div style={{ display: "flex", fontFamily: DISPLAY, fontSize: 40 }}>
-					{count === 1 ? "game finished" : "games finished"}
+					{unit}
 				</div>
 			</div>
 			{months && <Months months={months} isTall={isTall} />}

@@ -41,6 +41,14 @@ export const userGames = pgTable(
 		// The finish date of a game that has left played, in case it goes back.
 		// Private to its owner.
 		previousFinishedAt: timestamp("previous_finished_at"),
+		// Days (YYYY-MM-DD) it was finished before the latest time, in the order
+		// it was played, with null for an unknown one. Private to its owner. Text,
+		// as Drizzle reads a null in a list of dates as the word "NULL".
+		earlierFinishes: text("earlier_finishes")
+			.array()
+			.$type<(string | null)[]>()
+			.notNull()
+			.default([]),
 		note: text("note"),
 		// "Up next" slot: at most one game per user carries a timestamp here
 		pinnedAt: timestamp("pinned_at"),

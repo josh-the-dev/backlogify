@@ -6,6 +6,7 @@ import {
 import { STATUS_OPTIONS } from "../constants/game-status";
 import { finishDay, localToday } from "./finish-date";
 import { fullNames } from "./platforms";
+import { getEarlierFinishes } from "./replays";
 
 // What the files people download look like. Other apps may read them, so a
 // change here can break something we can't see.
@@ -23,8 +24,8 @@ const STATUS_LABELS = Object.fromEntries(
 
 /**
  * Checks the backend's answer, since a file with something missing is worse
- * than none. A backend from before platforms leaves them out, but nobody can
- * have saved any with it, so that is no reason to refuse.
+ * than none. A backend from before platforms or replays leaves them out, but
+ * nobody can have saved any with it, so that is no reason to refuse.
  */
 export function completeExport(library: LibraryExport): LibraryExport {
 	const complete = {
@@ -32,6 +33,7 @@ export function completeExport(library: LibraryExport): LibraryExport {
 		games: library.games?.map((game) => ({
 			...game,
 			platforms: game.platforms ?? [],
+			earlierFinishes: getEarlierFinishes(game),
 		})),
 	};
 	// The schema's own message would list every game that is wrong
@@ -66,6 +68,11 @@ const CSV_COLUMNS: [name: string, value: (game: ExportedGame) => string][] = [
 	["RAWG ID", ({ externalServiceId }) => externalServiceId],
 	// New columns go last, so the ones before them stay where they were
 	["Platforms", ({ platforms }) => fullNames(platforms)],
+	[
+		"Earlier finishes",
+		({ earlierFinishes }) =>
+			earlierFinishes.map((day) => day ?? "No date").join(", "),
+	],
 ];
 
 /** The apostrophe is how spreadsheets mark a cell as text. */
@@ -114,6 +121,7 @@ export function toJson(library: LibraryExport, now: Date): string {
 			pinnedAt: game.pinnedAt,
 			finishedAt: dayOrNull(game.finishedAt),
 			previousFinishedAt: dayOrNull(game.previousFinishedAt),
+			earlierFinishes: game.earlierFinishes,
 			note: game.note,
 			platforms: game.platforms,
 		})),

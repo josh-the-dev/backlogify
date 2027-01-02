@@ -30,6 +30,7 @@ describe("computeLibraryStats", () => {
 			played: 0,
 			completionRate: 0,
 			finishedThisYear: 0,
+			hasRepeats: false,
 			oldestBacklog: null,
 		});
 	});
@@ -95,6 +96,21 @@ describe("computeLibraryStats", () => {
 		);
 
 		expect(stats.finishedThisYear).toBe(0);
+	});
+
+	it("counts a replayed game once, and each of its finishes", () => {
+		const replaying = {
+			...game({ status: "playing" }),
+			earlierFinishes: ["2026-01-02", "2026-03-04", null, "2025-05-06"],
+		};
+		const stats = computeLibraryStats([replaying, game({})], YEAR);
+
+		expect(stats).toMatchObject({
+			played: 1,
+			completionRate: 50,
+			finishedThisYear: 2,
+			hasRepeats: true,
+		});
 	});
 
 	it("finds the oldest backlog entry, ignoring other statuses", () => {

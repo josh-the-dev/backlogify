@@ -47,6 +47,7 @@ const progressSchema = userGameSchema.pick({
 	note: true,
 	finishedAt: true,
 	previousFinishedAt: true,
+	earlierFinishes: true,
 	pinnedAt: true,
 	platforms: true,
 } satisfies Record<keyof GameProgress, true>);

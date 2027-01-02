@@ -7,7 +7,8 @@ import {
 	Logger,
 	NotFoundException,
 } from "@nestjs/common";
-import { and, asc, eq, gte, lt } from "drizzle-orm";
+import { toFinishDate } from "@backlogify/types";
+import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
 import { NodePgDatabase } from "drizzle-orm/node-postgres";
 import { assertAccountExists } from "../accounts/deleted-accounts";
 import { errorStack } from "../common/error-stack";
@@ -118,24 +119,55 @@ export class YearReviewsService {
 		return { years: rows.map(({ year }) => year) };
 	}
 
+	/**
+	 * One entry for each finish, so a game finished twice is there twice. Finishes
+	 * in other years are never mentioned.
+	 */
 	private async finishedIn(userId: string, year: number) {
+		// Finish dates are calendar days, as midnight UTC
+		const start = new Date(Date.UTC(year, 0, 1));
+		const end = new Date(Date.UTC(year + 1, 0, 1));
+		const isInYear = (date: Date) => date >= start && date < end;
+
 		const games = await this.db
-			.select({ ...yearGameColumns, finishedAt: userGames.finishedAt })
+			.select({
+				...yearGameColumns,
+				finishedAt: userGames.finishedAt,
+				earlierFinishes: userGames.earlierFinishes,
+			})
 			.from(userGames)
 			.where(
 				and(
 					eq(userGames.userId, userId),
-					eq(userGames.status, "played"),
-					// Finish dates are calendar days, as midnight UTC
-					gte(userGames.finishedAt, new Date(Date.UTC(year, 0, 1))),
-					lt(userGames.finishedAt, new Date(Date.UTC(year + 1, 0, 1))),
+					or(
+						// Only played games have one
+						and(
+							gte(userGames.finishedAt, start),
+							lt(userGames.finishedAt, end),
+						),
+						sql`EXISTS (
+							SELECT 1 FROM unnest(${userGames.earlierFinishes}) AS day
+							WHERE day LIKE ${`${year}-%`}
+						)`,
+					),
 				),
 			)
-			.orderBy(asc(userGames.finishedAt), ...LIBRARY_ORDER);
-		if (games.length === 0) {
+			.orderBy(...LIBRARY_ORDER);
+
+		const finishes = games
+			.flatMap(({ finishedAt, earlierFinishes, ...game }) =>
+				[
+					...earlierFinishes.map((day) => day && new Date(toFinishDate(day))),
+					finishedAt,
+				].flatMap((date) =>
+					date && isInYear(date) ? { ...game, finishedAt: date } : [],
+				),
+			)
+			.sort((a, b) => a.finishedAt.getTime() - b.finishedAt.getTime());
+		if (finishes.length === 0) {
 			throw new NotFoundException("No year in review found");
 		}
-		return this.covers.addToLibrary(games);
+		return this.covers.addToLibrary(finishes);
 	}
 
 	private async attempt<T>(what: string, run: () => Promise<T>): Promise<T> {

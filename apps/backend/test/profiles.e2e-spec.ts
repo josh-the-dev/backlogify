@@ -218,6 +218,7 @@ describe("ProfilesController (e2e)", () => {
 			expect(JSON.stringify(res.body)).not.toContain("2021-03-04");
 			for (const game of res.body.games) {
 				expect(game).not.toHaveProperty("previousFinishedAt");
+				expect(game).not.toHaveProperty("earlierFinishes");
 			}
 		});
 

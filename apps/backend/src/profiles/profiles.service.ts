@@ -25,17 +25,19 @@ import * as schema from "../database/schema";
 type ProfileRow = typeof userProfiles.$inferSelect;
 type PublicGameRow = Omit<
 	typeof userGames.$inferSelect,
-	"userId" | "note" | "previousFinishedAt"
+	"userId" | "note" | "previousFinishedAt" | "earlierFinishes" | "platforms"
 > & { boxArtUrl: string | null };
 
 // Every user_games column except the private ones, so the Clerk subject id,
-// notes and set-aside finish dates never leave the database on the public
+// notes, platforms and other finish dates never leave the database on the public
 // surface (the response schema strips them too, this keeps them out even if
 // that decorator were dropped)
 const {
 	userId: _userId,
 	note: _note,
 	previousFinishedAt: _previousFinishedAt,
+	earlierFinishes: _earlierFinishes,
+	platforms: _platforms,
 	...publicGameColumns
 } = getTableColumns(userGames);
 
