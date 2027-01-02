@@ -17,7 +17,7 @@ export type CommunitySnapshot = Record<string, GameCommunity>;
 export function noCommunity(): GameCommunity {
 	return {
 		people: 0,
-		statuses: { backlog: 0, playing: 0, played: 0, abandoned: 0 },
+		statuses: { backlog: 0, playing: 0, paused: 0, played: 0, abandoned: 0 },
 	};
 }
 

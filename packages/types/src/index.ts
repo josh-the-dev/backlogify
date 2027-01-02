@@ -86,6 +86,7 @@ export type GameExtras = z.output<typeof gameExtrasSchema>;
 export const GAME_STATUSES = [
 	"backlog",
 	"playing",
+	"paused",
 	"played",
 	"abandoned",
 ] as const;
@@ -102,7 +103,13 @@ export const gameCommunitySchema = z
 	.object({
 		people: roundedCount.meta({ example: 20 }),
 		statuses: z.record(gameStatusSchema, roundedCount).meta({
-			example: { backlog: 10, playing: 0, played: 5, abandoned: 0 },
+			example: {
+				backlog: 10,
+				playing: 0,
+				paused: 0,
+				played: 5,
+				abandoned: 0,
+			},
 		}),
 	})
 	.meta({ id: "GameCommunity" });

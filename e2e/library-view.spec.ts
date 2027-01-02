@@ -46,6 +46,35 @@ test("leads with what to play, then the backlog", async ({ page }) => {
 	).not.toContainText("Pokémon Red");
 });
 
+test("pausing a game keeps it, but out of what to play next", async ({
+	page,
+}) => {
+	await fillLibrary([
+		{ name: "Celeste", status: "playing", pinned: true },
+		{ name: "Doom" },
+	]);
+	await open(page, "/my-games?status=all");
+	await upNext(page).getByRole("combobox").click();
+	await page.getByRole("option", { name: "Paused" }).click();
+
+	// The slot is free again, so it suggests something from the backlog
+	await expect(upNext(page)).toContainText("Doom has waited longest");
+	await expect(
+		page.getByRole("region", { name: "Currently playing" }),
+	).toHaveCount(0);
+	await expect(
+		page.getByRole("combobox", { name: "Status of Celeste" }),
+	).toBeEnabled();
+
+	// Saved, not just shown
+	await open(page, "/my-games?status=paused");
+	await expect(listed(page)).toHaveText(["Celeste"]);
+	await expect(tab(page, "Paused")).toHaveText("Paused1");
+	await expect(
+		page.getByRole("button", { name: "Pin Celeste as Up next" }),
+	).toHaveCount(0);
+});
+
 test("remembers search, sort and view in the URL", async ({ page }) => {
 	await fillLibrary(SMALL);
 	await open(page, "/games");

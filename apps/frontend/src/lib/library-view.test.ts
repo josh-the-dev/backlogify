@@ -107,6 +107,7 @@ describe("searchLibrary", () => {
 			all: 2,
 			backlog: 1,
 			playing: 0,
+			paused: 0,
 			played: 1,
 			abandoned: 0,
 		});

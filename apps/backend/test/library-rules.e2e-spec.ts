@@ -146,15 +146,18 @@ describe("Library rules (e2e)", () => {
 			return body.id as string;
 		};
 
-		it.each(["played", "abandoned"])("won't pin a %s game", async (status) => {
-			const { body: game } = await add("1");
-			await update(game.id, { status });
+		it.each(["paused", "played", "abandoned"])(
+			"won't pin a %s game",
+			async (status) => {
+				const { body: game } = await add("1");
+				await update(game.id, { status });
 
-			const response = await update(game.id, { pinned: true });
+				const response = await update(game.id, { pinned: true });
 
-			expect(response.status).toBe(400);
-			expect(await pinnedIds()).toEqual([]);
-		});
+				expect(response.status).toBe(400);
+				expect(await pinnedIds()).toEqual([]);
+			},
+		);
 
 		it("won't finish and pin a game in one request", async () => {
 			const { body: game } = await add("1");
@@ -178,7 +181,7 @@ describe("Library rules (e2e)", () => {
 			expect(await pinnedIds()).toEqual([pinned.id]);
 		});
 
-		it.each(["backlog", "playing", "abandoned"])(
+		it.each(["backlog", "playing", "paused", "abandoned"])(
 			"won't put a finish date on a %s game",
 			async (status) => {
 				const { body: game } = await add("1");
@@ -199,7 +202,7 @@ describe("Library rules (e2e)", () => {
 			expect(body.finishedAt).toBe(FINISHED);
 		});
 
-		it.each(["backlog", "playing", "abandoned"])(
+		it.each(["backlog", "playing", "paused", "abandoned"])(
 			"brings the finish date back after a move to %s",
 			async (status) => {
 				const id = await finished();

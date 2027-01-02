@@ -63,7 +63,7 @@ describe("applyGameUpdate", () => {
 			).toBe(NOW.toISOString());
 		});
 
-		it.each(["played", "abandoned"] as const)(
+		it.each(["paused", "played", "abandoned"] as const)(
 			"refuses to pin a %s game",
 			(status) => {
 				expect(() =>
@@ -85,11 +85,14 @@ describe("applyGameUpdate", () => {
 			expect(after.pinnedAt).toBe(NOW.toISOString());
 		});
 
-		it.each(["played", "abandoned"] as const)("is freed by %s", (status) => {
-			expect(
-				applyGameUpdate(game({ pinnedAt: PINNED }), { status }, NOW).pinnedAt,
-			).toBeNull();
-		});
+		it.each(["paused", "played", "abandoned"] as const)(
+			"is freed by %s",
+			(status) => {
+				expect(
+					applyGameUpdate(game({ pinnedAt: PINNED }), { status }, NOW).pinnedAt,
+				).toBeNull();
+			},
+		);
 
 		it("survives moving between backlog and playing", () => {
 			expect(
@@ -143,7 +146,7 @@ describe("applyGameUpdate", () => {
 			);
 		});
 
-		it.each(["backlog", "playing", "abandoned"] as const)(
+		it.each(["backlog", "playing", "paused", "abandoned"] as const)(
 			"is refused on a %s game",
 			(status) => {
 				expect(() =>
@@ -155,7 +158,7 @@ describe("applyGameUpdate", () => {
 			},
 		);
 
-		it.each(["backlog", "playing", "abandoned"] as const)(
+		it.each(["backlog", "playing", "paused", "abandoned"] as const)(
 			"is kept aside by %s and comes back",
 			(status) => {
 				const moved = applyGameUpdate(played, { status }, NOW);

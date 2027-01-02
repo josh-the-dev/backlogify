@@ -19,6 +19,7 @@ import {
 export const gameStatusEnum = pgEnum("game_status", [
 	"backlog",
 	"playing",
+	"paused",
 	"played",
 	"abandoned",
 ]);

@@ -176,6 +176,7 @@ export function searchLibrary(
 			all: matches.length,
 			backlog: withStatus("backlog").length,
 			playing: withStatus("playing").length,
+			paused: withStatus("paused").length,
 			played: withStatus("played").length,
 			abandoned: withStatus("abandoned").length,
 		},

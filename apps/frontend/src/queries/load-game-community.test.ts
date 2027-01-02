@@ -14,7 +14,7 @@ vi.mock("../server/games", () => ({
 
 const community = {
 	people: 5,
-	statuses: { backlog: 5, playing: 0, played: 0, abandoned: 0 },
+	statuses: { backlog: 5, playing: 0, paused: 0, played: 0, abandoned: 0 },
 };
 
 describe("loadGameCommunity", () => {

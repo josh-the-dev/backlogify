@@ -8,7 +8,7 @@ A full-stack video game backlog tracker. Search 500k+ games via the RAWG API, ad
 
 - **Game Search** - Full-text search across 500,000+ games powered by the [RAWG API](https://rawg.io/apidocs)
 - **Backlog Management** - Add, update, and remove games from your personal library
-- **Status Tracking** - Organise games as `Backlog`, `Playing`, or `Played`
+- **Status Tracking** - Organise games as `Backlog`, `Playing`, `Paused`, `Played`, or `Abandoned`
 - **Export** - Download your whole library as CSV or JSON
 - **Game Details** - Descriptions, genres, platforms, and release dates
 - **Authenticated** - Per-user data isolation via Clerk JWT; all routes protected by an internal API key

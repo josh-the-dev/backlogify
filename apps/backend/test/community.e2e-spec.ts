@@ -59,7 +59,7 @@ describe("Community counts (e2e)", () => {
 		expect(status).toBe(200);
 		expect(body).toEqual({
 			people: 5,
-			statuses: { backlog: 0, playing: 0, played: 5, abandoned: 0 },
+			statuses: { backlog: 0, playing: 0, paused: 0, played: 5, abandoned: 0 },
 		});
 	});
 
@@ -72,7 +72,7 @@ describe("Community counts (e2e)", () => {
 		expect(status).toBe(200);
 		expect(body).toEqual({
 			people: 0,
-			statuses: { backlog: 0, playing: 0, played: 0, abandoned: 0 },
+			statuses: { backlog: 0, playing: 0, paused: 0, played: 0, abandoned: 0 },
 		});
 	});
 

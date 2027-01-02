@@ -39,6 +39,7 @@ it("writes hours out, and short", () => {
 it("is for games that aren't finished", () => {
 	expect(getHoursLeft(game(0))).toBe(0);
 	expect(getHoursLeft(game(5, "playing"))).toBe(5);
+	expect(getHoursLeft(game(5, "paused"))).toBe(5);
 	expect(getHoursLeft(game(5, "played"))).toBeNull();
 	expect(getHoursLeft(game(5, "abandoned"))).toBeNull();
 	expect(getHoursLeft(game(null))).toBeNull();
@@ -66,8 +67,8 @@ describe("the backlog's total", () => {
 	});
 
 	it("only counts the backlog", () => {
-		const others = (["playing", "played", "abandoned"] as const).map((status) =>
-			game(50, status),
+		const others = (["playing", "paused", "played", "abandoned"] as const).map(
+			(status) => game(50, status),
 		);
 		expect(describeBacklogHours([game(10), ...others])).toBe(
 			"About 10 hours in your backlog.",

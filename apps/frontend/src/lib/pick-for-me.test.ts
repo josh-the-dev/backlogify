@@ -39,8 +39,8 @@ it("offers every mood once", () => {
 
 it("picks from the backlog, but never the game already up next", () => {
 	const pinned = game("pinned", { pinnedAt: "2026-01-01T00:00:00.000Z" });
-	const others = (["playing", "played", "abandoned"] as const).map((status) =>
-		game(status, { status }),
+	const others = (["playing", "paused", "played", "abandoned"] as const).map(
+		(status) => game(status, { status }),
 	);
 	expect(getCandidates([a, pinned, ...others])).toEqual([a]);
 });

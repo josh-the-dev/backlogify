@@ -1,0 +1,1 @@
+ALTER TYPE "public"."game_status" ADD VALUE 'paused' BEFORE 'played';

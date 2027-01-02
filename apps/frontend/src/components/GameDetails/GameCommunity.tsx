@@ -8,11 +8,15 @@ import { cn } from "@/lib/utils";
 const STATUSES: { value: GameStatus; label: string }[] = [
 	{ value: "backlog", label: "queued" },
 	{ value: "playing", label: "playing" },
+	{ value: "paused", label: "paused" },
 	{ value: "played", label: "finished" },
 	{ value: "abandoned", label: "abandoned" },
 ];
 
-/** How many people have the game. A status at 0 has too few to mention. */
+/**
+ * How many people have the game. A status at 0 has too few to mention, and one
+ * the backend doesn't know yet is missing.
+ */
 export function GameCommunity({ community }: { community: GameCommunityType }) {
 	const shown = STATUSES.filter(({ value }) => community.statuses[value] > 0);
 

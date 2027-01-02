@@ -64,7 +64,7 @@ Checked against the live site on 31 December 2026. Titles, descriptions, social 
 4. [x] **Year in review.** Each year shows how many games someone finished, month by month, with a card to save or share. It is built only from finish dates, so it never guesses: with one or two finishes it just names them, and played games without a date are listed for their owner to fix. Each year is shared on its own, off by default, even from a private backlog. The card has no covers, because RAWG bars redistribution and IGDB's rules are unclear. Moved ahead of the export on 1 January 2027, because people look back in January.
 5. [x] **CSV/JSON export.** Anyone can download everything they've put in: a spreadsheet with a row per game, or a JSON file that also has their username and what they share. It has private notes and earlier finish dates, as it is only for its owner. Each file is the whole library at one moment, or nothing at all. Covers and times to beat are left out, as IGDB's data can't be passed on and covers aren't ours. RAWG's [terms](https://rawg.io/tos_api) bar "further distribution" but don't mention exports, so including game names and RAWG IDs is our own reading of them.
 6. [x] **Platform owned.** People say which of ten platforms they have a game on, as many as they like, on its page or for many games at once. My Games can then be filtered by platform, and "Pick for me" can keep to one. It means the machine, not the store. It is never guessed: only new Steam imports are marked, as PC, and older games stay empty until their owner says. Only their owner sees it, and it is in the export.
-7. [ ] **A Paused status,** for games someone means to come back to.
+7. [x] **A Paused status,** for games someone means to come back to. Pausing frees the Up next slot, and a paused game is never suggested or picked until it is back in the backlog or being played. It keeps its note, platforms and any earlier finish date. Once anyone has paused a game, the backend can't be rolled back to before this: the old one refuses to send a library with a status it doesn't know.
 8. [ ] **Replays.** Finishing a game more than once, with a date for each.
 
 ## Phase 6: Brand refresh (sharpen it, don't restart)
@@ -74,7 +74,7 @@ Done ahead of Paused and Replays, and before the search pages in Phase 3b, which
 - [x] **The share image,** redrawn to match, with no statuses for Paused to date.
 - [x] **One voice:** page titles, empty screens, errors and messages say what happened, then what to do next.
 - [x] **A consistency pass:** every page shares one frame and header, pages reached from My Games lead back to it, and missing and broken pages share one layout.
-- [x] **Paused's colour:** pale yellow, `oklch(0.88 0.11 95)`. Nothing uses it until Paused is built.
+- [x] **Paused's colour:** pale yellow, `oklch(0.88 0.11 95)`. Paused now uses it.
 - [ ] **A pile view in My Games,** next to grid and list, with longer games thicker, so the home page's idea carries into the app.
 
 ## Decisions for you

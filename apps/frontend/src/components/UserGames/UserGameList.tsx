@@ -23,6 +23,7 @@ const EMPTY_COPY: Record<StatusFilterOption, string> = {
 	all: "Your library is empty.",
 	backlog: "Nothing in your backlog. Go queue something up.",
 	playing: "You're not playing anything right now.",
+	paused: "Nothing paused. Games you mean to come back to go here.",
 	played: "No finished games yet. One day.",
 	abandoned: "Nothing abandoned. Either great taste or great stubbornness.",
 };

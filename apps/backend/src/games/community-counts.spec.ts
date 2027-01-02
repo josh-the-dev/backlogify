@@ -10,7 +10,13 @@ describe("summarize", () => {
 		).toEqual({
 			"2": {
 				people: 5,
-				statuses: { backlog: 5, playing: 0, played: 0, abandoned: 0 },
+				statuses: {
+					backlog: 5,
+					playing: 0,
+					paused: 0,
+					played: 0,
+					abandoned: 0,
+				},
 			},
 		});
 	});
@@ -23,7 +29,7 @@ describe("summarize", () => {
 
 		expect(game).toEqual({
 			people: 5,
-			statuses: { backlog: 0, playing: 0, played: 0, abandoned: 0 },
+			statuses: { backlog: 0, playing: 0, paused: 0, played: 0, abandoned: 0 },
 		});
 	});
 
@@ -38,7 +44,7 @@ describe("summarize", () => {
 
 		expect(game).toEqual({
 			people: 20,
-			statuses: { backlog: 10, playing: 0, played: 5, abandoned: 0 },
+			statuses: { backlog: 10, playing: 0, paused: 0, played: 5, abandoned: 0 },
 		});
 	});
 });

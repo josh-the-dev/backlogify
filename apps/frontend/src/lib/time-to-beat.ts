@@ -19,8 +19,8 @@ export function formatShortHours(hours: number): string {
 export function getHoursLeft(
 	game: Pick<UserGame, "status" | "hoursToBeat">,
 ): number | null {
-	const isUnfinished = game.status === "backlog" || game.status === "playing";
-	return isUnfinished ? game.hoursToBeat : null;
+	const isOver = game.status === "played" || game.status === "abandoned";
+	return isOver ? null : game.hoursToBeat;
 }
 
 // Adding up averages isn't exact, so a large total shouldn't look it

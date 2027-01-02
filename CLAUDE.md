@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-Backlogify is a full-stack monorepo for tracking personal video game backlogs. Users search ~500k games via the RAWG API and track them across Backlog → Playing → Played (or Abandoned) statuses, with an auto-stamped finish date, a personal note, and a single pinned "Up next" game (stored as `pinnedAt`; pinning steals the slot, finishing/abandoning clears it).
+Backlogify is a full-stack monorepo for tracking personal video game backlogs. Users search ~500k games via the RAWG API and track them across Backlog → Playing → Played (or Paused, or Abandoned) statuses, with an auto-stamped finish date, a personal note, and a single pinned "Up next" game (stored as `pinnedAt`; pinning steals the slot, pausing/finishing/abandoning clears it).
 
 ## Commands
 
@@ -77,7 +77,7 @@ packages/
 - **Page frame**: every page uses `Page` and `PageHeader` (`components/Page.tsx`), and a page that is missing or broken uses `DeadEnd`.
 - **Wording**: say what happened, then what to do next. At most one joke a screen, and none about errors, privacy or deleting. Use the words on the buttons (backlog, Playing, Played, Up next); "pile" is only for the home page and sharing. Sentence case, and "…" rather than "...".
 - **UI**: Tailwind CSS 4 + shadcn/ui components in `src/components/ui/`.
-- **Design system**: dark charcoal + ember orange palette defined as oklch vars in `src/styles.css` (status colors: blue = backlog, orange = playing, green = played, muted brick = abandoned). Paused will be pale yellow, `oklch(0.88 0.11 95)`, the clearest of those tried for colour-blind people. Some statuses look alike to them, so always put the name beside the colour. Bricolage Grotesque for display headings (`font-display`, applied to h1-h3 globally), Figtree for body. No em dashes in user-facing copy.
+- **Design system**: dark charcoal + ember orange palette defined as oklch vars in `src/styles.css` (status colors: blue = backlog, orange = playing, pale yellow = paused, green = played, muted brick = abandoned). The yellow was the clearest of those tried for colour-blind people. Some statuses look alike to them, so always put the name beside the colour. Bricolage Grotesque for display headings (`font-display`, applied to h1-h3 globally), Figtree for body. No em dashes in user-facing copy.
 - **Avoid `useEffect`**: do not reach for Effects to derive/transform data for render, sync state to props, react to prop changes, or fetch data (see [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)). Compute during render, lift to event handlers, or use the framework's declarative hooks. Examples in this repo: page titles use the TanStack Router `head` API fed by a route `loader` (see `routes/games/$id.tsx`), not a `document.title` effect; server data comes from TanStack Query, not effect-driven fetches. Effects are acceptable only for genuine external-system synchronization/cleanup (e.g. clearing a debounce timer on unmount in `GameSearchForm`). When one is truly warranted, add a comment saying why.
 
 ### Backend (NestJS + Drizzle ORM)
@@ -102,6 +102,7 @@ packages/
   - `POST /steam/import` adds games through `UserGamesService.addMany`, all or none, leaving ones already in the library untouched. Games imported as Played get no finish date, since nobody knows it.
   - Box art for these games costs no RAWG requests: `CoversService` takes what it needs from `steam_games`.
   - `node dist/steam/fill-steam-games.cli.js` fills `steam_games` with the 8,200 most popular games. It only reports unless given `--save`, which spends about 205 RAWG requests.
+- **Paused** is for games someone means to come back to. It can't be pinned, is never suggested or picked, and isn't in the backlog's total hours, but still shows its time to beat.
 - **Platforms** (`user_games.platforms`): what someone has a game on, from the fixed list `PLATFORMS` in `packages/types/src/platforms.ts`. It is the machine, never the store, and empty means they haven't said. Never guess one; only Steam imports set it, to PC. Status changes leave it alone.
   - It is private: `publicGameSchema` must keep leaving it out, and community counts must never split by it, as it says what someone owns.
   - `POST /user-games/platforms` changes many games. It is a POST because an old backend would take a PATCH for `:gameId` and answer 400, which `nullIfMissing` doesn't catch.

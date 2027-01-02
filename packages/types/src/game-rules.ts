@@ -82,7 +82,7 @@ function pinnedAt(
 	status: GameStatus,
 	now: Date,
 ): string | null {
-	// Finishing or abandoning a game frees the Up next slot
+	// Pausing, finishing or abandoning a game frees the Up next slot
 	if (!canPin(status) || update.pinned === false) return null;
 	if (update.pinned) return game.pinnedAt ?? now.toISOString();
 	return game.pinnedAt;

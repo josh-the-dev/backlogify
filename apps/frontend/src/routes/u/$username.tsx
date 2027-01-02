@@ -85,6 +85,7 @@ function PublicBacklogPage() {
 		all: games.length,
 		backlog: games.filter((g) => g.status === "backlog").length,
 		playing: games.filter((g) => g.status === "playing").length,
+		paused: games.filter((g) => g.status === "paused").length,
 		played: games.filter((g) => g.status === "played").length,
 		abandoned: games.filter((g) => g.status === "abandoned").length,
 	};
